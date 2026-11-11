@@ -153,6 +153,42 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     );
   });
 
+  it('update lets the default envelope change its budget and savings cap', () => {
+    const def = envelopeService.getAll().find((e) => e.isDefault)!;
+    expect(
+      envelopeService.update(Envelope.from({ ...def, budgetCents: 25000, maxSavingsCents: 90000 })),
+    ).toBe(true);
+    const saved = envelopeService.getById(def.id)!;
+    expect(saved.budgetCents).toBe(25000);
+    expect(saved.maxSavingsCents).toBe(90000);
+  });
+
+  it('update rejects changes to the default envelope’s locked fields', () => {
+    const def = envelopeService.getAll().find((e) => e.isDefault)!;
+    const other = envelopeService.getAll().find((e) => !e.isDefault)!;
+    for (const change of [
+      { name: 'Renamed' },
+      { startingBalance: def.startingBalance + 1 },
+      { overflowsTo: other.id },
+      { accountId: (def.accountId ?? 0) + 1 },
+    ]) {
+      expect(() => envelopeService.update(Envelope.from({ ...def, ...change }))).toThrow(
+        AppErrorCode.ENVELOPE_UPDATE_DEFAULT,
+      );
+    }
+  });
+
+  it('update rejects flipping isDefault (setDefault is the only way)', () => {
+    const def = envelopeService.getAll().find((e) => e.isDefault)!;
+    const other = envelopeService.getAll().find((e) => !e.isDefault)!;
+    expect(() => envelopeService.update(Envelope.from({ ...other, isDefault: true }))).toThrow(
+      AppErrorCode.ENVELOPE_UPDATE_DEFAULT,
+    );
+    expect(() => envelopeService.update(Envelope.from({ ...def, isDefault: false }))).toThrow(
+      AppErrorCode.ENVELOPE_UPDATE_DEFAULT,
+    );
+  });
+
   it('accountService.create auto-creates a default envelope named after the account', () => {
     const accountName = 'Test Bank';
     const newAccountId = Number(accountService.create(accountName));

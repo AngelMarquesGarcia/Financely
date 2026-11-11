@@ -7,6 +7,21 @@ import { EnvelopeT } from '@shared/types';
 import { Envelope, Period } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 
+/**
+ * `isDefault` only changes through setDefault. The default envelope mirrors its account, so only its
+ * budget and savings cap are editable.
+ */
+function changesLockedField(stored: EnvelopeT, next: EnvelopeT): boolean {
+  if (next.isDefault !== stored.isDefault) return true;
+  if (!stored.isDefault) return false;
+  return (
+    next.name !== stored.name ||
+    (next.accountId ?? null) !== (stored.accountId ?? null) ||
+    next.startingBalance !== stored.startingBalance ||
+    (next.overflowsTo ?? null) !== (stored.overflowsTo ?? null)
+  );
+}
+
 export class EnvelopeService {
   private readonly db = DatabaseService.getInstance().db;
 
@@ -44,7 +59,10 @@ export class EnvelopeService {
 
   update(envelope: Envelope): boolean {
     if (!envelope.name.trim()) throw new AppError(AppErrorCode.ENVELOPE_NAME_REQUIRED);
-    if (envelope.isDefault) throw new AppError(AppErrorCode.ENVELOPE_UPDATE_DEFAULT);
+    const stored = envelopeRepository.getEnvelopeById(envelope.id);
+    if (stored && changesLockedField(stored, envelope)) {
+      throw new AppError(AppErrorCode.ENVELOPE_UPDATE_DEFAULT);
+    }
     if (envelope.budgetCents != null && envelope.budgetCents < 0)
       throw new AppError(AppErrorCode.ENVELOPE_BUDGET_NEGATIVE);
     if (envelope.maxSavingsCents != null && envelope.maxSavingsCents < 0)

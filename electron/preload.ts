@@ -92,6 +92,7 @@ contextBridge.exposeInMainWorld('periodicMovements', {
       amountCents,
       envelopeIdMap,
     }),
+  skipCurrentMonth: (id: number) => ipcRenderer.invoke(Channels.PERIODIC_SKIP_CURRENT, id),
 });
 
 contextBridge.exposeInMainWorld('transfers', {

@@ -1,9 +1,11 @@
 {
   "name": "financely_orchestrator_projectd",
-  "version": "0.0.43",
+  "version": "0.0.44",
   "main": "dist/main/main.js",
   "scripts": {
     "start": "npm run compile:electron && run-p --race start:angular start:electron-serve",
+    "start:old": "npm run compile:electron && run-p --race start:angular-old start:electron-serve",
+    "start:angular-old": "npm --prefix angular_old run start",
     "start:local": "npm run compile && npm --prefix electron run start:local",
     "compile": "npm run compile:angular && npm run compile:electron",
     "compile:angular": "npm --prefix angular run build:dev",

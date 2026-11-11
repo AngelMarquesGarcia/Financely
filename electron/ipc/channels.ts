@@ -19,6 +19,7 @@ export const Channels = {
   PERIODIC_RUN_DUE: 'periodic:runDue',
   PERIODIC_INSTANTIATE_CURRENT: 'periodic:instantiateCurrent',
   PERIODIC_CREATE_ADDITIONAL: 'periodic:createAdditional',
+  PERIODIC_SKIP_CURRENT: 'periodic:skipCurrent',
 
   TRANSFER_CREATE: 'transfer:create',
   TRANSFER_GET_ALL: 'transfer:getAll',

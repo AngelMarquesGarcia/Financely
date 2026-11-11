@@ -76,6 +76,13 @@ export function registerPeriodicMovementHandlers(): void {
   );
 
   ipcMain.handle(
+    Channels.PERIODIC_SKIP_CURRENT,
+    ipcHandle((_event: IpcMainInvokeEvent, id: number) =>
+      periodicMovementService.skipCurrentMonth(id),
+    ),
+  );
+
+  ipcMain.handle(
     Channels.PERIODIC_CREATE_ADDITIONAL,
     ipcHandle(
       (

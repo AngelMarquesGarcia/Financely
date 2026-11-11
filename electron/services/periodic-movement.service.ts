@@ -169,6 +169,25 @@ export class PeriodicMovementService {
     return newId;
   }
 
+  /**
+   * Marks this month's instance as not happening: advances the cursor to the current month without
+   * creating a movement, so generation resumes next month. Same no-backlog assumption as
+   * instantiateCurrentMonthEarly (startup's generateDueForAll has already caught the cursor up).
+   */
+  skipCurrentMonth(id: number): void {
+    const t = periodicMovementRepository.getById(id);
+    if (t == undefined) throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
+    const now = new Date();
+    if (
+      t.lastCreatedYear != null &&
+      t.lastCreatedMonth != null &&
+      periodLE(now.getFullYear(), now.getMonth(), t.lastCreatedYear, t.lastCreatedMonth)
+    ) {
+      throw new AppError(AppErrorCode.PERIODIC_ALREADY_INSTANTIATED);
+    }
+    periodicMovementRepository.setCursor(id, now.getFullYear(), now.getMonth());
+  }
+
   /** Creates an extra confirmed instance without advancing the cursor. Rejects future dates. */
   createAdditionalInstance(
     id: number,

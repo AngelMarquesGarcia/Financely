@@ -283,6 +283,17 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
   - Plus any error `movement:create`'s underlying validation can raise (split/date/etc., via the
     resolved instance).
 
+### `skipCurrentMonth(id)`
+`periodic:skipCurrent`
+
+- **What it does:** Marks this month's instance as not happening: advances the generation cursor to
+  the current month **without creating a movement**, so `runDue` won't generate it and generation
+  resumes next month. Same no-backlog assumption as `instantiateCurrentMonthEarly`.
+- **Returns:** `Promise<void>`.
+- **Use when:** User clicks "Skip" on an upcoming (not yet generated) periodic in the dashboard's
+  tentative & upcoming list. (Skipping an already-generated *tentative* instance is `movement:delete`.)
+- **Errors:** `PERIODIC_NOT_FOUND`, `PERIODIC_ALREADY_INSTANTIATED` (this month's instance already exists).
+
 ### `createAdditionalInstance(id, date, amountCents?, envelopeIdMap?)`
 `periodic:createAdditional`
 
@@ -484,7 +495,7 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 ### `update(account)`
 `account:update` — `Promise<boolean>`.
 - **Errors:** `ACCOUNT_NAME_REQUIRED`. (Renaming/editing the default account itself is allowed —
-  only its *deletion* is blocked; contrast with envelopes, where the default is fully update-locked.)
+  only its *deletion* is blocked; contrast with envelopes, where the default only accepts budget / savings-cap edits.)
 
 ### `delete(id)`
 `account:delete`
@@ -537,8 +548,10 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
   - `ENVELOPE_NAME_REQUIRED`.
-  - `ENVELOPE_UPDATE_DEFAULT` — **the default envelope cannot be updated at all** (any field), unlike
-    the default account/category which allow field edits.
+  - `ENVELOPE_UPDATE_DEFAULT` — the update changes `isDefault` (use `setDefault` instead), or it
+    targets the **default envelope** and changes anything other than `budgetCents` /
+    `maxSavingsCents` (its `name`, `accountId`, `startingBalance` and `overflowsTo` are locked,
+    since it mirrors its account). Compared against the stored row.
   - `ENVELOPE_BUDGET_NEGATIVE`, `ENVELOPE_MAXSAVINGS_NEGATIVE`.
   - `ENVELOPE_OVERFLOWS_TO_SELF` — `overflowsTo === envelope.id`.
 

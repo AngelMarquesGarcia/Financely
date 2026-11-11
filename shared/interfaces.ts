@@ -70,6 +70,8 @@ export interface PeriodicMovements {
     amountCents?: number,
     envelopeIdMap?: Map<number, number>,
   ): Promise<number | bigint>;
+  /** Marks this month's instance as not happening: advances the cursor, creates nothing. */
+  skipCurrentMonth(id: number): Promise<void>;
   /** Creates an extra confirmed instance (does not advance the cursor). Rejects future dates. */
   createAdditionalInstance(
     id: number,

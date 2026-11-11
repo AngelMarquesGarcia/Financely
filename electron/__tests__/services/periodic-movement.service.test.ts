@@ -270,6 +270,45 @@ describe('PeriodicMovementService', () => {
     );
   });
 
+  it('skipCurrentMonth advances the cursor without creating an instance', () => {
+    const prev = monthsAgo(1);
+    const id = Number(
+      periodicMovementRepository.insert({
+        ...baseFields({ day: 28 }),
+        active: true,
+        startYear: prev.year,
+        startMonth: prev.month,
+        lastCreatedYear: prev.year,
+        lastCreatedMonth: prev.month,
+      }),
+    );
+    periodicMovementService.skipCurrentMonth(id);
+    expect(movementRepository.getByTemplate(id).length).toBe(0);
+    const cur = monthsAgo(0);
+    const t = periodicMovementService.getById(id)!;
+    expect(t.lastCreatedYear).toBe(cur.year);
+    expect(t.lastCreatedMonth).toBe(cur.month);
+    periodicMovementService.generateDueForAll();
+    expect(movementRepository.getByTemplate(id).length).toBe(0);
+  });
+
+  it('skipCurrentMonth throws when the current month was already instantiated', () => {
+    const cur = monthsAgo(0);
+    const id = Number(
+      periodicMovementRepository.insert({
+        ...baseFields({ day: 1 }),
+        active: true,
+        startYear: cur.year,
+        startMonth: cur.month,
+        lastCreatedYear: cur.year,
+        lastCreatedMonth: cur.month,
+      }),
+    );
+    expect(() => periodicMovementService.skipCurrentMonth(id)).toThrow(
+      AppErrorCode.PERIODIC_ALREADY_INSTANTIATED,
+    );
+  });
+
   // ── Deletion + activation ──────────────────────────────────────────────────
 
   it('refuses to delete a template that has generated instances', () => {
