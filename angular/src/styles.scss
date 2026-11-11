@@ -1,6 +1,4 @@
 // Design tokens and the component-library base layer land here (see claude_design/).
-// Nunito must be self-hosted (e.g. @fontsource/nunito) rather than pulled from the
-// Google Fonts CDN — the packaged app runs offline.
 
 *,
 *::before,
@@ -11,7 +9,7 @@
 }
 
 body {
-  font-family: Nunito, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background: #f5f6f8;
   color: #1b2430;
   line-height: 1.5;

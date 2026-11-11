@@ -36,6 +36,16 @@ export default tseslint.config(
     },
   },
 
+  // spartan/ui helm components (generated, owned): spartan's own selector prefix and input aliases
+  {
+    files: ['angular/src/app/shared/ui/**/*.ts'],
+    rules: {
+      '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'hlm', style: 'camelCase' }],
+      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'hlm', style: 'kebab-case' }],
+      '@angular-eslint/no-input-rename': 'off',
+    },
+  },
+
   // Angular: HTML template rules
   {
     files: ['angular/src/**/*.html'],

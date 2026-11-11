@@ -5,14 +5,18 @@ import { resolve } from 'path';
 export default defineConfig({
   plugins: [angular()],
   resolve: {
-    alias: {
-      '@shared': resolve(__dirname, '../shared'),
-    },
+    alias: [
+      { find: '@shared', replacement: resolve(__dirname, '../shared') },
+      {
+        find: /^@spartan-ng\/helm\/(.*)$/,
+        replacement: resolve(__dirname, 'src/app/shared/ui/$1/src/index.ts'),
+      },
+    ],
   },
   test: {
     globals: true,
     environment: 'happy-dom',
-    setupFiles: ['src/vitest.setup.ts'],
+    setupFiles: ['src/vitest.zone-flags.ts', 'src/vitest.setup.ts'],
     include: ['src/**/*.spec.ts'],
     coverage: {
       provider: 'v8',
