@@ -31,6 +31,8 @@ Cada hijo tiene su propio `package.json` y puede ejecutarse de forma independien
 
 ### `angular/` — Frontend
 
+> **Note:** this tree is the target structure / guide for `angular/`, not a description of its current state. It mirrors the old frontend (now in `angular_old/`); `angular/` is being rebuilt from scratch and only contains the pieces ported or written so far.
+
 ```
 angular/
 ├── src/

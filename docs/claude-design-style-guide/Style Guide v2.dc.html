@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+body{margin:0;background:#F4F1E8;color:#17191C;font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:#17191C;text-decoration:underline;text-underline-offset:3px}a:hover{color:#3977D5}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</helmet>
+
+<div style="max-width:1440px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:40px;box-sizing:border-box">
+
+<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;padding:16px 0;border-bottom:2px solid #17191C">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 auto">
+<div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">FINANCELY / STYLE GUIDE / V2</div>
+<h1 style="margin:0;white-space:nowrap;font-size:32px;font-weight:700;line-height:1.15;letter-spacing:-.01em">Paper, ink, lime</h1>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+<span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;padding:4px 8px;border:1px solid #17191C;border-radius:4px">High contrast</span>
+<span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;padding:4px 8px;border:1px solid #17191C;border-radius:4px">Functional colour</span>
+<span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;padding:4px 8px;border:1px solid #17191C;border-radius:4px;background:#C6F04A">Typographic hierarchy</span>
+</div>
+</header>
+
+<!-- 00 In context -->
+<section style="display:flex;flex-direction:column;gap:12px">
+<div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">00 — IN CONTEXT</div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+
+<nav style="flex:1 1 200px;background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px 12px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;gap:8px;padding:0 8px 16px;font-weight:700;font-size:16px"><span style="width:20px;height:20px;background:#17191C;border-radius:4px;display:inline-block"></span>Financely</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:4px;background:#C6F04A;font-weight:600"><i data-lucide="layout-grid" width="16" height="16"></i>Overview</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:4px;transition:background 150ms ease-out" style-hover="background:#F4F1E8"><i data-lucide="arrow-left-right" width="16" height="16"></i>Movements</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:4px;transition:background 150ms ease-out" style-hover="background:#F4F1E8"><i data-lucide="wallet" width="16" height="16"></i>Envelopes</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:4px;transition:background 150ms ease-out" style-hover="background:#F4F1E8"><i data-lucide="bar-chart-3" width="16" height="16"></i>Reports</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:4px;transition:background 150ms ease-out" style-hover="background:#F4F1E8"><i data-lucide="settings" width="16" height="16"></i>Settings</div>
+</nav>
+
+<div style="flex:999 1 600px;display:flex;flex-direction:column;gap:16px;min-width:0">
+<div style="display:flex;flex-wrap:wrap;border:1px solid #17191C;border-radius:6px;overflow:hidden;background:#FFFFFF">
+<div style="flex:1.6 1 260px;background:#17191C;color:#F4F1E8;padding:20px;display:flex;flex-direction:column;gap:8px">
+<div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#B8B4A8">BALANCE · APR 2026</div>
+<div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:clamp(28px,3.2vw,40px);font-weight:700;line-height:1.05;color:#C6F04A;letter-spacing:-.02em">12 480 €</div>
+</div>
+<div style="flex:3 1 450px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"><div style="padding:20px;display:flex;flex-direction:column;gap:8px;border-right:1px solid #D9D5CA"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">INCOME</div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:24px;font-weight:700;color:#16865B">+3 200 €</div></div>
+<div style="padding:20px;display:flex;flex-direction:column;gap:8px;border-right:1px solid #D9D5CA"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">SPENDING</div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:24px;font-weight:700;color:#D94B40">−1 842 €</div></div>
+<div style="padding:20px;display:flex;flex-direction:column;gap:8px"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">SAVED</div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:24px;font-weight:700">1 358 €</div></div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #D9D5CA"><div style="font-weight:600;font-size:16px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis">Recent movements</div><i data-lucide="arrow-right" width="20" height="20"></i></div>
+<sc-for list="{{ movements }}" as="m" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid #EAE6DB"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:4px;height:28px;background:{{ m.color }};flex:none;border-radius:1px"></span><div style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:500">{{ m.label }}</span><span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">{{ m.date }} · {{ m.env }}</span></div></div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-weight:600;color:{{ m.tone }}">{{ m.amount }}</div></div></sc-for>
+</div>
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #D9D5CA"><div style="font-weight:600;font-size:16px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis">Cash flow</div><div style="display:flex;border:1px solid #17191C;border-radius:4px;overflow:hidden;font-size:12px;font-weight:500"><span style="white-space:nowrap;padding:4px 10px;background:#17191C;color:#C6F04A">6 months</span><span style="white-space:nowrap;padding:4px 10px">Year</span></div></div>
+<div style="flex:1;padding:16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;min-height:200px">
+<sc-for list="{{ chart }}" as="b" hint-placeholder-count="6"><div style="display:flex;flex-direction:column;gap:6px;align-items:stretch;height:100%;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:160px"><div style="flex:1;background:#16865B;height:{{ b.inc }}"></div><div style="flex:1;background:#D94B40;height:{{ b.out }}"></div><div style="flex:1;background:#C6F04A;border:1px solid #17191C;box-sizing:border-box;height:{{ b.sav }}"></div></div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57;text-align:center">{{ b.m }}</div></div></sc-for>
+</div>
+<div style="display:flex;gap:16px;padding:0 16px 12px;font-size:12px"><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;background:#16865B"></span>Income</span><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;background:#D94B40"></span>Spending</span><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;background:#C6F04A;border:1px solid #17191C;box-sizing:border-box"></span>Saved</span></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 01 Typography -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid #D9D5CA;padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">01 — TYPOGRAPHY</div><div style="font-size:12px;color:#5E5D57;text-wrap:pretty">Plex Sans for words. Plex Mono for numbers, dates, codes and movements.</div></div>
+<div style="flex:999 1 600px;min-width:0;background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px">
+<sc-for list="{{ typeRows }}" as="t" hint-placeholder-count="9"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:baseline;gap:4px 16px;padding:14px 16px;border-bottom:1px solid #EAE6DB"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">{{ t.label }}</div><div style="font-family:{{ t.font }};font-size:{{ t.size }};font-weight:{{ t.weight }};line-height:1.2;letter-spacing:{{ t.ls }};color:{{ t.color }}">{{ t.sample }}</div></div></sc-for>
+</div>
+</section>
+
+<!-- 02 Colour -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid #D9D5CA;padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">02 — COLOUR</div><div style="font-size:12px;color:#5E5D57;text-wrap:pretty">Colour carries meaning. Lime is the only decorative colour, and it's reserved for selection and primary emphasis.</div></div>
+<div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0;border:1px solid #17191C;border-radius:6px;overflow:hidden">
+<sc-for list="{{ core }}" as="c" hint-placeholder-count="10"><div style="display:flex;flex-direction:column;background:#FFFFFF;border-right:1px solid #D9D5CA;border-bottom:1px solid #D9D5CA"><div style="height:88px;background:{{ c.hex }};border-bottom:1px solid #D9D5CA;display:flex;align-items:flex-end;padding:8px;box-sizing:border-box;font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;font-weight:600;color:{{ c.on }}">{{ c.sample }}</div><div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px"><div style="font-weight:600">{{ c.name }}</div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">{{ c.hex }}</div><div style="font-size:12px;color:#5E5D57">{{ c.use }}</div></div></div></sc-for>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px">
+<div style="padding:12px 16px;border-bottom:1px solid #D9D5CA;font-weight:600">Rules</div>
+<sc-for list="{{ rules }}" as="r" hint-placeholder-count="10"><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:8px 16px;border-bottom:1px solid #EAE6DB;align-items:center"><span>{{ r.el }}</span><span style="display:flex;align-items:center;gap:8px"><span style="width:14px;height:14px;border-radius:2px;border:1px solid #17191C;background:{{ r.hex }};flex:none"></span><span style="color:#5E5D57">{{ r.how }}</span></span></div></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:600">Contrast checks</div>
+<sc-for list="{{ contrast }}" as="k" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center"><span style="width:64px;height:28px;border-radius:4px;background:{{ k.bg }};color:{{ k.fg }};border:1px solid #D9D5CA;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:13px">Aa</span><span style="font-size:13px">{{ k.label }}</span><span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;font-weight:600;color:{{ k.passColor }}">{{ k.ratio }}</span></div></sc-for>
+<div style="font-size:12px;color:#5E5D57;text-wrap:pretty">Lime is never used as text on paper or white, only as a background behind ink, or as text on ink.</div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:600">Envelope palette (10)</div>
+<div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:0;border:1px solid #17191C;border-radius:4px;overflow:hidden">
+<sc-for list="{{ palette }}" as="p" hint-placeholder-count="10"><div style="height:40px;background:{{ p }}"></div></sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 8px">
+<sc-for list="{{ palette }}" as="p" hint-placeholder-count="10"><span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:11px;color:#5E5D57">{{ p }}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 03 Spacing / Shape -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid #D9D5CA;padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">03 — GRID AND SHAPE</div><div style="font-size:12px;color:#5E5D57;text-wrap:pretty">4px unit. Square-ish corners. Thin borders instead of shadows.</div></div>
+<div style="flex:999 1 600px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="font-weight:600;padding-bottom:4px">Spacing scale</div>
+<sc-for list="{{ spacing }}" as="s" hint-placeholder-count="8"><div style="display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">{{ s.label }}</div><div style="height:12px;background:#17191C;width:{{ s.w }}"></div></div></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:72px;height:48px;border:1px solid #17191C;border-radius:4px"></div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">4 · inputs</div></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:72px;height:48px;border:1px solid #17191C;border-radius:6px"></div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">6 · cards</div></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:72px;height:48px;border:1px solid #17191C;border-radius:8px"></div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">8 · modals</div></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:72px;height:24px;border:1px solid #17191C;border-radius:2px;margin-bottom:12px"></div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">2 · tags</div></div>
+</div>
+<div style="background:#F4F1E8;border:1px dashed #B8B4A8;border-radius:6px;padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:12px;font-size:12px">White card · stone border</div>
+<div style="background:#FAF8F2;border:1px solid #D9D5CA;border-radius:6px;padding:12px;font-size:12px">Light paper #FAF8F2</div>
+<div style="background:#FFFFFF;border:1px solid #17191C;border-radius:6px;padding:12px;font-size:12px">Emphasis · ink border</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 04 Components -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid #D9D5CA;padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">04 — COMPONENTS</div><div style="font-size:12px;color:#5E5D57">Generic building blocks</div></div>
+<div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+<button style="height:36px;padding:0 16px;border-radius:4px;border:1px solid #17191C;background:#17191C;color:#C6F04A;font:inherit;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background 150ms ease-out" style-hover="background:#2C2F33"><i data-lucide="plus" width="16" height="16"></i>Add movement</button>
+<button style="height:36px;padding:0 16px;border-radius:4px;border:1px solid #17191C;background:#C6F04A;color:#17191C;font:inherit;font-weight:600;cursor:pointer;transition:background 150ms ease-out" style-hover="background:#B5E032">Secondary</button>
+<button style="height:36px;padding:0 16px;border-radius:4px;border:1px solid #17191C;background:#FFFFFF;color:#17191C;font:inherit;font-weight:500;cursor:pointer;transition:background 150ms ease-out" style-hover="background:#F4F1E8">Outline</button>
+<button style="height:36px;padding:0 16px;border-radius:4px;border:1px solid transparent;background:transparent;color:#17191C;font:inherit;font-weight:500;cursor:pointer;transition:background 150ms ease-out" style-hover="background:#F4F1E8">Ghost</button>
+<button style="height:36px;padding:0 16px;border-radius:4px;border:1px solid #D94B40;background:#D94B40;color:#FFFFFF;font:inherit;font-weight:600;cursor:pointer;transition:background 150ms ease-out" style-hover="background:#C03C32">Delete envelope</button>
+<button style="height:36px;padding:0 4px;border:0;background:transparent;color:#17191C;font:inherit;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;text-decoration-color:#C6F04A">Link</button>
+</div>
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+<button style="height:32px;padding:0 12px;border-radius:4px;border:1px solid #17191C;background:#17191C;color:#C6F04A;font:inherit;font-weight:600">Small 32</button>
+<button style="height:36px;padding:0 16px;border-radius:4px;border:1px solid #17191C;background:#17191C;color:#C6F04A;font:inherit;font-weight:600">Default 36</button>
+<button style="height:40px;padding:0 20px;border-radius:4px;border:1px solid #17191C;background:#17191C;color:#C6F04A;font:inherit;font-weight:600">Large 40</button>
+<button style="width:36px;height:36px;border-radius:4px;border:1px solid #17191C;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:0"><i data-lucide="sliders-horizontal" width="20" height="20"></i></button>
+<span style="width:1px;height:24px;background:#D9D5CA"></span>
+<div style="display:flex;border:1px solid #17191C;border-radius:4px;overflow:hidden;font-weight:500"><span style="white-space:nowrap;padding:7px 14px;background:#C6F04A;border-right:1px solid #17191C">All</span><span style="white-space:nowrap;padding:7px 14px;border-right:1px solid #D9D5CA;background:#FFFFFF">Income</span><span style="white-space:nowrap;padding:7px 14px;background:#FFFFFF">Spending</span></div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500">Amount</label><div style="height:36px;border:1px solid #B8B4A8;border-radius:4px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:#FFFFFF;font-family:'IBM Plex Mono',monospace;white-space:nowrap;color:#5E5D57"><span>0,00</span><span>€</span></div><div style="font-size:12px;color:#5E5D57">Hint text</div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500">Envelope name</label><div style="height:36px;border:2px solid #17191C;border-radius:4px;padding:0 11px;display:flex;align-items:center;background:#FFFFFF;box-shadow:0 0 0 3px #C6F04A">Groceries</div><div style="font-size:12px;color:#5E5D57">Focused · ink border + lime ring</div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500">Budget</label><div style="height:36px;border:2px solid #D94B40;border-radius:4px;padding:0 11px;display:flex;align-items:center;background:#FFFFFF;font-family:'IBM Plex Mono',monospace">abc</div><div style="font-size:12px;color:#B8392F;font-weight:500">Enter a number, like 250.</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:600">Tags</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{ tags }}" as="t" hint-placeholder-count="6"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:2px;font-size:12px;font-weight:500;background:#FFFFFF;border:1px solid #D9D5CA"><span style="width:8px;height:8px;background:{{ t.c }}"></span>{{ t.name }}</span></sc-for>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;font-weight:600;padding:2px 6px;border-radius:2px;background:#16865B;color:#FFFFFF">▲ 12%</span>
+<span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;font-weight:600;padding:2px 6px;border-radius:2px;background:#D94B40;color:#FFFFFF">▼ 4%</span>
+<span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;font-weight:600;padding:2px 6px;border-radius:2px;background:#E5A321;color:#17191C">Tentative</span>
+<span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;font-weight:600;padding:2px 6px;border-radius:2px;background:#3977D5;color:#FFFFFF">Info</span>
+<span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;font-weight:600;padding:2px 6px;border-radius:2px;background:#C6F04A;color:#17191C;border:1px solid #17191C">New</span>
+</div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:600">Overlays</div>
+<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+<div style="background:#17191C;color:#F4F1E8;font-size:12px;padding:6px 10px;border-radius:4px">Tooltip · 300ms</div>
+<div style="background:#17191C;color:#F4F1E8;padding:10px 12px;border-radius:4px;display:flex;align-items:center;gap:10px;border-left:4px solid #C6F04A"><i data-lucide="check" width="16" height="16"></i><span style="font-weight:500">Movement added</span><span style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#B8B4A8">4s</span></div>
+<div style="max-width:320px;flex:1;border:1px solid #17191C;border-radius:6px;padding:12px;font-size:12px;background:#FFFFFF">Popover · max 320 · ink border, no shadow</div>
+</div>
+</div>
+</div>
+
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="font-weight:600;padding-bottom:4px">Modal widths</div>
+<sc-for list="{{ modals }}" as="md" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);align-items:center;gap:12px"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">{{ md.label }}</div><div style="height:16px;background:#F4F1E8;border:1px solid #D9D5CA;border-radius:2px;overflow:hidden"><div style="height:100%;background:{{ md.c }};width:{{ md.w }}"></div></div></div></sc-for>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px">
+<div style="background:#FFFFFF;border:1px dashed #B8B4A8;border-radius:6px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center"><i data-lucide="inbox" width="20" height="20"></i><div>No movements this month</div></div>
+<div style="background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:20px;height:20px;border:2px solid #D9D5CA;border-top-color:#17191C;border-radius:999px;box-sizing:border-box;animation:spin 800ms linear infinite"></div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;color:#5E5D57">LOADING</div></div>
+<div style="background:#FFFFFF;border:1px solid #D94B40;border-radius:6px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center"><div style="color:#B8392F;font-weight:500">Couldn’t load movements.</div><button style="height:32px;padding:0 12px;border-radius:4px;border:1px solid #17191C;background:#FFFFFF;font:inherit;font-weight:500">Retry</button></div>
+</div>
+</div>
+</section>
+
+<!-- 05 Data formatting -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid #D9D5CA;padding-top:24px;padding-bottom:48px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#5E5D57">05 — DATA</div><div style="font-size:12px;color:#5E5D57">Always mono. Sign and colour agree.</div></div>
+<div style="flex:999 1 600px;min-width:0;background:#FFFFFF;border:1px solid #D9D5CA;border-radius:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+<sc-for list="{{ formats }}" as="f" hint-placeholder-count="6"><div style="padding:16px;border-right:1px solid #EAE6DB;border-bottom:1px solid #EAE6DB;display:flex;flex-direction:column;gap:6px"><div style="font-size:12px;color:#5E5D57">{{ f.label }}</div><div style="font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-size:18px;font-weight:600;color:{{ f.c }}">{{ f.v }}</div></div></sc-for>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  componentDidMount() {
+    const run = () => window.lucide ? window.lucide.createIcons({ attrs: { 'stroke-width': 2 } }) : setTimeout(run, 100);
+    run();
+  }
+  renderVals() {
+    const ink = '#17191C', muted = '#5E5D57', pos = '#16865B', neg = '#D94B40';
+    const sans = "'IBM Plex Sans',sans-serif", mono = "'IBM Plex Mono',monospace";
+    const palette = ['#C6F04A','#3977D5','#16865B','#D94B40','#E5A321','#6B4FD8','#0E8C99','#C93C86','#5C6B1F','#17191C'];
+    return {
+      palette,
+      movements: [
+        { label: 'Salary', date: 'Apr 28', env: 'Income', amount: '+2 400,00 €', tone: pos, color: palette[2] },
+        { label: 'Supermarket', date: 'Apr 27', env: 'Groceries', amount: '−58,90 €', tone: neg, color: palette[4] },
+        { label: 'Rent', date: 'Apr 25', env: 'Housing', amount: '−950,00 €', tone: neg, color: palette[1] },
+        { label: 'To savings', date: 'Apr 25', env: 'Savings', amount: '0,00 €', tone: ink, color: palette[0] },
+        { label: 'Train tickets', date: 'Dec 3, 2025', env: 'Transport', amount: '−112,40 €', tone: neg, color: palette[6] }
+      ],
+      chart: [['Nov',80,62,18],['Dec',82,90,0],['Jan',78,55,23],['Feb',80,60,20],['Mar',95,64,31],['Apr',100,58,42]]
+        .map(([m,i,o,s]) => ({ m, inc: i + '%', out: o + '%', sav: s + '%' })),
+      typeRows: [
+        { label: 'Hero figure · mono 40/700', sample: '12 480 €', font: mono, size: '40px', weight: 700, ls: '-.02em', color: ink },
+        { label: 'Page title · sans 32/700', sample: 'Budget overview', font: sans, size: '32px', weight: 700, ls: '-.01em', color: ink },
+        { label: 'Stat value · mono 24/700', sample: '−1 842 €', font: mono, size: '24px', weight: 700, ls: '0', color: neg },
+        { label: 'Card title · sans 16/600', sample: 'Monthly envelopes', font: sans, size: '16px', weight: 600, ls: '0', color: ink },
+        { label: 'Body · sans 16/400', sample: 'Money left at the end of the month rolls over.', font: sans, size: '16px', weight: 400, ls: '0', color: ink },
+        { label: 'UI · sans 14/500', sample: 'Add movement · Filter · Last 30 days', font: sans, size: '14px', weight: 500, ls: '0', color: ink },
+        { label: 'Movement amount · mono 14/600', sample: '+2 400,00 €   −58,90 €', font: mono, size: '14px', weight: 600, ls: '0', color: ink },
+        { label: 'Label · mono 12 caps', sample: 'TOTAL BALANCE · APR 2026', font: mono, size: '12px', weight: 400, ls: '.04em', color: muted },
+        { label: 'Caption · sans 12/400', sample: 'Updated 2 minutes ago', font: sans, size: '12px', weight: 400, ls: '0', color: muted }
+      ],
+      core: [
+        { name: 'Paper', hex: '#F4F1E8', on: ink, sample: 'Aa', use: 'Page background' },
+        { name: 'White', hex: '#FFFFFF', on: ink, sample: 'Aa', use: 'Cards' },
+        { name: 'Ink', hex: '#17191C', on: '#C6F04A', sample: 'Aa', use: 'Text, primary buttons' },
+        { name: 'Muted', hex: '#5E5D57', on: '#FFFFFF', sample: 'Aa', use: 'Secondary text' },
+        { name: 'Stone', hex: '#D9D5CA', on: ink, sample: '', use: 'Borders' },
+        { name: 'Lime', hex: '#C6F04A', on: ink, sample: 'Aa', use: 'Selection, emphasis' },
+        { name: 'Positive', hex: '#16865B', on: '#FFFFFF', sample: '+240 €', use: 'Income' },
+        { name: 'Negative', hex: '#D94B40', on: '#FFFFFF', sample: '−58 €', use: 'Expense, destructive' },
+        { name: 'Information', hex: '#3977D5', on: '#FFFFFF', sample: 'Aa', use: 'Info, links in charts' },
+        { name: 'Warning', hex: '#E5A321', on: ink, sample: 'Aa', use: 'Tentative, over budget (proposed)' }
+      ],
+      rules: [
+        { el: 'Page background', how: 'Paper', hex: '#F4F1E8' },
+        { el: 'Cards', how: 'White or light paper', hex: '#FFFFFF' },
+        { el: 'Main text', how: 'Ink', hex: ink },
+        { el: 'Secondary text', how: 'Muted grey', hex: muted },
+        { el: 'Primary buttons', how: 'Ink bg, lime text', hex: ink },
+        { el: 'Selected navigation', how: 'Lime background', hex: '#C6F04A' },
+        { el: 'Borders', how: 'Stone, 1px', hex: '#D9D5CA' },
+        { el: 'Positive amounts', how: 'Green', hex: pos },
+        { el: 'Negative amounts', how: 'Red', hex: neg },
+        { el: 'Charts', how: 'Semantic + lime', hex: '#3977D5' }
+      ],
+      contrast: [
+        { label: 'Ink on paper', bg: '#F4F1E8', fg: ink, ratio: '15.9:1', passColor: pos },
+        { label: 'Lime on ink', bg: ink, fg: '#C6F04A', ratio: '13.9:1', passColor: pos },
+        { label: 'Muted on white', bg: '#FFFFFF', fg: muted, ratio: '6.5:1', passColor: pos },
+        { label: 'Positive on white', bg: '#FFFFFF', fg: pos, ratio: '4.6:1', passColor: pos },
+        { label: 'Negative on white (bold only)', bg: '#FFFFFF', fg: neg, ratio: '4.1:1', passColor: '#B07A0E' }
+      ],
+      spacing: [4,8,12,16,24,32,48,64].map(n => ({ label: n + 'px', w: (n * 4) + 'px' })),
+      tags: ['Groceries','Housing','Income','Transport','Leisure','Health'].map((name, i) => ({ name, c: [palette[4],palette[1],palette[2],palette[6],palette[5],palette[7]][i] })),
+      modals: [
+        { label: 'Alert / Confirm · 400', w: '41.7%', c: ink },
+        { label: 'Small · 400', w: '41.7%', c: ink },
+        { label: 'Medium · 560 ★', w: '58.3%', c: '#C6F04A' },
+        { label: 'Large · 720', w: '75%', c: ink },
+        { label: 'Extra-large · 960', w: '100%', c: ink }
+      ],
+      formats: [
+        { label: 'Money', v: '1 234,56 €', c: ink },
+        { label: 'Income in lists', v: '+1 234,56 €', c: pos },
+        { label: 'Expense (real minus)', v: '−1 234,56 €', c: neg },
+        { label: 'Summary, no decimals', v: '1 235 €', c: ink },
+        { label: 'Date in list', v: 'Apr 28', c: ink },
+        { label: 'Full date', v: '28 Apr 2026', c: ink }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
