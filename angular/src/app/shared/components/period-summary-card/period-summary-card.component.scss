@@ -1,0 +1,74 @@
+:host {
+  display: block;
+}
+
+.ps-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.ps-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+.ps-name {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.ps-year {
+  margin-left: 4px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ps-sect {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-sectlabel {
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.ps-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+.ps-label {
+  color: var(--ink-soft);
+}
+
+.ps-val {
+  font-weight: 600;
+  color: var(--ink);
+
+  &.strong {
+    font-weight: 700;
+  }
+}
+
+.ps-tentative {
+  padding: 10px 20px;
+  background: var(--tint-amber);
+  border-top: 1px solid #f6ecd6;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--amber-ink);
+}

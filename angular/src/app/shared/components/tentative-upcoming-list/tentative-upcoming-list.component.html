@@ -1,0 +1,60 @@
+<div class="tu-card fc-card">
+  <div class="tu-title">Tentative &amp; upcoming</div>
+
+  <div class="tu-scroll">
+    <div class="tu-section pending">Pending confirmation</div>
+    @for (t of tentatives(); track t.movementId) {
+      <div class="tu-row">
+        <span class="tu-dot pending"></span>
+        <div class="tu-main">
+          <div class="tu-name">{{ t.name }}</div>
+          <div class="tu-date">{{ fmtShortDate(t.date) }} {{ t.date.getFullYear() }}</div>
+        </div>
+        <span class="tu-amount fc-num" [style.color]="moneyColor(t.signedCents)">{{
+          t.signedCents | money: true
+        }}</span>
+        <div class="tu-actions">
+          <button
+            type="button"
+            class="tu-btn primary"
+            [disabled]="busy()"
+            (click)="confirmTentative.emit(t.movementId)"
+          >
+            Confirm
+          </button>
+          <button type="button" class="tu-btn" [disabled]="busy()" (click)="cancelTentative.emit(t.movementId)">
+            Cancel
+          </button>
+        </div>
+      </div>
+    } @empty {
+      <div class="tu-empty">Nothing to review.</div>
+    }
+
+    <div class="tu-section upcoming">Upcoming</div>
+    @for (u of upcoming(); track u.templateId) {
+      <div class="tu-row">
+        <span class="tu-dot"></span>
+        <div class="tu-main">
+          <div class="tu-name soft">{{ u.name }}</div>
+          <div class="tu-date">{{ dueLabel(u.dueDate) }}</div>
+        </div>
+        <span class="tu-amount fc-num soft">{{ u.signedCents | money: true }}</span>
+        <div class="tu-actions">
+          <button type="button" class="tu-btn primary" [disabled]="busy()" (click)="receiveUpcoming.emit(u.templateId)">
+            Received
+          </button>
+          <button type="button" class="tu-btn" [disabled]="busy()" (click)="skipUpcoming.emit(u.templateId)">
+            Skip
+          </button>
+        </div>
+      </div>
+    } @empty {
+      <div class="tu-empty">Nothing else expected this month.</div>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="tu-error" role="alert">{{ error() }}</div>
+  }
+</div>

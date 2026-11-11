@@ -1,0 +1,49 @@
+<div class="bc-card fc-card">
+  <div class="bc-head">
+    <span class="bc-lead">Currently showing:</span>
+    <app-select-menu
+      [options]="varOptions"
+      [value]="variable()"
+      accent="var(--blue)"
+      (valueChange)="setVariable($event)"
+    />
+    <span class="bc-per">per</span>
+    <app-select-menu
+      [options]="groupOptions"
+      [value]="group()"
+      accent="var(--indigo)"
+      (valueChange)="setGroup($event)"
+    />
+    <span class="bc-per">over the last {{ months().length }} months</span>
+  </div>
+
+  <div class="bc-chart">
+    <div class="bc-yaxis">
+      @for (t of yTicks(); track $index) {
+        <span>{{ t }}</span>
+      }
+    </div>
+    <div class="bc-plot">
+      @for (bar of bars(); track bar.label) {
+        <div class="bc-col">
+          <div class="bc-stack">
+            @for (seg of bar.segments; track seg.key) {
+              <div class="bc-seg" [title]="seg.title" [style.height.px]="seg.h" [style.background]="seg.color"></div>
+            }
+          </div>
+          <span class="bc-xlabel">{{ bar.label }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (isEmpty()) {
+    <div class="bc-note">No movements in this range.</div>
+  } @else if (legend().length) {
+    <div class="bc-legend">
+      @for (l of legend(); track l.key) {
+        <span class="bc-leg"><span class="bc-sw" [style.background]="l.color"></span>{{ l.label }}</span>
+      }
+    </div>
+  }
+</div>

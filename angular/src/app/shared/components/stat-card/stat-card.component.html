@@ -1,0 +1,55 @@
+<button
+  type="button"
+  class="sc-card"
+  [style.background]="tint()"
+  [style.border-color]="borderColor()"
+  [style.border-left-color]="accent()"
+  (click)="open.set(true)"
+>
+  <div class="sc-text">
+    <div class="sc-title">{{ title() }}</div>
+    @if (sublabel()) {
+      <div class="sc-sub">{{ sublabel() }}</div>
+    }
+  </div>
+  <div class="sc-value fc-num" [style.color]="valueColor()">{{ valueText() }}</div>
+  <span class="sc-chev" aria-hidden="true">›</span>
+</button>
+
+@if (open()) {
+  <div class="sc-backdrop" role="presentation" (click)="onBackdrop($event)">
+    <div class="sc-modal" role="dialog" aria-modal="true" [attr.aria-label]="modalTitle() ?? title()">
+      <div class="sc-mhead" [style.background]="tint()" [style.border-color]="borderColor()">
+        <div class="sc-mtitle">
+          <span class="sc-mbar" [style.background]="accent()"></span>
+          {{ modalTitle() ?? title() }}
+        </div>
+        <button
+          type="button"
+          class="sc-close"
+          [style.border-color]="borderColor()"
+          aria-label="Close"
+          (click)="close()"
+        >
+          ×
+        </button>
+      </div>
+      <div class="sc-mbody">
+        <div class="sc-mvalue fc-num" [style.color]="valueColor()">{{ valueText() }}</div>
+        @for (row of rows(); track row.label; let first = $first) {
+          <div class="sc-row" [class.first]="first">
+            <span class="sc-rlabel" [class.bold]="row.bold">{{ row.label }}</span>
+            <span class="sc-rvalue fc-num" [style.color]="rowColor(row)">{{
+              row.cents | money: row.sign ?? true
+            }}</span>
+          </div>
+        } @empty {
+          <div class="sc-empty">No envelopes to break down.</div>
+        }
+      </div>
+      @if (footnote()) {
+        <div class="sc-mfoot" [style.background]="tint()" [style.border-color]="borderColor()">{{ footnote() }}</div>
+      }
+    </div>
+  </div>
+}

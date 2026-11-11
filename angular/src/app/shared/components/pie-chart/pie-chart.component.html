@@ -1,0 +1,48 @@
+<div class="pc-card fc-card">
+  <div class="pc-head">
+    <span class="pc-lead">Currently showing:</span>
+    <app-select-menu
+      [options]="varOptions"
+      [value]="variable()"
+      accent="var(--blue)"
+      (valueChange)="setVariable($event)"
+    />
+    <span class="pc-per">per</span>
+    <app-select-menu [options]="groupOptions" [value]="group()" (valueChange)="setGroup($event)" />
+  </div>
+
+  @if (slices().length) {
+    <div class="pc-body">
+      <div class="pc-donut">
+        <svg viewBox="0 0 200 200" width="150" height="150" aria-hidden="true">
+          @for (s of slices(); track s.key) {
+            <path [attr.d]="s.path" [attr.fill]="s.color" fill-rule="evenodd" stroke="#fff" stroke-width="1.5">
+              <title>{{ s.label }}: {{ fmt(s.value) }}</title>
+            </path>
+          }
+        </svg>
+        <div class="pc-center">
+          <div class="pc-clabel">{{ centerLabel() }}</div>
+          <div class="pc-cvalue fc-num" [style.color]="isCashFlow() ? valueColor(total()) : null">
+            {{ fmt(total()) }}
+          </div>
+        </div>
+      </div>
+      <div class="pc-legend">
+        @for (s of slices(); track s.key) {
+          <div class="pc-leg" [title]="s.label">
+            <span class="pc-dot" [style.background]="s.color"></span>
+            <span class="pc-llabel">{{ s.label }}</span>
+            <span class="pc-lvalue fc-num" [style.color]="valueColor(s.value)">{{ fmt(s.value) }}</span>
+            <span class="pc-lpct">{{ s.pct }}%</span>
+          </div>
+        }
+        @if (isCashFlow()) {
+          <div class="pc-note">Slices are sized by magnitude; values keep their sign.</div>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="pc-empty">Nothing to show for this month.</div>
+  }
+</div>

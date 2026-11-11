@@ -1,0 +1,106 @@
+<div class="db-page">
+  <div class="db-inner">
+    <header class="db-header">
+      <div>
+        <h1 class="db-title">Dashboard</h1>
+        <div class="db-sub">
+          @if (data(); as d) {
+            {{ d.account.name }} ·
+          }
+          {{ monthTitle() }}
+          @if (isCurrentMonth()) {
+            · current month
+          }
+        </div>
+      </div>
+      <div class="db-controls">
+        @if (data(); as d) {
+          <div class="db-pill">
+            <span class="db-pill-label">Account</span><span class="db-pill-value">{{ d.account.name }}</span>
+          </div>
+        }
+        <div class="db-month">
+          <button type="button" class="db-step" aria-label="Previous month" (click)="stepMonth(-1)">‹</button>
+          <span class="db-month-label">{{ monthTitle() }}</span>
+          <button
+            type="button"
+            class="db-step"
+            aria-label="Next month"
+            [disabled]="isCurrentMonth()"
+            (click)="stepMonth(1)"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    </header>
+
+    @if (!available) {
+      <div class="db-notice fc-card">
+        The backend isn't connected — this page is running in a plain browser. Start the app with
+        <code>npm start</code> from the <code>Financely</code> folder to see real data.
+      </div>
+    } @else if (loadError()) {
+      <div class="db-notice error fc-card">
+        Couldn't load the dashboard: {{ loadError() }}
+        <button type="button" class="db-retry" (click)="load()">Retry</button>
+      </div>
+    } @else {
+      @if (view(); as v) {
+        <section class="db-stats">
+          @for (c of v.statCards; track c.key) {
+            <app-stat-card
+              [title]="c.title"
+              [sublabel]="c.sublabel"
+              [accent]="c.accent"
+              [valueCents]="c.valueCents"
+              [showSign]="c.showSign"
+              [modalTitle]="c.modalTitle"
+              [rows]="c.rows"
+              [footnote]="c.footnote"
+            />
+          }
+        </section>
+
+        <section class="db-middle">
+          <app-period-summary-card
+            [monthLabel]="v.monthName"
+            [year]="month().year"
+            [global]="v.figures.global"
+            [defaultEnvelope]="v.figures.defaultEnvelope"
+            [tentative]="v.figures.tentative"
+          />
+          <app-pie-chart [movements]="v.monthMovements" [envelopes]="v.d.envelopes" [categories]="v.d.categories" />
+          <app-tentative-upcoming-list
+            [tentatives]="v.tentatives"
+            [upcoming]="v.upcoming"
+            [busy]="busy()"
+            [error]="actionError()"
+            [today]="today"
+            (confirmTentative)="onConfirm($event)"
+            (cancelTentative)="onCancel($event)"
+            (receiveUpcoming)="onReceive($event)"
+            (skipUpcoming)="onSkip($event)"
+          />
+        </section>
+
+        <section class="db-bottom">
+          <app-movement-list
+            [movements]="v.monthMovements"
+            [envelopes]="v.d.envelopes"
+            [categories]="v.d.categories"
+            [tagsByMovement]="v.d.tags"
+          />
+          <app-bar-chart
+            [movements]="v.chartMovements"
+            [months]="v.chartMonths"
+            [envelopes]="v.d.envelopes"
+            [categories]="v.d.categories"
+          />
+        </section>
+      } @else {
+        <div class="db-notice fc-card">Loading…</div>
+      }
+    }
+  </div>
+</div>

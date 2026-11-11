@@ -1,0 +1,44 @@
+<div class="ps-card fc-card">
+  <div class="ps-body">
+    <div class="ps-name">
+      {{ monthLabel() }}
+      @if (year()) {
+        <span class="ps-year">{{ year() }}</span>
+      }
+    </div>
+
+    <div class="ps-sect">
+      <div class="ps-sectlabel">Global</div>
+      <div class="ps-row">
+        <span class="ps-label">Cash flow</span>
+        <span class="ps-val fc-num strong" [style.color]="moneyColor(global().cashFlowCents)">
+          {{ global().cashFlowCents | money: true : false }}
+        </span>
+      </div>
+      <div class="ps-row">
+        <span class="ps-label">Ending balance</span>
+        <span class="ps-val fc-num">{{ global().endingBalanceCents | money: false : false }}</span>
+      </div>
+    </div>
+
+    @if (defaultEnvelope(); as env) {
+      <div class="ps-sect">
+        <div class="ps-sectlabel" [title]="env.name">Def. envelope</div>
+        <div class="ps-row">
+          <span class="ps-label">Cash flow</span>
+          <span class="ps-val fc-num strong" [style.color]="moneyColor(env.cashFlowCents)">
+            {{ env.cashFlowCents | money: true : false }}
+          </span>
+        </div>
+        <div class="ps-row">
+          <span class="ps-label">Ending balance</span>
+          <span class="ps-val fc-num">{{ env.endingBalanceCents | money: false : false }}</span>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (tentative()) {
+    <div class="ps-tentative">⚠ Contains tentative movements — figures may change.</div>
+  }
+</div>

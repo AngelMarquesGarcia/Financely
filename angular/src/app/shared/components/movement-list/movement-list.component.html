@@ -1,0 +1,116 @@
+<div class="ml-card fc-card">
+  <div class="ml-head">
+    <span class="ml-heading">{{ heading() }}</span>
+    <span class="ml-count">{{ rows().length }}</span>
+    <div class="ml-config">
+      <button
+        type="button"
+        class="ml-gear"
+        [class.open]="configOpen()"
+        title="Choose columns"
+        aria-label="Choose columns"
+        [attr.aria-expanded]="configOpen()"
+        (click)="configOpen.set(!configOpen())"
+      >
+        ⚙
+      </button>
+      @if (configOpen()) {
+        <div class="ml-panel">
+          <div class="ml-ptitle">Shown columns</div>
+          <label class="ml-opt locked"><input type="checkbox" checked disabled /> Name</label>
+          @for (c of optionalColumns; track c.key) {
+            <label class="ml-opt">
+              <input type="checkbox" [checked]="isVisible(c.key)" (change)="toggleColumn(c.key)" />
+              {{ c.label }}
+            </label>
+          }
+          <label class="ml-opt locked"><input type="checkbox" checked disabled /> Amount</label>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="ml-grid ml-colheads" [style.grid-template-columns]="gridTemplate()">
+    <span>Name</span>
+    @for (c of optionalColumns; track c.key) {
+      @if (isVisible(c.key)) {
+        <span>{{ c.label }}</span>
+      }
+    }
+    <span class="right">Amount</span>
+  </div>
+
+  <div class="ml-body" (scroll)="split.set(null)">
+    @for (r of rows(); track r.id) {
+      <div class="ml-grid ml-row" [class.tentative]="r.tentative" [style.grid-template-columns]="gridTemplate()">
+        <span class="ml-name" [title]="r.name">
+          @if (r.tentative) {
+            <span class="ml-flag tentative" title="Tentative — awaiting review"></span>
+          }
+          @if (r.anomalous) {
+            <span class="ml-flag anomalous" title="Anomalous — excluded from the “without anomalies” statistics"></span>
+          }
+          {{ r.name }}
+        </span>
+        @if (isVisible('date')) {
+          <span class="ml-cell dim fc-num">{{ r.date }}</span>
+        }
+        @if (isVisible('category')) {
+          <span class="ml-cell">
+            @if (r.category; as cat) {
+              <span class="ml-dot" [style.background]="cat.color"></span>{{ cat.label }}
+            }
+          </span>
+        }
+        @if (isVisible('envelope')) {
+          <span class="ml-cell">
+            @if (r.envelopes.length > 1) {
+              <button
+                type="button"
+                class="ml-multi"
+                (mouseenter)="showSplit($event, r.envelopes)"
+                (mouseleave)="split.set(null)"
+                (focus)="showSplit($event, r.envelopes)"
+                (blur)="split.set(null)"
+              >
+                <span class="ml-dot multi"></span>Multiple
+              </button>
+            } @else {
+              @for (e of r.envelopes; track e.name) {
+                <span class="ml-dot" [style.background]="e.color"></span>{{ e.name }}
+              }
+            }
+          </span>
+        }
+        @if (isVisible('tags')) {
+          <span class="ml-cell ml-tags">
+            @for (t of r.tags; track t.id) {
+              <span class="ml-tag" [style.background]="hexAlpha(t.color, 0.14)" [style.color]="t.color">{{
+                t.name
+              }}</span>
+            }
+          </span>
+        }
+        @if (isVisible('concept')) {
+          <span class="ml-cell dim" [title]="r.concept">{{ r.concept }}</span>
+        }
+        <span class="ml-amount fc-num" [style.color]="moneyColor(r.signedCents)">{{
+          r.signedCents | money: true
+        }}</span>
+      </div>
+    } @empty {
+      <div class="ml-empty">No movements this month.</div>
+    }
+  </div>
+
+  @if (split(); as sp) {
+    <div class="ml-split" role="tooltip" [style.top.px]="sp.top" [style.left.px]="sp.left">
+      @for (e of sp.shares; track e.name) {
+        <div class="ml-split-row">
+          <span class="ml-split-name"><span class="ml-dot" [style.background]="e.color"></span>{{ e.name }}</span>
+          <span class="fc-num" [style.color]="moneyColor(e.signedCents)">{{ e.signedCents | money: true }}</span>
+        </div>
+      }
+    </div>
+  }
+</div>
