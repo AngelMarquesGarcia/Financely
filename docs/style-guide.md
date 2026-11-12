@@ -1,146 +1,241 @@
-# Style guide — decisions template
+# Style guide: "Paper, ink, lime"
 
-The single source of truth for Financely's look. Fill the **Your choice** column wherever you want
-something different; an empty cell means "keep the default". Defaults are what the app ships with today:
-spartan/ui's `neutral` theme plus Tailwind 4's built-in scales. Once decided, these values become CSS
-variables in `angular/src/tailwind.css`, so changing one there restyles every component.
+Financely's visual rules in text form. **The source of truth is the design**,
+`docs/claude-design-style-guide/Style Guide v2 (standalone).html` (edit `Style Guide v2.dc.html`
+and rebuild the standalone file from it). This file must say the same thing. Its job is to give each
+value a name and a role, and to write down the rules a mockup can't show.
 
-Colours are given as hex for readability (spartan stores them in `oklch`, the conversion is mechanical).
+## Tokens: where the values live
 
-**Scope of the style-guide page** (Agreed): generic building blocks with no data or logic of their own
-(buttons, inputs, cards, tags, every overlay). Domain components such as the movement list don't go on
-it.
+Every colour, font and type style is a variable defined once. Nothing else repeats a raw value.
+
+- **App:** `angular/src/tailwind.css`.
+  - *Palette* (`@theme`): raw values such as `--color-paper`. Each colour also becomes a Tailwind
+    utility (`bg-paper`, `text-ink`, `border-stone`…).
+  - *Roles* (`:root`): spartan's semantic names (`--background`, `--primary`, `--border`…) pointing
+    at the palette.
+  - *Type roles*: `--text-<role>` variables plus one `type-<role>` utility each, which sets family,
+    size, line height, letter spacing and weight together.
+  - Components use roles, meaning colours and `type-*` utilities, never hex.
+- **Design HTML:** defines the same token names in its `:root`. The colour swatch labels and the
+  contrast ratios are read from the live values. To preview an alternative, change a value there.
+  Once you settle on it, copy it to `tailwind.css`.
+- **Fonts:** IBM Plex Sans and Mono, bundled with `@fontsource` (listed under `styles` in
+  `angular.json`). Never loaded from Google Fonts: the app must work offline.
+
+**Principles** (from the design): high contrast, colour carries meaning, typographic hierarchy.
+Lime is the only decorative colour, kept for selection and primary emphasis. Corners are near-square
+(2–8px). Separation comes from thin borders, not shadows.
+
+**Scope of the style-guide page** (agreed): generic building blocks with no data or logic of their own.
+Domain components such as the movement list don't go on it.
 
 ---
 
 ## 1. Typography
 
-| Item | Default | Your choice |
+Plex Sans for words; Plex Mono for numbers, dates, codes, amounts and section labels. Base text is
+14px with a line height of 1.45.
+
+| Utility | Font · size / weight | Extra |
 | --- | --- | --- |
-| Font family | System UI font (Segoe UI on Windows) | |
-| Numbers font feature | Tabular (equal-width) digits in amounts and tables | |
-| Base UI text size | 14px (Tailwind `text-sm`; dense desktop UI) | |
-| Body / long text size | 16px (`text-base`) | |
-| Small text (captions, hints) | 12px (`text-xs`) | |
-| Card / section title | 16px semibold | |
-| Page title | 24px bold (`text-2xl`) | |
-| Large figures (stat values) | 20px bold; 30px in modals | |
-| Weights used | 400 regular · 500 medium · 600 semibold · 700 bold | |
-| Line height | Tailwind defaults (≈1.4–1.5) | |
-| Capitalisation | Sentence case everywhere ("Add movement", not "Add Movement") | |
+| `type-hero` | Mono 40/700 | Letter-spacing −0.02em, line height 1.05. Main balance; may shrink to 28px in narrow spots |
+| `type-title` | Sans 32/700 | Letter-spacing −0.01em. Page titles |
+| `type-stat` | Mono 24/700 | Stat values; coloured by sign |
+| `type-card-title` | Sans 16/600 | Card and section titles |
+| `type-body` | Sans 16/400 | Long text |
+| `type-ui` | Sans 14/500 | Buttons, nav, filters. Buttons with a fill use 600 |
+| `type-amount` | Mono 14/600 | Amounts in lists; coloured by sign |
+| `type-label` | Mono 12/400, UPPERCASE | Letter-spacing 0.04em, muted colour. Section headers, stat captions |
+| `type-caption` | Sans 12/400 | Muted colour. Hints, captions |
+
+Capitalisation: sentence case everywhere ("Add movement"). The only exception is `type-label`,
+which renders in caps.
 
 ## 2. Colour
 
-### Surfaces and text
+### Palette
 
-| Role | Default | Your choice |
-| --- | --- | --- |
-| Page background | `#ffffff` | |
-| Card / popover background | `#ffffff` | |
-| Muted surface (secondary areas, hover) | `#f5f5f5` | |
-| Text | `#0a0a0a` | |
-| Secondary text | `#737373` | |
-| Border / input border | `#e5e5e5` | |
-| Focus ring | `#a1a1a1` | |
-
-### Brand
-
-| Role | Default | Your choice |
-| --- | --- | --- |
-| Primary (main buttons, selected states) | `#171717` (near-black; spartan neutral) | |
-| Text on primary | `#fafafa` | |
-| Accent (optional second brand colour) | none | |
-
-### Meaning (finance-specific; spartan doesn't define these, except destructive)
-
-| Role | Default | Current dashboard | Your choice |
+| Name | Hex | Token | Use |
 | --- | --- | --- | --- |
-| Positive / income | `#16a34a` | `#1c8a4d` | |
-| Negative / expense | `#dc2626` | `#d23b2b` | |
-| Destructive actions (delete buttons) | `#e7000b` | — | |
-| Warning (tentative, over budget) | `#f59e0b` | `#e8a33d` | |
-| Info | `#2563eb` | `#2f6bf6` | |
-| Zero / neutral amounts | text colour | text colour | |
+| Paper | `#F4F1E8` | `--color-paper` | Page background; hover background |
+| Light paper | `#FAF8F2` | `--color-paper-light` | Cards, popovers, sidebar |
+| White | `#FFFFFF` | `--color-white` | **Inputs only** |
+| Ink | `#17191C` | `--color-ink` | Text; primary buttons; tooltips and toasts; emphasis borders |
+| Ink hover | `#2C2F33` | `--color-ink-hover` | Primary button hover |
+| Graphite | `#5E5D57` | `--color-graphite` | Secondary text, labels, hints |
+| Stone | `#D9D5CA` | `--color-stone` | 1px borders of cards and sections |
+| Stone light | `#EAE6DB` | `--color-stone-light` | Lines between rows inside a card |
+| Stone dark | `#B8B4A8` | `--color-stone-dark` | Input borders; dashed empty-state borders; secondary text on ink |
+| Lime | `#C6F04A` | `--color-lime` | Selection, primary emphasis, focus ring, link underline |
+| Lime hover | `#B5E032` | `--color-lime-hover` | Secondary button hover |
+| Positive | `#16865B` | `--color-positive` | Income, rises |
+| Negative | `#D73E33` | `--color-negative` | Expense, falls, destructive actions, errors (text and borders) |
+| Negative hover | `#C03C32` | `--color-negative-hover` | Destructive button hover |
+| Warning | `#E5A321` | `--color-warning` | Tentative, over budget |
+| Information | `#3977D5` | `--color-info` | Info badges and toasts, charts |
+
+Zero amounts and balances use ink.
+
+### Roles
+
+| Role | Points to |
+| --- | --- |
+| `--background` · `--muted` · `--accent` | paper |
+| `--card` · `--popover` · `--sidebar` | light paper |
+| `--field` | white (input backgrounds) |
+| `--foreground` and every `*-foreground` | ink (except the two below) |
+| `--muted-foreground` | graphite |
+| `--primary` / `--primary-foreground` | ink / lime |
+| `--secondary` / `--secondary-foreground` | lime / ink |
+| `--destructive` | negative |
+| `--border` · `--divider` · `--input` | stone · stone light · stone dark |
+| `--ring` | lime |
+| `--emphasis-border` | ink |
+| `--chart-1…5` | positive (income), negative (spending), lime (saved), info, warning |
+
+### Rules
+
+- Text on paper or light paper is ink or graphite. Lime is never used as text on light
+  backgrounds, only as a background behind ink, or as text on ink.
+- Primary buttons: ink background, lime text. Selected navigation item: lime background, ink text.
+- Warning and lime backgrounds take ink text. Positive, negative and info backgrounds take white text.
+- Amounts: the sign and the colour always agree (see §7).
+
+### Contrast
+
+The design page computes these live from the tokens. Minimum for normal text is 4.5:1; large text
+(24px, or 18.7px bold) can go down to 3:1.
+
+| Pair | Ratio | Verdict |
+| --- | --- | --- |
+| Ink on paper | 15.6:1 | Pass |
+| Lime on ink | 13.4:1 | Pass |
+| Graphite on light paper | 6.2:1 | Pass |
+| Positive on light paper | 4.3:1 | Large text only (see open question 1) |
+| Negative on light paper | 4.3:1 | Large text only (see open question 1) |
+| White on negative | 4.5:1 | Pass |
+| White on info | 4.4:1 | Large text only (see open question 1) |
+| Ink on warning | 8.0:1 | Pass |
 
 ### Palettes
 
-| Item | Default | Your choice |
-| --- | --- | --- |
-| Envelope / category colours | 10 colours: `#2f6bf6 #1c8a4d #d23b2b #6b5cf5 #e8a33d #0f9aa8 #d1478c #7a8b3a #b4632a #3b5b8c` (current dashboard) | |
-| Chart series colours | spartan's 5 chart colours, or reuse the envelope palette | |
-| Dark mode | Not supported for now (spartan's dark theme exists but is unused) | |
+| Item | Value |
+| --- | --- |
+| Envelope / tag colours (10) | `--color-envelope-1` … `-10`: `#C6F04A #3977D5 #16865B #D73E33 #E5A321 #6B4FD8 #0E8C99 #C93C86 #5C6B1F #17191C`. Some of these overlap the meaning colours. Kept on purpose; revisit if it turns out confusing |
+| Charts | Income is positive, spending is negative, saved is lime with a 1px ink border. Legend: 8px squares |
+| Dark mode | Not supported |
 
 ## 3. Spacing and layout
 
-| Item | Default | Your choice |
-| --- | --- | --- |
-| Spacing unit | 4px (Tailwind scale: 4, 8, 12, 16, 24, 32…) | |
-| Padding inside cards | 16px (24px for large cards) | |
-| Gap between cards | 16px | |
-| Page margin | 24px | |
-| Target screens | Designed for 1920×1080; must also look right on 4K | |
-| Minimum window width | 1200px | |
-| Content width on wide screens | Full width, or capped (currently capped at 1440px) | |
+| Item | Value |
+| --- | --- |
+| Unit | 4px. Scale: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 |
+| Page | 24px padding; content capped at 1440px, centred |
+| Between page sections | 40px |
+| Between cards | 16px |
+| Card padding | 16px. Card header: 12px × 16px with a stone line below. List rows: 10px × 16px with a divider line between rows |
+| Navigation | Undecided (the mockup shows a left sidebar with 36px items; ties into the pages decision) |
+| Target screens | Designed for 1920×1080; must also look right on 4K. Minimum window width 1200px |
 
 ## 4. Shape and depth
 
-| Item | Default | Your choice |
+| Token | Value | Used by |
 | --- | --- | --- |
-| Base corner radius | 10px (spartan `--radius`) | |
-| Small elements (inputs, buttons, tags) | 6–8px | |
-| Cards, popovers | 10–12px | |
-| Modals | 14px | |
-| Pills / avatars | Fully rounded | |
-| Border width | 1px | |
-| Shadows | Cards: none or very subtle · Dropdowns/popovers: medium · Modals: large | |
+| `--radius-sm` | 2px | Tags, badges |
+| `--radius-md` | 4px | Inputs, buttons, tooltips, toasts, nav items |
+| `--radius-lg` | 6px | Cards, popovers |
+| `--radius-xl` | 8px | Modals |
+
+These are set directly in `tailwind.css`, because spartan's multiplied scale can't produce 2/4/6/8.
+Borders are 1px stone by default. For **emphasis** (key panels, popovers, segmented controls,
+outline buttons) they are 1px ink. **No shadows**: borders do the separation. Modals stand out
+through a dimmed backdrop; the exact look gets settled while building the ModalService.
 
 ## 5. Motion
 
-| Item | Default | Your choice |
-| --- | --- | --- |
-| Duration | 150ms (hover, small changes) · 200ms (overlays opening) | |
-| Easing | ease-out | |
-| Respect "reduce motion" OS setting | Yes | |
+| Token / item | Value |
+| --- | --- |
+| `--duration-fast` | 150ms, for hover and small changes |
+| `--duration-overlay` | 200ms, for overlays opening |
+| `--ease-standard` | ease-out |
+| Spinner | One turn every 800ms, linear |
+| "Reduce motion" OS setting | Respected: transitions and animations are turned off |
 
 ## 6. Icons
 
-| Item | Default | Your choice |
-| --- | --- | --- |
-| Icon set | Lucide (agreed) | — |
-| Sizes | 16px inline with text · 20px in buttons/headers | |
-| Stroke width | 2 | |
+| Item | Value |
+| --- | --- |
+| Set | Lucide |
+| Sizes | 16px inline, in nav items, buttons with text and toasts; 20px in card headers, icon-only buttons and empty states |
+| Stroke width | 2 |
 
 ## 7. Data formatting
 
-| Item | Default | Your choice |
+Data is always mono. The sign and the colour agree. Dates are always day, month, year.
+
+| Case | Example | Colour |
 | --- | --- | --- |
-| Money | `1 234,56 €`: comma decimals, thin-space thousands, € after, real minus sign | |
-| Signs | "+" on income where direction matters (lists, cash flow); balances without "+" | |
-| Decimals in dense/summary views | Dropped (`1 235 €`) | |
-| Dates in lists | `Apr 28` (year only if not the current one) | |
-| Full dates | `28 Apr 2026` | |
+| Money | `1 234,56 €`: comma decimals, thin-space thousands, € after | Ink |
+| Income in lists / cash flow | `+1 234,56 €` | Positive |
+| Expense | `−1 234,56 €` (real minus sign) | Negative |
+| Zero | `0,00 €` | Ink |
+| Balances, saved | `1 358 €`, no "+" | Ink (hero balance: lime on ink) |
+| Summary / dense views | `1 235 €` (no decimals) | By sign |
+| Trend | `▲ 12%` / `▼ 4%` badge | Positive / negative background |
+| Date in list | `28 Apr`; `3 Dec 2025` when not the current year | Muted |
+| Full date | `28 Apr 2026` | Ink |
 | Interface language | English | |
 
-## 8. Components on the style-guide page
+## 8. Components
 
-| Component | Default | Your choice |
-| --- | --- | --- |
-| Button variants | primary · secondary · outline · ghost · destructive · link (spartan's set) | |
-| Button sizes | small 32px · default 36px · large 40px · icon-only square | |
-| Input height | 36px, label above, error text below | |
-| Card | Border + white background, optional header with title and actions | |
-| Tags / badges | Pill, tinted background from the tag's colour | |
-| Modal sizes | small 400px · medium 560px (default) · large 720px · extra-large 960px | |
-| Alert / Confirm / Prompt width | 400px | |
-| Toast | 4s, top-right, max 3 visible (decided in the glossary) | — |
-| Tooltip | Opens after 300ms hover | |
-| Popover | Max width 320px | |
-| Empty / loading / error states | One standard look each (icon + short message; spinner; red message + retry) | |
+| Component | Spec |
+| --- | --- |
+| Buttons: variants | **Primary**: ink background, lime text, 600. **Secondary**: lime background, ink text, ink border. **Outline**: transparent, ink border, 500, paper on hover. **Ghost**: transparent, no border, paper on hover. **Destructive**: negative background, white text, 600. **Link**: ink text, 2px lime underline offset by 4px |
+| Links in text | Same as the Link button: ink text with a 2px lime underline. The only link style |
+| Buttons: sizes | Small 32px (12px side padding) · default 36px (16px) · large 40px (20px) · icon-only 36×36 (outline style, 20px icon). Icon-to-text gap 8px |
+| Segmented control | Joined options in an ink frame, 4px radius. The selected option is lime with an ink divider; the others are transparent with stone dividers. Small version in card headers: 12px text, selected is ink with lime text |
+| Input | 36px high, white (`--field`), 1px stone-dark border, 12px padding. Label above (14/500) with a 6px gap; hint below (`type-caption`). Numbers in mono, with the € suffix inside on the right |
+| Input: focus | 2px ink border plus a 3px lime ring |
+| Input: error | 2px negative border; message below in negative, 12/500, saying what to do ("Enter a number, like 250.") |
+| Card | Light paper, 1px stone border, 6px radius. Optional header with a title (`type-card-title`) and an action or 20px icon on the right |
+| Tags | 24px high, transparent, 1px stone border, 2px radius, 12/500 text, 8px colour square before the name |
+| Badges | Mono 12/600, 2px × 6px padding, 2px radius, solid fill: positive, negative, warning ("Tentative", ink text), info, or lime with an ink border ("New") |
+| Tooltip | Ink background, paper text, 12px, 6px × 10px padding. Opens after 300ms |
+| Toasts | Ink background, paper text 14/500, 4px coloured bar on the left and a 16px icon, both in the type's colour. **Success**: lime bar, `check`. **Error**: negative, `circle-x`. **Warning**: warning, `triangle-alert`. **Info**: info, `info`. Last 4s; top-right; at most 3 visible (decided in the glossary) |
+| Popover | Light paper, 1px ink border, no shadow, 12px padding, at most 320px wide |
+| Modal widths | Alert / Confirm / Prompt 400 · small 400 · **medium 560 (default)** · large 720 · extra-large 960 |
+| Empty state | Card with a dashed stone-dark border, a 20px icon and a short message ("No movements this month") |
+| Loading state | 20px spinner (stone ring, ink arc) and a mono "LOADING" label |
+| Error state | Card with a negative border, the message in negative 500, and a small outline "Retry" button |
 
 ## 9. Writing
 
-| Item | Default | Your choice |
-| --- | --- | --- |
-| Tone | Short and plain ("No movements this month") | |
-| Button labels | Verbs that say what happens ("Delete envelope", not "OK") | |
-| Error messages | What happened + what to do, no codes | |
+| Item | Value |
+| --- | --- |
+| Tone | Short and plain ("No movements this month") |
+| Button labels | Verbs that say what happens ("Delete envelope", not "OK") |
+| Error messages | What happened and what to do, with no codes ("Couldn't load movements.", "Enter a number, like 250.") |
+
+---
+
+## Known issues
+
+- **Coloured text on light paper is under 4.5:1.** Kept as is for now (decided 2026-11-12).
+  Positive and negative text on light-paper cards (where list amounts sit) is 4.3:1, and white
+  text on info (info badges) is 4.4:1. All three pass only for large text. If it needs fixing,
+  these are the smallest darkenings that pass on both light paper and white:
+
+  | Token | Now | Alternative | Ratio |
+  | --- | --- | --- | --- |
+  | `--color-positive` | `#16865B` | `#157F56` | 4.7:1 on light paper |
+  | `--color-negative` | `#D73E33` | `#D13429` | 4.7:1 on light paper, white on it 5.0:1 |
+  | `--color-info` | `#3977D5` | `#2C6ED1` | white on it 4.6:1 |
+
+  Each is a one-line change in `angular/src/tailwind.css` and in the design HTML's `:root` block.
+
+## Open questions
+
+1. **Navigation layout.** Sidebar (as in the mockup) or top navbar: decided together with the pages.
+2. **Modal look.** Backdrop colour and opacity, border, header layout: settled while building the
+   ModalService.

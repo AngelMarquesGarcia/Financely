@@ -17,9 +17,9 @@ lasting decisions in `glossary.md`, `style-guide.md` or the relevant doc).
 
 ## Decisions pending
 
-### Style guide values
-Fill in `style-guide.md` (template prefilled with defaults). Covers typography, colours, spacing,
-radius, shadows, motion, icons, data formatting, component sizes and writing.
+### Style guide open questions
+See the end of `style-guide.md`: navigation layout and modal look. The light-paper contrast issue
+is kept as a known issue there, with the alternative colours.
 
 ### Splitting `ElectronService`
 Today one service wraps every backend call. Proposal: one thin service per backend area, mirroring
@@ -48,8 +48,10 @@ Define which pages the app has and what each holds, to know which components are
 
 ## Work queued
 
-- Commit the uncommitted work (dashboard, backend tweaks, docs, Tailwind, spartan); gitignore
-  `angular/.nx/`.
+- Dashboard still has ~60 raw hex values (component SCSS, `utils.ts` palette, `dashboard-data.ts`,
+  stat card) and old shapes (16px radius, shadows). Replace them with the theme tokens when the
+  dashboard moves to spartan (below). The legacy tokens in `styles.scss` already alias the palette.
+- Inputs: point spartan's input at `--field` (white background); today it's transparent.
 - Write the services API doc, then implement `NotificationService` and `ModalService` and place the
   toaster in the app. Replace the dashboard's stand-ins: `window.confirm` (Cancel / Skip), the stat
   card's built-in modal, the movement list's hand-made "Multiple" tooltip.

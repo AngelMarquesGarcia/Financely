@@ -1,59 +1,34 @@
-// Design tokens from claude_design/design_handoff_financely (finance-lib.js `T`).
+// Legacy dashboard tokens, kept until the dashboard moves to spartan and the theme utilities.
+// They are aliases of the palette in tailwind.css: no raw values here. Names spartan already uses
+// (--card, --muted) were dropped or renamed so they don't override spartan's roles.
 
 :root {
-  --ink: #1b2430;
-  --ink-soft: #5b6472;
-  --muted: #98a1b0;
-  --faint: #c3cad4;
-  --label: #b0b7c2;
-  --line: #eceef2;
-  --line-soft: #f2f4f7;
-  --line-row: #e3e7ee;
-  --card: #ffffff;
-  --canvas: #eef0f3;
+  --ink: var(--color-ink);
+  --ink-soft: var(--color-graphite);
+  --ink-muted: var(--color-graphite);
+  --faint: var(--color-stone-dark);
+  --label: var(--color-graphite);
+  --line: var(--color-stone);
+  --line-soft: var(--color-stone-light);
+  --line-row: var(--color-stone-light);
+  --canvas: var(--background);
 
-  --pos: #1c8a4d;
-  --neg: #d23b2b;
-  --blue: #2f6bf6;
-  --indigo: #6b5cf5;
-  --amber: #e8a33d;
-  --amber-ink: #a9761f;
+  --pos: var(--color-positive);
+  --neg: var(--color-negative);
+  --blue: var(--color-info);
+  --indigo: var(--color-envelope-6);
+  --amber: var(--color-warning);
+  --amber-ink: color-mix(in oklab, var(--color-warning), var(--color-ink) 35%);
 
-  --tint-blue: #eef3fe;
-  --tint-green: #eef7f1;
-  --tint-amber: #fbf4e7;
-  --tint-red: #fcefed;
+  --tint-blue: color-mix(in oklab, var(--color-info) 10%, var(--card));
+  --tint-green: color-mix(in oklab, var(--color-positive) 10%, var(--card));
+  --tint-amber: color-mix(in oklab, var(--color-warning) 12%, var(--card));
+  --tint-red: color-mix(in oklab, var(--color-negative) 10%, var(--card));
 
   --shadow-card: 0 1px 3px rgba(20, 30, 50, 0.06);
   --shadow-hover: 0 4px 16px rgba(20, 30, 50, 0.1);
   --shadow-menu: 0 12px 30px rgba(20, 30, 50, 0.16);
   --shadow-modal: 0 24px 70px rgba(15, 22, 38, 0.32);
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
-  background: var(--canvas);
-  color: var(--ink);
-  line-height: 1.5;
-}
-
-input,
-select,
-textarea,
-button {
-  font-family: inherit;
 }
 
 // Shared card shell used by every dashboard block.

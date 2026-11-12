@@ -29,7 +29,7 @@
   background: var(--line-soft);
   font-size: 11px;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .ml-config {
@@ -43,7 +43,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-muted);
   font-size: 15px;
   cursor: pointer;
 
@@ -93,7 +93,7 @@
   }
 
   &.locked {
-    color: var(--muted);
+    color: var(--ink-muted);
     cursor: default;
   }
 }
@@ -182,7 +182,7 @@
   text-overflow: ellipsis;
 
   &.dim {
-    color: var(--muted);
+    color: var(--ink-muted);
   }
 }
 
@@ -261,5 +261,5 @@
   padding: 20px 16px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink-muted);
 }

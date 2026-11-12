@@ -5,81 +5,218 @@
 
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
+/*
+ * Financely theme: "Paper, ink, lime". The values are documented in docs/style-guide.md.
+ *
+ * Two layers:
+ *  1. Palette (@theme below): every raw value, defined once. Each colour also becomes a Tailwind
+ *     utility (bg-paper, text-ink, border-stone...). To try an alternative, change a value here.
+ *  2. Roles (:root below): spartan's semantic names (background, primary, border...) pointing at
+ *     the palette. To change what a role uses, re-point it here.
+ * Components should use roles or the meaning colours (positive, negative...), never raw hex.
+ * The fonts themselves are bundled by @fontsource (see "styles" in angular.json).
+ */
+
+@theme static {
+  /* Fonts */
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Neutrals */
+  --color-paper: #f4f1e8;
+  --color-paper-light: #faf8f2;
+  --color-white: #ffffff;
+  --color-ink: #17191c;
+  --color-ink-hover: #2c2f33;
+  --color-graphite: #5e5d57;
+  --color-stone: #d9d5ca;
+  --color-stone-light: #eae6db;
+  --color-stone-dark: #b8b4a8;
+
+  /* Brand */
+  --color-lime: #c6f04a;
+  --color-lime-hover: #b5e032;
+
+  /* Meaning */
+  --color-positive: #16865b;
+  --color-negative: #d73e33;
+  --color-negative-hover: #c03c32;
+  --color-warning: #e5a321;
+  --color-info: #3977d5;
+
+  /* Envelope / tag palette */
+  --color-envelope-1: #c6f04a;
+  --color-envelope-2: #3977d5;
+  --color-envelope-3: #16865b;
+  --color-envelope-4: #d73e33;
+  --color-envelope-5: #e5a321;
+  --color-envelope-6: #6b4fd8;
+  --color-envelope-7: #0e8c99;
+  --color-envelope-8: #c93c86;
+  --color-envelope-9: #5c6b1f;
+  --color-envelope-10: #17191c;
+
+  /* Type roles: size, line height, letter spacing, weight. Applied with the type-* utilities below. */
+  --text-hero: 40px;
+  --text-hero--line-height: 1.05;
+  --text-hero--letter-spacing: -0.02em;
+  --text-hero--font-weight: 700;
+  --text-title: 32px;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 700;
+  --text-stat: 24px;
+  --text-stat--line-height: 1.2;
+  --text-stat--letter-spacing: 0;
+  --text-stat--font-weight: 700;
+  --text-card-title: 16px;
+  --text-card-title--line-height: 1.3;
+  --text-card-title--letter-spacing: 0;
+  --text-card-title--font-weight: 600;
+  --text-body: 16px;
+  --text-body--line-height: 1.5;
+  --text-body--letter-spacing: 0;
+  --text-body--font-weight: 400;
+  --text-ui: 14px;
+  --text-ui--line-height: 1.45;
+  --text-ui--letter-spacing: 0;
+  --text-ui--font-weight: 500;
+  --text-amount: 14px;
+  --text-amount--line-height: 1.45;
+  --text-amount--letter-spacing: 0;
+  --text-amount--font-weight: 600;
+  --text-label: 12px;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.04em;
+  --text-label--font-weight: 400;
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-caption--letter-spacing: 0;
+  --text-caption--font-weight: 400;
+
+  /* Corners. Set directly: spartan's multiplied scale can't produce 2/4/6/8. */
+  --radius-sm: 2px; /* tags, badges */
+  --radius-md: 4px; /* inputs, buttons, tooltips, toasts, nav items */
+  --radius-lg: 6px; /* cards, popovers */
+  --radius-xl: 8px; /* modals */
+
+  /* Motion */
+  --duration-fast: 150ms; /* hover, small changes */
+  --duration-overlay: 200ms; /* overlays opening */
+  --ease-standard: ease-out;
+}
+
 :root {
   color-scheme: light;
 
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
-    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --radius: 6px;
 
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper-light);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper-light);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ink);
+  --primary-foreground: var(--color-lime);
+  --secondary: var(--color-lime);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-paper);
+  --muted-foreground: var(--color-graphite);
+  --accent: var(--color-paper);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-negative);
+  --border: var(--color-stone);
+  --input: var(--color-stone-dark);
+  --ring: var(--color-lime);
+
+  /* Financely additions */
+  --field: var(--color-white); /* input backgrounds: the only white surface */
+  --divider: var(--color-stone-light); /* lines between rows inside a card */
+  --emphasis-border: var(--color-ink);
+
+  --chart-1: var(--color-positive); /* income */
+  --chart-2: var(--color-negative); /* spending */
+  --chart-3: var(--color-lime); /* saved */
+  --chart-4: var(--color-info);
+  --chart-5: var(--color-warning);
+
+  --sidebar: var(--color-paper-light);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-lime);
+  --sidebar-primary-foreground: var(--color-ink);
+  --sidebar-accent: var(--color-paper);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--color-stone);
+  --sidebar-ring: var(--color-lime);
 }
 
-:root.dark {
-  color-scheme: dark;
-
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.985 0 0);
-  --sidebar-primary-foreground: oklch(0.205 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* Type roles: one utility per role from the style guide (family + size + weight + spacing). */
+@utility type-hero {
+  font-family: var(--font-mono);
+  font-size: var(--text-hero);
+  line-height: var(--text-hero--line-height);
+  letter-spacing: var(--text-hero--letter-spacing);
+  font-weight: var(--text-hero--font-weight);
+}
+@utility type-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  font-weight: var(--text-title--font-weight);
+}
+@utility type-stat {
+  font-family: var(--font-mono);
+  font-size: var(--text-stat);
+  line-height: var(--text-stat--line-height);
+  letter-spacing: var(--text-stat--letter-spacing);
+  font-weight: var(--text-stat--font-weight);
+}
+@utility type-card-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-card-title);
+  line-height: var(--text-card-title--line-height);
+  letter-spacing: var(--text-card-title--letter-spacing);
+  font-weight: var(--text-card-title--font-weight);
+}
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  font-weight: var(--text-body--font-weight);
+}
+@utility type-ui {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  letter-spacing: var(--text-ui--letter-spacing);
+  font-weight: var(--text-ui--font-weight);
+}
+@utility type-amount {
+  font-family: var(--font-mono);
+  font-size: var(--text-amount);
+  line-height: var(--text-amount--line-height);
+  letter-spacing: var(--text-amount--letter-spacing);
+  font-weight: var(--text-amount--font-weight);
+}
+@utility type-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
+  font-weight: var(--text-label--font-weight);
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+@utility type-caption {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  letter-spacing: var(--text-caption--letter-spacing);
+  font-weight: var(--text-caption--font-weight);
+  color: var(--muted-foreground);
 }
 
 @layer base {
@@ -88,5 +225,23 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    text-decoration: underline;
+    text-decoration-color: var(--color-lime);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
   }
 }
