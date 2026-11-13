@@ -200,9 +200,14 @@ Data is always mono. The sign and the colour agree. Dates are always day, month,
 | Input: error | 2px negative border; message below in negative, 12/500, saying what to do ("Enter a number, like 250.") |
 | Card | Light paper, 1px stone border, 6px radius. Optional header with a title (`type-card-title`) and an action or 20px icon on the right |
 | Tags | 24px high, transparent, 1px stone border, 2px radius, 12/500 text, 8px colour square before the name |
+| Tags: ink (draft) | Same shape, ink background, white text, no border. Envelope colour 10 (ink) vanishes on it |
 | Badges | Mono 12/600, 2px × 6px padding, 2px radius, solid fill: positive, negative, warning ("Tentative", ink text), info, or lime with an ink border ("New") |
 | Tooltip | Ink background, paper text, 12px, 6px × 10px padding. Opens after 300ms |
-| Toasts | Ink background, paper text 14/500, 4px coloured bar on the left and a 16px icon, both in the type's colour. **Success**: lime bar, `check`. **Error**: negative, `circle-x`. **Warning**: warning, `triangle-alert`. **Info**: info, `info`. Last 4s; top-right; at most 3 visible (decided in the glossary) |
+| Toasts | `toast(type, title)`: one line, no body. Ink background, paper text 14/500, 4px coloured bar on the left and a 16px icon, both in the type's colour. **Success**: lime, `check`. **Error**: negative, `circle-x`. **Warning**: warning, `triangle-alert`. **Info**: info, `info`. Right slot: a mono countdown ("4s") in stone-dark. Last 4s, paused on hover; corner app-wide (default top-right); at most 3 visible, stack expanded |
+| Popups | Same look as toasts, with a stone-dark × in the right slot instead of the countdown. `popup(type, title)` is one line; `popup(type, title, text)` is the big popup: 600 title, 13px stone-dark body below it |
+| Repeated notification | A "×N" count before the right slot: mono 12/600, type-colour background, ink text |
+| Toast alternatives (kept for comparison) | **Timer bar**: a 3px bar in the type colour along the bottom, shrinking over the toast's life, instead of the countdown. **Filled**: type-colour background with ink text (white text fails on lime and warning) |
+| Alert · Confirm · Prompt (draft) | Ink background, 6px radius, 24px padding, 400px wide, centred over the dimmed backdrop. Title lime 16/600, body paper, no divider. **Confirm button**: lime background, ink text. **Cancel**: ink background, lime text, 1px lime border. **Destructive**: negative background, white text. **Focused button**: 2px ink gap plus a 2px lime ring. **Input**: ink background, 1px lime border (2px when focused), white text, stone-dark placeholder, lime label. **Input error**: 2px negative border; message in paper with a negative `circle-x` icon (negative text on ink is 3.9:1) |
 | Popover | Light paper, 1px ink border, no shadow, 12px padding, at most 320px wide |
 | Modal widths | Alert / Confirm / Prompt 400 · small 400 · **medium 560 (default)** · large 720 · extra-large 960 |
 | Empty state | Card with a dashed stone-dark border, a 20px icon and a short message ("No movements this month") |
@@ -233,6 +238,12 @@ Data is always mono. The sign and the colour agree. Dates are always day, month,
   | `--color-info` | `#3977D5` | `#2C6ED1` | white on it 4.6:1 |
 
   Each is a one-line change in `angular/src/tailwind.css` and in the design HTML's `:root` block.
+
+- **Repeated-notification count is under 4.5:1 on error and info.** The "×N" count uses the type
+  colour as background with ink text: success 13.4:1 and warning 8.0:1 pass, error 3.9:1 and info
+  4.0:1 pass only for large text. The darker alternatives above make this worse (ink on `#D13429`
+  is 3.6:1), since they move the colour towards ink. Possible fixes: paper text with a 1px border in
+  the type colour instead of a fill (15.6:1), or white text on error only (4.5:1).
 
 ## Open questions
 

@@ -1,3 +1,4 @@
+import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
@@ -7,4 +8,16 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
   },
+  ...(isDevMode()
+    ? [
+        // Dev-only pages that exercise services by hand, one per area.
+        {
+          path: 'test/notifications',
+          loadComponent: () =>
+            import('./features/test/notifications/notifications-test.component').then(
+              (m) => m.NotificationsTestComponent,
+            ),
+        },
+      ]
+    : []),
 ];

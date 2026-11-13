@@ -18,32 +18,41 @@ lasting decisions in `glossary.md`, `style-guide.md` or the relevant doc).
 ## Decisions pending
 
 ### Style guide open questions
+
 See the end of `style-guide.md`: navigation layout and modal look. The light-paper contrast issue
 is kept as a known issue there, with the alternative colours.
 
 ### Splitting `ElectronService`
+
 Today one service wraps every backend call. Proposal: one thin service per backend area, mirroring
 `shared/interfaces.ts` (movements, periodic movements, envelopes, accounts, categories, tags, period
 summaries…), e.g. under `core/api/`.
 
 ### Error handling
+
 How errors are caught, shown and logged across the app. Settled so far: `NotificationService` only
-*shows* errors, it never detects them. Options on the table:
+_shows_ errors, it never detects them. Options on the table:
+
 - `notifyError(error)` on `NotificationService` (backend error → readable text via
   `ErrorTextService` → toast), next to a plain `toastError(text)`.
 - An RxJS operator, living outside `NotificationService`, that catches a stream's error and calls
   `notifyError` (successor of `angular_old`'s `ErrorReporter.toast()`, which caught, resolved, toasted
   and swallowed the error).
 - Angular's global `ErrorHandler` for anything uncaught.
-Questions: which errors deserve a toast vs an inline message (the dashboard currently shows load and
-action errors inline); swallow or rethrow after notifying; whether to log errors to a file from the
-main process.
+  Questions: which errors deserve a toast vs an inline message (the dashboard currently shows load and
+  action errors inline); swallow or rethrow after notifying; whether to log errors to a file from the
+  main process.
 
 ### Overlay details still open
-- `destructive` flag on Confirm (red button).
+
 - Loading overlay (ATRA's `loading()` / `loaded()`): adopt or not.
 
+### Ideas
+
+- Dark theme built on the blocking presets' look (ink background, lime titles, paper text).
+
 ### Pages
+
 Define which pages the app has and what each holds, to know which components are needed.
 
 ## Work queued
@@ -52,11 +61,15 @@ Define which pages the app has and what each holds, to know which components are
   stat card) and old shapes (16px radius, shadows). Replace them with the theme tokens when the
   dashboard moves to spartan (below). The legacy tokens in `styles.scss` already alias the palette.
 - Inputs: point spartan's input at `--field` (white background); today it's transparent.
-- Write the services API doc, then implement `NotificationService` and `ModalService` and place the
-  toaster in the app. Replace the dashboard's stand-ins: `window.confirm` (Cancel / Skip), the stat
-  card's built-in modal, the movement list's hand-made "Multiple" tooltip.
-- Style-guide page (dev-only route, scrolling): foundations from `style-guide.md`, then the generic
-  components and a button to open every overlay. Scope: generic building blocks only, no domain
+- `ModalService`: API first, then implement. Then replace the dashboard's stand-ins:
+  `window.confirm` (Cancel / Skip) with `NotificationService.confirm`, the stat card's built-in modal,
+  the movement list's hand-made "Multiple" tooltip.
+- Dev test pages live under `/test/<area>` (dev-only): they check behaviour, not looks.
+  `/test/notifications` exists.
+- Sort out the docs: decide which files exist and what each holds (where pitfalls, decisions and APIs
+  go), so new notes have an obvious home. Through conversation with Claude new docs or sections are created, those need to be consolidated and I need to get a proper mental image of what docs exist in order to not just say "add this to whatever".
+- Style-guide page (dev-only route `/style-guide`, not started): the in-app version of the design HTML,
+  i.e. foundations from `style-guide.md`, then the generic components. Scope: generic building blocks only, no domain
   components.
 - Move the dashboard's hand-built pieces (cards, buttons, selects) to spartan equivalents and the
   shared theme variables.
