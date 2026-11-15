@@ -12,10 +12,10 @@ export const routes: Routes = [
     ? [
         // Dev-only pages that exercise services by hand, one per area.
         {
-          path: 'test/notifications',
+          path: 'test/overlays',
           loadComponent: () =>
-            import('./features/test/notifications/notifications-test.component').then(
-              (m) => m.NotificationsTestComponent,
+            import('./features/test/overlays/overlays-test.component').then(
+              (m) => m.OverlaysTestComponent,
             ),
         },
       ]

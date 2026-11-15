@@ -149,6 +149,245 @@
   --sidebar-accent-foreground: var(--color-ink);
   --sidebar-border: var(--color-stone);
   --sidebar-ring: var(--color-lime);
+
+  /*
+   * Overlay roles (blocking presets, toasts, popups, the modal frame). Here they keep the current
+   * look (ink dialogs, lime accents); the Café and Neon themes below re-point them.
+   */
+  --brand: var(--color-lime); /* the theme's main colour (the design file's "accent") */
+  --brand-foreground: var(--color-ink);
+  --brand-hover: var(--color-lime-hover);
+  --brand-soft: var(--color-ink-hover);
+  --on-light: var(--color-ink); /* dark text for light backgrounds of any colour */
+  --success: var(--color-lime); /* success notifications */
+  --backdrop: color-mix(in oklab, var(--color-ink) 45%, transparent);
+  --dlg: var(--color-ink);
+  --dlg-foreground: var(--color-paper);
+  --dlg-border: var(--color-ink);
+  --dlg-muted: var(--color-stone-dark);
+  --dlg-band: var(--color-ink-hover);
+  --dlg-field: var(--color-ink);
+  --dlg-field-foreground: var(--color-white);
+  --dlg-input: var(--color-lime);
+  --dlg-cancel: var(--color-ink);
+  --dlg-cancel-hover: var(--color-ink-hover);
+  --dlg-shadow: none;
+  --toast: var(--color-ink);
+  --toast-foreground: var(--color-paper);
+  --toast-border: var(--color-ink);
+  --toast-count-foreground: var(--color-ink); /* ×N text on the type colour */
+  --toast-count-foreground-warning: var(--color-ink);
+  --toast-shadow: none;
+  --scrollbar-thumb: var(--color-stone-dark);
+}
+
+/*
+ * Themes: <html data-theme="paper|cafe|neon"> is required (src/app/core/theme.ts). `paper` is the
+ * look above (the defaults on :root) and is what index.html sets, so the dashboard is untouched
+ * until it moves to the new style guide. Café (light) and Neon (dark) come from
+ * docs/claude-design-style-guide and only the dev test pages switch to them for now.
+ * The design's main colour is `--brand` here: spartan already uses `--accent` for hover backgrounds.
+ */
+[data-theme='cafe'] {
+  color-scheme: light;
+  --color-cream: #f3ede2;
+  --color-cream-light: #fbf8f2;
+  --color-espresso: #2b221d;
+  --color-mocha: #6e6158;
+  --color-latte: #e3d9ca;
+  --color-latte-light: #eee7db;
+  --color-taupe: #a08f7b;
+  --color-sage: #526b50;
+  --color-sage-hover: #455b43;
+  --color-sage-soft: #e4e9df;
+  --color-sage-softer: #d6dfd3;
+  --color-clay: #80604a;
+  --color-positive: #2f7468;
+  --color-negative: #b14a30;
+  --color-negative-hover: #973d27;
+  --color-warning: #c08a2e;
+  --color-info: #52677d;
+  --color-envelope-1: #526b50;
+  --color-envelope-2: #80604a;
+  --color-envelope-3: #52677d;
+  --color-envelope-4: #876078;
+  --color-envelope-5: #a16b43;
+  --color-envelope-6: #657c78;
+  --color-envelope-7: #c08a2e;
+  --color-envelope-8: #b0646a;
+  --color-envelope-9: #7a7642;
+  --color-envelope-10: #2b221d;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius: 12px;
+  --shadow-soft-sm: 0 1px 2px rgba(43, 34, 29, 0.05);
+  --shadow-soft-md: 0 8px 20px -8px rgba(43, 34, 29, 0.18);
+  --shadow-soft-lg: 0 24px 48px -16px rgba(43, 34, 29, 0.3);
+
+  --background: var(--color-cream);
+  --foreground: var(--color-espresso);
+  --card: var(--color-cream-light);
+  --card-foreground: var(--color-espresso);
+  --popover: var(--color-cream-light);
+  --popover-foreground: var(--color-espresso);
+  --primary: var(--color-sage);
+  --primary-foreground: var(--color-white);
+  --secondary: var(--color-sage-soft);
+  --secondary-foreground: var(--color-sage);
+  --muted: var(--color-cream);
+  --muted-foreground: var(--color-mocha);
+  --accent: var(--color-cream);
+  --accent-foreground: var(--color-espresso);
+  --destructive: var(--color-negative);
+  --border: var(--color-latte);
+  --input: var(--color-taupe);
+  --ring: var(--color-sage);
+  --field: var(--color-white);
+  --divider: var(--color-latte-light);
+  --emphasis-border: var(--color-taupe);
+  --chart-1: var(--color-positive);
+  --chart-2: var(--color-negative);
+  --chart-3: var(--color-clay);
+  --chart-4: var(--color-info);
+  --chart-5: var(--color-warning);
+
+  --brand: var(--color-sage);
+  --brand-foreground: var(--color-white);
+  --brand-hover: var(--color-sage-hover);
+  --brand-soft: var(--color-sage-soft);
+  --on-light: var(--color-espresso);
+  --success: var(--color-positive);
+  --backdrop: color-mix(in oklab, var(--color-espresso) 35%, transparent);
+  --dlg: var(--color-cream-light);
+  --dlg-foreground: var(--color-espresso);
+  --dlg-border: var(--color-latte);
+  --dlg-muted: var(--color-mocha);
+  --dlg-band: var(--color-cream);
+  --dlg-field: var(--color-white);
+  --dlg-field-foreground: var(--color-espresso);
+  --dlg-input: var(--color-taupe);
+  --dlg-cancel: transparent;
+  --dlg-shadow: var(--shadow-soft-lg);
+  --toast: var(--color-cream-light);
+  --toast-foreground: var(--color-espresso);
+  --toast-border: var(--color-latte);
+  --toast-count-foreground: var(--color-white);
+  --toast-count-foreground-warning: var(--color-espresso);
+  --toast-shadow: var(--shadow-soft-md);
+  --scrollbar-thumb: var(--color-taupe);
+}
+
+[data-theme='neon'] {
+  color-scheme: dark;
+  --color-night: #0e0f11;
+  --color-ink-raised: #23262a;
+  --color-charcoal: #34383e;
+  --color-charcoal-light: #25282c;
+  --color-positive: #3dbb82;
+  --color-negative: #f0675b;
+  --color-negative-hover: #c03c32;
+  --color-warning: #e5a321;
+  --color-info: #6b9eeb;
+  --color-destructive: #d73e33; /* fills: white text needs the darker red */
+
+  --background: var(--color-night);
+  --foreground: var(--color-paper);
+  --card: var(--color-ink);
+  --card-foreground: var(--color-paper);
+  --popover: var(--color-ink);
+  --popover-foreground: var(--color-paper);
+  --primary: var(--color-lime);
+  --primary-foreground: var(--color-ink);
+  --secondary: var(--color-ink);
+  --secondary-foreground: var(--color-lime);
+  --muted: var(--color-ink);
+  --muted-foreground: var(--color-stone-dark);
+  --accent: var(--color-ink-hover);
+  --accent-foreground: var(--color-paper);
+  --destructive: var(--color-destructive);
+  --border: var(--color-charcoal);
+  --input: var(--color-lime);
+  --ring: var(--color-lime);
+  --field: var(--color-ink);
+  --divider: var(--color-charcoal-light);
+  --emphasis-border: var(--color-paper);
+
+  --brand: var(--color-lime);
+  --brand-foreground: var(--color-ink);
+  --brand-hover: var(--color-lime-hover);
+  --success: var(--color-lime);
+  --backdrop: color-mix(in oklab, #000 60%, transparent);
+  --dlg: var(--color-ink);
+  --dlg-foreground: var(--color-paper);
+  --dlg-border: var(--color-charcoal);
+  --dlg-band: var(--color-ink-raised);
+  --toast: var(--color-ink-raised);
+  --toast-border: var(--color-charcoal);
+  --scrollbar-thumb: var(--color-charcoal);
+}
+
+/*
+ * Roles derived from the brand colour, for every theme. Declared on [data-brand] too: a modal with
+ * colorScope="all" sets --brand (and its variants) on itself with that attribute, and a variable
+ * that refers to another is resolved where it's declared, so these must be declared there again to
+ * pick up the modal's colour. --brand-text is the brand colour used as text; the modal swaps it for
+ * the normal text colour when its colour is too low-contrast to read.
+ */
+:root,
+[data-brand] {
+  --brand-text: var(--brand);
+  --dlg-title: var(--brand-text);
+  --dlg-label: var(--brand-text);
+  --dlg-focus: var(--brand);
+  --dlg-ring: var(--brand);
+  --dlg-confirm: var(--brand);
+  --dlg-confirm-foreground: var(--brand-foreground);
+  --dlg-confirm-hover: var(--brand-hover);
+  --dlg-cancel-foreground: var(--brand-text);
+  --dlg-cancel-border: var(--brand);
+}
+/* Paper and Neon outline inputs in the brand colour; Café keeps taupe. */
+[data-brand] {
+  --dlg-input: var(--brand);
+}
+[data-theme='cafe'] [data-brand] {
+  --dlg-input: var(--color-taupe);
+}
+[data-theme='cafe'],
+[data-theme='cafe'] [data-brand] {
+  --dlg-cancel-hover: var(--brand-soft);
+}
+
+/* Role colours as Tailwind utilities (bg-dlg, text-dlg-title...), resolved where they're used. */
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-success: var(--success);
+  --color-backdrop: var(--backdrop);
+  --color-dlg: var(--dlg);
+  --color-dlg-foreground: var(--dlg-foreground);
+  --color-dlg-border: var(--dlg-border);
+  --color-dlg-title: var(--dlg-title);
+  --color-dlg-label: var(--dlg-label);
+  --color-dlg-muted: var(--dlg-muted);
+  --color-dlg-band: var(--dlg-band);
+  --color-dlg-field: var(--dlg-field);
+  --color-dlg-field-foreground: var(--dlg-field-foreground);
+  --color-dlg-input: var(--dlg-input);
+  --color-dlg-focus: var(--dlg-focus);
+  --color-dlg-ring: var(--dlg-ring);
+  --color-dlg-confirm: var(--dlg-confirm);
+  --color-dlg-confirm-foreground: var(--dlg-confirm-foreground);
+  --color-dlg-confirm-hover: var(--dlg-confirm-hover);
+  --color-dlg-cancel: var(--dlg-cancel);
+  --color-dlg-cancel-foreground: var(--dlg-cancel-foreground);
+  --color-dlg-cancel-border: var(--dlg-cancel-border);
+  --color-dlg-cancel-hover: var(--dlg-cancel-hover);
+  --color-toast: var(--toast);
+  --color-toast-foreground: var(--toast-foreground);
+  --color-toast-border: var(--toast-border);
 }
 
 /* Type roles: one utility per role from the style guide (family + size + weight + spacing). */
@@ -222,6 +461,8 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    /* Themed scrollbars (inherited property; standard, so no ::-webkit-scrollbar rules). */
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
   body {
     @apply bg-background text-foreground;

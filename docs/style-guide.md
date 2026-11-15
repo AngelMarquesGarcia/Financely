@@ -1,8 +1,9 @@
 # Style guide: "Paper, ink, lime"
 
 Financely's visual rules in text form. **The source of truth is the design**,
-`docs/claude-design-style-guide/Style Guide v2 (standalone).html` (edit `Style Guide v2.dc.html`
-and rebuild the standalone file from it). This file must say the same thing. Its job is to give each
+`docs/claude-design-style-guide/Style Guide (standalone).html` (edit `Style Guide.dc.html` and
+rebuild the standalone file from it). This file must say the same thing; for now it still describes
+the app's current look, not the Café and Neon themes (see **Themes** in section 4). Its job is to give each
 value a name and a role, and to write down the rules a mockup can't show.
 
 ## Tokens: where the values live
@@ -150,7 +151,17 @@ The design page computes these live from the tokens. Minimum for normal text is 
 These are set directly in `tailwind.css`, because spartan's multiplied scale can't produce 2/4/6/8.
 Borders are 1px stone by default. For **emphasis** (key panels, popovers, segmented controls,
 outline buttons) they are 1px ink. **No shadows**: borders do the separation. Modals stand out
-through a dimmed backdrop; the exact look gets settled while building the ModalService.
+through a dimmed backdrop; the exact look gets settled with the modal frame (design HTML, section 06).
+
+**Themes.** The design HTML now holds two themes: **Café** (light: cream, espresso, sage; soft
+shadows, rounder corners) and **Neon** (dark: night, ink, lime; borders only). The theme is set with
+`<html data-theme>`, always explicit: `index.html` sets `paper`, the look described in this file, so
+the dashboard is unchanged; only the dev test pages switch to `cafe` or `neon` for now. Overlays use
+theme roles (`--dlg-*`, `--toast-*`, `--backdrop`, `--success`, `--brand`). The theme's main colour is
+`--brand` (the design HTML uses the same name), since spartan uses `--accent` for hover backgrounds.
+
+**Scrollbars** follow the theme with the standard `scrollbar-color` (thumb in a border colour, track
+transparent): stone dark here; taupe in Café and charcoal in Neon (design HTML).
 
 ## 5. Motion
 
@@ -248,5 +259,5 @@ Data is always mono. The sign and the colour agree. Dates are always day, month,
 ## Open questions
 
 1. **Navigation layout.** Sidebar (as in the mockup) or top navbar: decided together with the pages.
-2. **Modal look.** Backdrop colour and opacity, border, header layout: settled while building the
-   ModalService.
+2. **Modal look.** Backdrop colour and opacity, border, header layout: settled with the modal frame
+   (design HTML, section 06).

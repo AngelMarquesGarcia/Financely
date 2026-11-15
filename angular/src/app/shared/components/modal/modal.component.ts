@@ -1,0 +1,415 @@
+import {
+  afterNextRender,
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  contentChild,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  ViewEncapsulation,
+} from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideX } from '@ng-icons/lucide';
+import { BrnDialogRef, BrnDialogTitle } from '@spartan-ng/brain/dialog';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { NotificationService } from '../../../core/notifications/notification.service';
+import { contrastRatio, contrastText } from './contrast';
+import { ModalFooter } from './modal-footer.directive';
+
+/** How the header or footer is set apart from the body (design HTML, section 06). */
+export type ModalSection = 'none' | 'band' | 'line' | 'hairline';
+/** `brand`: the header painted in the modal's colour (look 9). */
+export type ModalHeader = ModalSection | 'brand';
+export type ModalSize = 'md' | 'lg' | 'xl' | 'full';
+/**
+ * What `color` recolours: `accents` the brand header, edge and lines; `all` replaces the brand
+ * colour for everything inside the modal (title, labels, buttons, focus ring, input borders).
+ */
+export type ModalColorScope = 'accents' | 'all';
+
+/** Modal frames currently open; at most one (a modal can't open another modal). */
+let openFrames = 0;
+let descriptionSeq = 0;
+
+/**
+ * The frame every modal is built on: header (title, optional description, ×), a body that scrolls
+ * when it doesn't fit, and a footer. Open it with spartan's `BrnDialogService` (a template or a
+ * component whose template is wrapped in `<app-modal>`). Usage and rules: docs/modals.md.
+ *
+ * Import `ModalImports` (the frame and `appModalFooter`).
+ *
+ * Footer: an element marked `appModalFooter` replaces the default Close button; an empty
+ * `<div appModalFooter></div>` removes the footer. In the footer, `#m` plus `m.dismiss()` cancels
+ * (asking first when `dirty`) and `m.close(result)` closes with a result.
+ */
+@Component({
+  selector: 'app-modal',
+  imports: [BrnDialogTitle, HlmButton, NgIcon],
+  providers: [provideIcons({ lucideX })],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // Global styles (prefixed mf- / modal-) so they reach projected content (footer buttons).
+  encapsulation: ViewEncapsulation.None,
+  host: {
+    class:
+      'mf data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 duration-100',
+    '[class.mf-edge]': 'edge()',
+    '[attr.data-state]': 'ref.state()',
+    '[attr.data-size]': 'size()',
+    '[attr.data-header]': 'header()',
+    '[style.--modal-color]': 'color() ?? null',
+    '[style.--modal-color-foreground]': 'colorForeground()',
+    // colorScope="all": the brand roles re-resolve on [data-brand] (tailwind.css).
+    '[attr.data-brand]': "tinted() ? '' : null",
+    '[style.--brand]': 'tinted() ? color() : null',
+    '[style.--brand-foreground]': 'tinted() ? colorForeground() : null',
+    '[style.--brand-hover]': "tinted() ? 'color-mix(in oklab, ' + color() + ' 86%, black)' : null",
+    '[style.--brand-soft]':
+      "tinted() ? 'color-mix(in oklab, ' + color() + ' 14%, transparent)' : null",
+    '[style.--brand-text]': 'brandText()',
+  },
+  styles: `
+    app-modal.mf {
+      --mf-color: var(--modal-color, var(--brand));
+      --mf-color-foreground: var(--modal-color-foreground, var(--brand-foreground));
+      --mf-head-top: 20px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      width: 560px;
+      max-width: calc(100vw - 2rem);
+      max-height: calc(100vh - 4rem);
+      overflow: hidden;
+      background: var(--dlg);
+      color: var(--dlg-foreground);
+      border: 1px solid var(--dlg-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--dlg-shadow);
+      font-size: var(--text-ui);
+    }
+    app-modal.mf[data-size='lg'] {
+      width: 720px;
+    }
+    app-modal.mf[data-size='xl'] {
+      width: 960px;
+    }
+    app-modal.mf[data-size='full'] {
+      width: calc(100vw - 64px);
+      height: calc(100vh - 64px);
+      max-height: calc(100vh - 64px);
+    }
+    app-modal.mf-edge {
+      border-top: 4px solid var(--mf-color);
+    }
+    app-modal.mf:not([data-header='none']) {
+      --mf-head-top: 16px;
+    }
+
+    .mf-head {
+      padding: var(--mf-head-top) 56px 8px 24px;
+    }
+    app-modal.mf:not([data-header='none']) .mf-head {
+      padding-bottom: 16px;
+    }
+    app-modal.mf[data-header='band'] .mf-head {
+      background: var(--dlg-band);
+    }
+    app-modal.mf[data-header='hairline'] .mf-head {
+      border-bottom: 1px solid var(--dlg-border);
+    }
+    app-modal.mf[data-header='brand'] .mf-head {
+      background: var(--mf-color);
+    }
+    .mf-title {
+      margin: 0;
+      font-size: var(--text-card-title);
+      line-height: var(--text-card-title--line-height);
+      font-weight: var(--text-card-title--font-weight);
+      color: var(--dlg-title);
+    }
+    .mf-desc {
+      margin: 2px 0 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--dlg-muted);
+    }
+    app-modal.mf[data-header='brand'] :is(.mf-title, .mf-x) {
+      color: var(--mf-color-foreground);
+    }
+    app-modal.mf[data-header='brand'] .mf-desc {
+      color: var(--mf-color-foreground);
+      opacity: 0.8;
+    }
+
+    .mf-line {
+      flex: none;
+      height: 3px;
+      margin: 0 24px;
+      border-radius: 2px;
+      background: var(--mf-color);
+    }
+
+    .mf-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px 24px;
+    }
+    app-modal.mf:not([data-header='none']) .mf-body {
+      padding-top: 16px;
+    }
+    .mf-body:has(+ .mf-foot-wrap .mf-foot-set) {
+      padding-bottom: 16px;
+    }
+    .mf-body:has(+ .mf-foot-wrap [appModalFooter]:empty) {
+      padding-bottom: 24px;
+    }
+
+    .mf-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 16px 24px 20px;
+    }
+    .mf-foot.mf-foot-set {
+      padding: 16px 24px;
+    }
+    .mf-foot.mf-foot-band {
+      background: var(--dlg-band);
+    }
+    .mf-foot.mf-foot-hairline {
+      border-top: 1px solid var(--dlg-border);
+    }
+    /* The consumer's footer element lays its buttons out in the footer's row. */
+    .mf-foot > [appModalFooter] {
+      display: contents;
+    }
+    /* An empty <div appModalFooter></div> means no footer: hide it with its divider and padding. */
+    .mf-foot-wrap:has([appModalFooter]:empty) {
+      display: none;
+    }
+
+    .mf-x {
+      position: absolute;
+      top: var(--mf-head-top);
+      right: 20px;
+      display: flex;
+      align-items: center;
+      height: calc(var(--text-card-title) * var(--text-card-title--line-height));
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--dlg-muted);
+      font-size: 18px;
+      cursor: pointer;
+      transition: color var(--duration-fast) var(--ease-standard);
+    }
+    .mf-x:hover {
+      color: var(--dlg-foreground);
+    }
+
+    /* Footer buttons: add to hlmBtn. Primary on the far right, Cancel left of it, others far left. */
+    .mf .modal-btn {
+      border: 1px solid var(--dlg-cancel-border);
+      background: var(--dlg-cancel);
+      color: var(--dlg-cancel-foreground);
+      padding-inline: 16px;
+    }
+    .mf .modal-btn:hover {
+      background: var(--dlg-cancel-hover);
+    }
+    .mf .modal-btn-primary {
+      border: 1px solid var(--dlg-confirm);
+      background: var(--dlg-confirm);
+      color: var(--dlg-confirm-foreground);
+      font-weight: 600;
+      padding-inline: 16px;
+    }
+    .mf .modal-btn-primary:hover {
+      background: var(--dlg-confirm-hover);
+    }
+    .mf .modal-btn-danger {
+      border: 1px solid var(--destructive);
+      background: var(--destructive);
+      color: var(--color-white);
+      font-weight: 600;
+      padding-inline: 16px;
+    }
+    .mf .modal-btn-danger:hover {
+      background: var(--color-negative-hover);
+    }
+    .mf :is(.modal-btn, .modal-btn-primary, .modal-btn-danger):focus-visible {
+      outline: none;
+      box-shadow:
+        0 0 0 2px var(--dlg),
+        0 0 0 4px var(--dlg-ring);
+    }
+  `,
+  template: `
+    <div class="mf-head">
+      <h2 brnDialogTitle class="mf-title">{{ title() }}</h2>
+      @if (description()) {
+        <p class="mf-desc" [id]="descriptionId">{{ description() }}</p>
+      }
+    </div>
+    @if (header() === 'line') {
+      <div class="mf-line"></div>
+    }
+
+    <div class="mf-body">
+      <ng-content />
+    </div>
+
+    <div class="mf-foot-wrap">
+      @if (footer() === 'line') {
+        <div class="mf-line"></div>
+      }
+      <div
+        class="mf-foot"
+        [class.mf-foot-set]="footer() !== 'none'"
+        [class.mf-foot-band]="footer() === 'band'"
+        [class.mf-foot-hairline]="footer() === 'hairline'"
+      >
+        <ng-content select="[appModalFooter]" />
+        <!-- A query, not ng-content's fallback: that one counts an @if around the footer as
+             content even when the condition is false. -->
+        @if (!footerContent()) {
+          <button hlmBtn type="button" class="modal-btn" (click)="dismiss()">Close</button>
+        }
+      </div>
+    </div>
+
+    <!-- Last in the DOM so a modal opens with focus on its first field, not on the ×. -->
+    @if (closeButton()) {
+      <button type="button" class="mf-x" aria-label="Close" (click)="dismiss()">
+        <ng-icon name="lucideX" />
+      </button>
+    }
+  `,
+})
+export class ModalComponent {
+  readonly title = input.required<string>();
+  readonly description = input<string>();
+  /** Show the × in the header. */
+  readonly closeButton = input(true, { transform: booleanAttribute });
+  /** Whether Esc and a backdrop click close it. The × and the footer buttons always work. */
+  readonly dismissible = input(true, { transform: booleanAttribute });
+  /** Unsaved changes: closing without a result asks "Discard changes?" first. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  readonly header = input<ModalHeader>('none');
+  readonly footer = input<ModalSection>('none');
+  /** Accent stripe along the top edge (look 10). */
+  readonly edge = input(false, { transform: booleanAttribute });
+  /**
+   * Replaces the theme's brand colour for the brand header, the edge and the lines (e.g. an
+   * envelope's colour); with `colorScope="all"`, for everything inside. Any CSS colour, including
+   * `var(--color-…)`; the frame picks readable text for it.
+   */
+  readonly color = input<string>();
+  readonly colorScope = input<ModalColorScope>('accents');
+  readonly size = input<ModalSize>('md');
+
+  protected readonly ref = inject(BrnDialogRef);
+  protected readonly footerContent = contentChild(ModalFooter);
+  private readonly notifications = inject(NotificationService);
+  protected readonly descriptionId = `modal-desc-${descriptionSeq++}`;
+  /** `color` and the dialog background as hex, read from the page once rendered. */
+  private readonly resolved = signal<{ color: string; background: string } | null>(null);
+  protected readonly tinted = computed(() => !!this.color() && this.colorScope() === 'all');
+  /** Header text on the modal's colour: dark or white, whichever contrasts more. */
+  protected readonly colorForeground = computed(() => {
+    const color = this.resolved()?.color ?? this.color();
+    return color ? contrastText(color) : null;
+  });
+  /** The colour used as text (title, labels, Cancel), unless it's too faint on the background. */
+  protected readonly brandText = computed(() => {
+    const resolved = this.resolved();
+    if (!this.tinted() || !resolved) return null;
+    const ratio = contrastRatio(resolved.color, resolved.background);
+    return ratio !== null && ratio < 4.5 ? 'var(--dlg-foreground)' : null;
+  });
+  private asking = false;
+
+  constructor() {
+    if (openFrames > 0) {
+      // Close the overlay spartan has already created for this one, then refuse it.
+      queueMicrotask(() => this.ref.forceClose());
+      throw new Error('A modal is already open; a modal can’t open another modal.');
+    }
+    openFrames++;
+    inject(DestroyRef).onDestroy(() => openFrames--);
+
+    // spartan calls this ref's dismiss(reason) on Esc ('escape'), a backdrop click ('backdrop') and
+    // a click outside the dialog that isn't on the backdrop ('outside': toasts and popups, which
+    // sit above the backdrop). Replace it on this instance so our rules apply instead of spartan's.
+    this.ref.dismiss = (reason) => {
+      if (reason === 'outside') return false; // clicking a toast never closes the modal
+      if (!this.ref.open || !this.dismissible()) return false;
+      this.dismiss();
+      return true;
+    };
+
+    // Resolve `color` (which may be a var()) and the background to hex, for the contrast checks.
+    const host = inject(ElementRef<HTMLElement>);
+    const injector = inject(Injector);
+    effect(() => {
+      if (!this.color()) return;
+      afterNextRender(
+        () => {
+          const style = getComputedStyle(host.nativeElement);
+          this.resolved.set({
+            color: style.getPropertyValue('--modal-color').trim(),
+            background: style.getPropertyValue('--dlg').trim(),
+          });
+        },
+        { injector },
+      );
+    });
+
+    // Point the dialog's aria-describedby at the description directly. spartan's way
+    // (registerDescription / its description directive) changes a binding of the CDK container
+    // that isn't re-checked, which throws NG0100 in dev mode for dialogs opened from code.
+    afterNextRender(() => {
+      if (!this.description()) return;
+      host.nativeElement
+        .closest('[role="dialog"], [role="alertdialog"]')
+        ?.setAttribute('aria-describedby', this.descriptionId);
+    });
+  }
+
+  /** Close without a result (Cancel, ×, Esc, backdrop). Asks first when `dirty`. */
+  dismiss(): void {
+    if (!this.dirty()) {
+      this.ref.close();
+      return;
+    }
+    if (this.asking) return;
+    this.asking = true;
+    this.notifications
+      .confirm({
+        title: 'Discard changes?',
+        text: 'The changes you made here will be lost.',
+        confirmText: 'Discard',
+        destructive: true,
+      })
+      .subscribe((discard) => {
+        this.asking = false;
+        if (discard) this.ref.close();
+      });
+  }
+
+  /** Close with a result, which the opener receives from the ref's `closed$`. Never asks. */
+  close(result?: unknown): void {
+    this.ref.close(result);
+  }
+}
+
+/** What a template or component using the frame imports. */
+export const ModalImports = [ModalComponent, ModalFooter] as const;

@@ -3,7 +3,7 @@
 API of `NotificationService`, agreed before implementing it; implemented in
 `angular/src/app/core/notifications/`. Terms are defined in `glossary.md` (overlays section); the look
 is in `style-guide.md` and section 05 of the design HTML. Try every overlay on the dev-only
-`/test/notifications` page.
+`/test/overlays` page.
 
 ```ts
 export type NotificationType = 'info' | 'success' | 'warning' | 'error';
@@ -260,7 +260,9 @@ Behaviour:
   element, which would be Cancel). The result comes from the dialog ref's `closed$` (`undefined` when
   dismissed, mapped to `false` / `null`). `aria-describedby` points at the text paragraphs through the
   dialog options rather than spartan's `hlmDialogDescription`, which registers itself too late inside a
-  dialog opened from code (NG0100 in dev mode).
+  dialog opened from code (NG0100 in dev mode). Clicking a toast or popup counts as an "outside"
+  click for spartan, which would cancel the dialog; the dialog component wraps the ref's `dismiss()`
+  to ignore that reason and pass the others (Esc, backdrop) on to spartan's.
 - Toasts and popups use spartan's Sonner (`hlm-toaster` with `expand`, `visibleToasts: 3`) with our own
   toast component for the right slot and the count. Sonner's timer is effectively off; the component
   counts down itself (paused while the pointer is over the stack) and restarts on a repeat.

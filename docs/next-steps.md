@@ -10,8 +10,8 @@ lasting decisions in `glossary.md`, `style-guide.md` or the relevant doc).
   spartan before hand-building anything.
 - **Toast stacking:** use Sonner's own order (newest at the edge). Not worth fighting.
 - **Look for now:** spartan's default style; real styling comes from `style-guide.md` later.
-- **Services API first:** write the `NotificationService` / `ModalService` method signatures for
-  review before implementing them.
+- **API first:** write method signatures (and the modal frame's inputs) for review before
+  implementing them.
 - **Where preferences live:** local view preferences (visible columns, notification corner) in
   localStorage; app behaviour settings (default date, colour palette) in the backend settings.
 
@@ -61,11 +61,17 @@ Define which pages the app has and what each holds, to know which components are
   stat card) and old shapes (16px radius, shadows). Replace them with the theme tokens when the
   dashboard moves to spartan (below). The legacy tokens in `styles.scss` already alias the palette.
 - Inputs: point spartan's input at `--field` (white background); today it's transparent.
-- `ModalService`: API first, then implement. Then replace the dashboard's stand-ins:
+- Modals: the frame is built (`modals.md`). Next, replace the dashboard's stand-ins:
   `window.confirm` (Cancel / Skip) with `NotificationService.confirm`, the stat card's built-in modal,
   the movement list's hand-made "Multiple" tooltip.
 - Dev test pages live under `/test/<area>` (dev-only): they check behaviour, not looks.
-  `/test/notifications` exists.
+  `/test/overlays` has every notification and modal look, size and behaviour, and a theme switch.
+- Overlays still to do: opening a new page closes every open overlay (a dirty modal asks first);
+  tooltips and popovers get the theme's look.
+- Themes: `paper` (the current look) is the default in `index.html`; Café and Neon are in
+  `tailwind.css` and only the dev test pages switch to them. When the dashboard moves to the new style
+  guide, make one of them the default, add a theme setting, and delete `paper`. Then rewrite
+  `style-guide.md` for the two themes (it still describes the current one).
 - Sort out the docs: decide which files exist and what each holds (where pitfalls, decisions and APIs
   go), so new notes have an obvious home. Through conversation with Claude new docs or sections are created, those need to be consolidated and I need to get a proper mental image of what docs exist in order to not just say "add this to whatever".
 - Style-guide page (dev-only route `/style-guide`, not started): the in-app version of the design HTML,

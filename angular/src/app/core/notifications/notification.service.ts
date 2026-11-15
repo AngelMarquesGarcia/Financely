@@ -33,9 +33,10 @@ const CORNERS: readonly NotificationCorner[] = [
   'bottom-right',
 ];
 
-/** Blocking dialogs on ink over a dimmed backdrop (style guide, section 05). */
-const DIALOG_CONTENT_CLASS = 'bg-ink text-paper rounded-lg ring-0 p-6 gap-0 sm:max-w-[400px]';
-const DIALOG_BACKDROP_CLASS = 'bg-ink/45! backdrop-blur-none!';
+/** Blocking dialogs over a dimmed backdrop (style guide, section 05); colours are theme roles. */
+const DIALOG_CONTENT_CLASS =
+  'bg-dlg text-dlg-foreground border border-dlg-border shadow-(--dlg-shadow) rounded-lg ring-0 p-6 gap-0 sm:max-w-[400px]';
+const DIALOG_BACKDROP_CLASS = 'bg-backdrop! backdrop-blur-none!';
 
 /**
  * The app's preset overlays: Alert, Confirm and Prompt (blocking dialogs) and toasts and popups.

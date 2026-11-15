@@ -10,6 +10,7 @@ import { catchError, of } from 'rxjs';
 
 import { routes } from './app.routes';
 import { ElectronService } from './core/services/electron.service';
+import { provideModals } from './shared/components/modal/modal.config';
 
 /** The backend doesn't generate due periodic instances on its own — the renderer triggers it once. */
 function runDuePeriodicMovements() {
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideSpartanHlm(),
+    provideModals(),
     provideAppInitializer(runDuePeriodicMovements),
   ],
 };

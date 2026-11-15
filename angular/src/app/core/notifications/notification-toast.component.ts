@@ -24,11 +24,28 @@ import type { NotificationType } from './notification.types';
 export const TOAST_DURATION_MS = 4000;
 const TICK_MS = 250;
 
-const LOOK: Record<NotificationType, { color: string; icon: string }> = {
-  success: { color: 'var(--color-lime)', icon: 'lucideCheck' },
-  error: { color: 'var(--color-negative)', icon: 'lucideCircleX' },
-  warning: { color: 'var(--color-warning)', icon: 'lucideTriangleAlert' },
-  info: { color: 'var(--color-info)', icon: 'lucideInfo' },
+/** Type colour (bar, icon, ×N background), the ×N text on it, and the icon. */
+const LOOK: Record<NotificationType, { color: string; countText: string; icon: string }> = {
+  success: {
+    color: 'var(--success)',
+    countText: 'var(--toast-count-foreground)',
+    icon: 'lucideCheck',
+  },
+  error: {
+    color: 'var(--color-negative)',
+    countText: 'var(--toast-count-foreground)',
+    icon: 'lucideCircleX',
+  },
+  warning: {
+    color: 'var(--color-warning)',
+    countText: 'var(--toast-count-foreground-warning)',
+    icon: 'lucideTriangleAlert',
+  },
+  info: {
+    color: 'var(--color-info)',
+    countText: 'var(--toast-count-foreground)',
+    icon: 'lucideInfo',
+  },
 };
 
 /**
@@ -54,7 +71,7 @@ const LOOK: Record<NotificationType, { color: string; icon: string }> = {
   },
   template: `
     <div
-      class="flex w-full gap-2.5 rounded-md border-l-4 bg-ink text-paper"
+      class="flex w-full gap-2.5 rounded-md border border-l-4 border-toast-border bg-toast text-toast-foreground shadow-(--toast-shadow)"
       [class]="text() ? 'items-start px-3.5 py-3' : 'items-center px-3 py-2.5'"
       [style.border-left-color]="look().color"
     >
@@ -67,25 +84,26 @@ const LOOK: Record<NotificationType, { color: string; icon: string }> = {
       <div class="flex min-w-0 flex-col gap-1">
         <span [class]="text() ? 'font-semibold' : 'font-medium'">{{ title() }}</span>
         @if (text()) {
-          <span class="text-stone-dark">{{ text() }}</span>
+          <span class="text-dlg-muted">{{ text() }}</span>
         }
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-2">
         @if (count() > 1) {
           <span
-            class="rounded-sm px-1.5 font-mono text-[0.85em] font-semibold text-ink"
+            class="rounded-sm px-1.5 font-mono text-[0.85em] font-semibold"
             [style.background]="look().color"
+            [style.color]="look().countText"
             >×{{ count() }}</span
           >
         }
         @if (kind() === 'toast') {
-          <span class="font-mono text-[0.85em] text-stone-dark" aria-hidden="true"
+          <span class="font-mono text-[0.85em] text-dlg-muted" aria-hidden="true"
             >{{ seconds() }}s</span
           >
         } @else {
           <button
             type="button"
-            class="flex cursor-pointer text-stone-dark transition-colors hover:text-paper"
+            class="flex cursor-pointer text-dlg-muted transition-colors hover:text-toast-foreground"
             aria-label="Close"
             (click)="$event.stopPropagation(); close()()"
           >

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#17191C"/><rect x="18" y="30" width="30" height="40" rx="2" fill="#C6F04A"/><rect x="52" y="30" width="30" height="40" rx="8" fill="#526B50"/></svg></template>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+/*
+ * Tokens: the same names and values as angular/src/tailwind.css. Change a value here to preview an
+ * alternative; every swatch, hex label and contrast ratio on the page updates with it.
+ */
+/*
+ * Two themes, one markup. Components only use role tokens; each theme is a set of role values.
+ * Café (light, default) is declared on :root and on the themed root so role tokens re-resolve there.
+ * Neon (dark) overrides on [data-theme="neon"]. Brown is an alternative Café accent ([data-accent="brown"]).
+ */
+:root,[data-accent]{
+  /* Palette */
+  --color-cream:#F3EDE2; --color-cream-light:#FBF8F2; --color-white:#FFFFFF;
+  --color-espresso:#2B221D; --color-espresso-hover:#3D322B; --color-mocha:#6E6158;
+  --color-latte:#E3D9CA; --color-latte-light:#EEE7DB; --color-taupe:#A08F7B;
+  --color-sage:#526B50; --color-sage-hover:#455B43; --color-sage-soft:#E4E9DF; --color-sage-softer:#D6DFD3; --color-sage-on:#E8EEE5;
+  --color-clay:#80604A; --color-clay-hover:#6C503D; --color-clay-soft:#F0E6DC; --color-clay-softer:#E6D7C8; --color-clay-on:#F2E7DD;
+  --color-teal:#2F7468; --color-moss:#3F7A4C;
+  --color-terracotta:#B14A30; --color-terracotta-hover:#973D27;
+  --color-ochre:#C08A2E; --color-slate:#52677D;
+  --color-envelope-1:#526B50; --color-envelope-2:#80604A; --color-envelope-3:#52677D; --color-envelope-4:#876078; --color-envelope-5:#A16B43;
+  --color-envelope-6:#657C78; --color-envelope-7:#C08A2E; --color-envelope-8:#B0646A; --color-envelope-9:#7A7642; --color-envelope-10:#2B221D;
+  --font-sans:'IBM Plex Sans',system-ui,sans-serif; --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --radius-sm:4px; --radius-md:8px; --radius-lg:12px; --radius-xl:16px;
+  --shadow-sm:0 1px 2px rgba(43,34,29,.05); --shadow-md:0 8px 20px -8px rgba(43,34,29,.18); --shadow-lg:0 24px 48px -16px rgba(43,34,29,.30);
+  --duration-fast:150ms;
+  /* Brand colour: sage (default). Brown overrides below. */
+  --brand:var(--color-sage); --brand-hover:var(--color-sage-hover); --brand-soft:var(--color-sage-soft); --brand-softer:var(--color-sage-softer);
+  --brand-foreground:var(--color-white); --brand-on:var(--color-sage-on); --brand-2:var(--color-clay);
+  --highlight-bg:var(--brand); --highlight-fg:var(--brand-foreground); --highlight-label:var(--brand-on);
+  /* Meaning */
+  --color-positive:var(--color-teal); --color-negative:var(--color-terracotta); --color-negative-hover:var(--color-terracotta-hover);
+  --color-warning:var(--color-ochre); --color-info:var(--color-slate);
+  /* Roles */
+  --background:var(--color-cream); --foreground:var(--color-espresso);
+  --card:var(--color-cream-light); --field:var(--color-white);
+  --border:var(--color-latte); --divider:var(--color-latte-light); --input:var(--color-taupe);
+  --emphasis-border:var(--color-taupe); --muted-foreground:var(--color-mocha);
+  --primary:var(--brand); --primary-foreground:var(--brand-foreground); --primary-hover:var(--brand-hover);
+  --secondary:var(--brand-soft); --secondary-foreground:var(--brand); --secondary-border:var(--brand-soft); --secondary-hover:var(--brand-softer);
+  --destructive:var(--color-negative); --destructive-foreground:var(--color-white); --ring:var(--brand);
+  --hover:var(--color-cream);
+  --raised:var(--color-espresso); --raised-foreground:var(--color-cream); --raised-border:var(--color-espresso);
+  --label-foreground:var(--brand); --on-semantic:var(--color-white);
+  --backdrop:color-mix(in oklab,var(--color-cream),var(--color-espresso) 35%);
+  /* Overlays */
+  --success:var(--color-positive);
+  --dlg-bg:var(--color-cream-light); --dlg-fg:var(--color-espresso); --dlg-border:var(--color-latte);
+  --dlg-title:var(--brand); --dlg-label:var(--brand); --overlay-muted:var(--color-mocha);
+  --dlg-field-fg:var(--color-espresso); --dlg-focus-border:var(--brand); --dlg-ring:var(--brand); --dlg-caret:var(--brand);
+  --dlg-cancel-bg:transparent; --dlg-cancel-fg:var(--brand); --dlg-cancel-border:var(--brand); --dlg-cancel-hover:var(--brand-soft);
+  --toast-bg:var(--color-cream-light); --toast-fg:var(--color-espresso); --toast-border:var(--color-latte);
+  --dlg-band:var(--color-cream); /* modal header/footer band (draft) */
+  --scrollbar-thumb:var(--color-taupe);
+}
+[data-accent="brown"]{
+  --brand:var(--color-clay); --brand-hover:var(--color-clay-hover); --brand-soft:var(--color-clay-soft); --brand-softer:var(--color-clay-softer);
+  --brand-on:var(--color-clay-on); --brand-2:var(--color-sage);
+  --color-positive:var(--color-moss);
+  --color-envelope-1:#80604A; --color-envelope-2:#526B50;
+}
+/* Neon: dark, angular, high contrast. Lime for action, labels and selection. */
+[data-theme="neon"]{
+  --color-night:#0E0F11; --color-ink:#17191C; --color-ink-hover:#2C2F33; --color-ink-raised:#23262A;
+  --color-charcoal:#34383E; --color-charcoal-light:#25282C;
+  --color-paper:#F4F1E8; --color-stone-dark:#B8B4A8; --color-graphite:#5E5D57;
+  --color-lime:#C6F04A; --color-lime-hover:#B5E032;
+  --color-espresso:#17191C;
+  --color-positive:#3DBB82; --color-negative:#F0675B; --color-negative-hover:#C03C32; --color-info:#6B9EEB; --color-warning:#E5A321;
+  --color-envelope-1:#C6F04A; --color-envelope-2:#3977D5; --color-envelope-3:#16865B; --color-envelope-4:#D73E33; --color-envelope-5:#E5A321;
+  --color-envelope-6:#6B4FD8; --color-envelope-7:#0E8C99; --color-envelope-8:#C93C86; --color-envelope-9:#5C6B1F; --color-envelope-10:#F4F1E8;
+  --radius-sm:2px; --radius-md:4px; --radius-lg:6px; --radius-xl:8px;
+  --shadow-sm:none; --shadow-md:none; --shadow-lg:none;
+  --brand:var(--color-lime); --brand-hover:var(--color-lime-hover); --brand-foreground:var(--color-ink); --brand-2:var(--color-lime);
+  --brand-soft:var(--color-ink); --brand-softer:var(--color-ink-hover); --brand-on:var(--color-stone-dark);
+  --highlight-bg:var(--color-ink-raised); --highlight-fg:var(--color-lime); --highlight-label:var(--color-stone-dark);
+  --background:var(--color-night); --foreground:var(--color-paper);
+  --card:var(--color-ink); --field:var(--color-ink);
+  --border:var(--color-charcoal); --divider:var(--color-charcoal-light); --input:var(--color-lime);
+  --emphasis-border:var(--color-paper); --muted-foreground:var(--color-stone-dark);
+  --primary:var(--color-lime); --primary-foreground:var(--color-ink); --primary-hover:var(--color-lime-hover);
+  --secondary:var(--color-ink); --secondary-foreground:var(--color-lime); --secondary-border:var(--color-lime); --secondary-hover:var(--color-ink-hover);
+  --destructive:#D73E33; --destructive-foreground:var(--color-white); --ring:var(--color-lime);
+  --hover:var(--color-ink-hover);
+  --raised:var(--color-ink-raised); --raised-foreground:var(--color-paper); --raised-border:var(--color-charcoal);
+  --label-foreground:var(--color-lime); --on-semantic:var(--color-ink);
+  --backdrop:color-mix(in oklab,var(--color-night),#000 45%);
+  --success:var(--color-lime);
+  --dlg-bg:var(--color-ink); --dlg-fg:var(--color-paper); --dlg-border:var(--color-charcoal);
+  --dlg-title:var(--color-lime); --dlg-label:var(--color-lime); --overlay-muted:var(--color-stone-dark);
+  --dlg-field-fg:var(--color-white); --dlg-focus-border:var(--color-lime); --dlg-ring:var(--color-lime); --dlg-caret:var(--color-lime);
+  --dlg-cancel-bg:var(--color-ink); --dlg-cancel-fg:var(--color-lime); --dlg-cancel-border:var(--color-lime); --dlg-cancel-hover:var(--color-ink-hover);
+  --toast-bg:var(--color-ink-raised); --toast-fg:var(--color-paper); --toast-border:var(--color-charcoal);
+  --dlg-band:var(--color-ink-raised); /* modal header/footer band (draft) */
+  --scrollbar-thumb:var(--color-charcoal);
+}
+*{scrollbar-color:var(--scrollbar-thumb) transparent}
+body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--foreground);text-decoration:underline;text-decoration-color:var(--brand);text-decoration-thickness:2px;text-underline-offset:4px}
+.mono{font-family:var(--font-mono);white-space:nowrap}
+.type-hero{font-family:var(--font-mono);font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700;white-space:nowrap}
+.type-title{font-family:var(--font-sans);font-size:32px;line-height:1.15;letter-spacing:-.01em;font-weight:700}
+.type-stat{font-family:var(--font-mono);font-size:24px;line-height:1.2;font-weight:700;white-space:nowrap}
+.type-card-title{font-family:var(--font-sans);font-size:16px;line-height:1.3;font-weight:600}
+.type-body{font-family:var(--font-sans);font-size:16px;line-height:1.5;font-weight:400}
+.type-ui{font-family:var(--font-sans);font-size:14px;line-height:1.45;font-weight:500}
+.type-amount{font-family:var(--font-mono);font-size:14px;line-height:1.45;font-weight:600;white-space:nowrap}
+.type-label{font-family:var(--font-mono);font-size:12px;line-height:1.4;letter-spacing:.04em;font-weight:400;text-transform:uppercase;color:var(--muted-foreground);white-space:nowrap}
+.type-caption{font-family:var(--font-sans);font-size:12px;line-height:1.4;font-weight:400;color:var(--muted-foreground)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.btn{color:var(--foreground);height:36px;padding:0 16px;border-radius:var(--radius-md);font:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background var(--duration-fast) ease-out}
+.toast{background:var(--toast-bg);color:var(--toast-fg);padding:10px 12px;border-radius:var(--radius-md);display:flex;align-items:center;gap:10px;border:1px solid var(--toast-border);border-left:4px solid;box-shadow:var(--shadow-md)}
+.badge{font-family:var(--font-mono);white-space:nowrap;font-size:12px;font-weight:600;padding:2px 6px;border-radius:var(--radius-sm)}
+.dlg-stage{background:var(--backdrop);border-radius:var(--radius-lg);padding:32px 16px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start}
+.dlg{border:1px solid var(--dlg-border);background:var(--dlg-bg);color:var(--dlg-fg);border-radius:var(--radius-lg);padding:24px;width:min(100%,400px);box-sizing:border-box;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow-lg)}
+.dlg-title{font-family:var(--font-sans);font-size:16px;line-height:1.3;font-weight:600;color:var(--dlg-title)}
+.dlg-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-top:16px}
+.dbtn{height:36px;padding:0 16px;border-radius:var(--radius-md);font:inherit;font-weight:600;cursor:pointer;border:1px solid transparent;transition:background var(--duration-fast) ease-out}
+.dbtn-ok{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.dbtn-cancel{background:var(--dlg-cancel-bg);color:var(--dlg-cancel-fg);border-color:var(--dlg-cancel-border);font-weight:500}
+.dbtn-danger{background:var(--destructive);border-color:var(--destructive);color:var(--color-white)}
+.dbtn-focus{box-shadow:0 0 0 2px var(--dlg-bg),0 0 0 4px var(--dlg-ring)}
+.dfield{height:36px;border:1px solid var(--input);border-radius:var(--radius-md);background:var(--field);color:var(--dlg-field-fg);padding:0 12px;display:flex;align-items:center;box-sizing:border-box}
+.pv-item{transition:opacity var(--duration-fast) ease-out}
+.pv:has(.pv-confirm:hover,.pv-confirm:focus-visible) .pv-item:not(.pv-bad){opacity:.2;transition-delay:250ms}
+.pv-late{opacity:0;max-height:0;overflow:hidden;transition:opacity var(--duration-fast) ease-out,max-height var(--duration-fast) ease-out}
+.pv:has(.pv-confirm:hover,.pv-confirm:focus-visible) .pv-late{opacity:1;max-height:24px;transition-delay:250ms}
+.caret{display:inline-block;width:1px;height:18px;background:var(--dlg-caret);margin-left:1px}
+.toast-w{width:min(100%,356px);box-sizing:border-box}
+.toast-fill{padding:10px 12px;border-radius:var(--radius-md);display:flex;align-items:center;gap:10px;font-weight:500}
+.count{font-family:var(--font-mono);font-size:12px;font-weight:600;padding:0 6px;border-radius:var(--radius-sm);margin-left:auto}
+.demo{position:relative;overflow:hidden;width:min(100%,300px);box-sizing:border-box}
+.demo:hover *,.demo:hover *::after{animation-play-state:paused}
+.demo-row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.timer-bar{position:absolute;left:0;right:0;bottom:0;height:3px;transform-origin:left;animation:drain 4s linear infinite}
+.countdown::after{counter-reset:n var(--n);content:counter(n) 's';animation:countdown 4s steps(4,end) infinite}
+@property --n{syntax:'<integer>';inherits:false;initial-value:4}
+@keyframes countdown{from{--n:4}to{--n:0}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 06 Modals (draft). hs/fs: header/footer set apart (spacing); hb/fb: band background;
+   hh/fh: hairline border; ha: brand header; te: brand top edge; .mdl-line: brand divider. */
+.mdl-grid{background:var(--backdrop);border-radius:var(--radius-lg);padding:24px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:24px 20px;justify-items:center;align-items:start}
+.mdl-cell{display:flex;flex-direction:column;gap:8px;width:min(100%,360px)}
+.mdl{border:1px solid var(--dlg-border);background:var(--dlg-bg);color:var(--dlg-fg);border-radius:var(--radius-xl);box-sizing:border-box;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);overflow:hidden}
+.mdl-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 24px 8px}
+.mdl-desc{font-size:12px;color:var(--overlay-muted);margin-top:2px}
+.mdl-x{flex:none;color:var(--overlay-muted);cursor:pointer;margin-top:2px}
+.mdl-body{padding:8px 24px;display:flex;flex-direction:column;gap:12px}
+.mdl-foot{display:flex;justify-content:flex-end;gap:12px;padding:16px 24px 20px}
+.mdl-line{height:3px;margin:0 24px;background:var(--brand);border-radius:2px;flex:none}
+.mdl.hs .mdl-head{padding:16px 24px}.mdl.hs .mdl-body{padding-top:16px}
+.mdl.fs .mdl-foot{padding:16px 24px}.mdl.fs .mdl-body{padding-bottom:16px}
+.mdl.hb .mdl-head{background:var(--dlg-band)}.mdl.fb .mdl-foot{background:var(--dlg-band)}
+.mdl.hh .mdl-head{border-bottom:1px solid var(--dlg-border)}.mdl.fh .mdl-foot{border-top:1px solid var(--dlg-border)}
+.mdl.ha .mdl-head{background:var(--brand)}.mdl.ha .dlg-title,.mdl.ha .mdl-x{color:var(--brand-foreground)}.mdl.ha .mdl-desc{color:var(--brand-foreground);opacity:.8}
+.mdl.te{border-top:4px solid var(--brand)}
+.mdl-size-stage{background:var(--backdrop);border-radius:var(--radius-lg);padding:24px 16px;display:flex;flex-direction:column;gap:24px;align-items:center}
+.mdl-scroll{max-height:200px;overflow-y:auto}
+.sz-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:32px;box-sizing:border-box}
+.sz-bg{position:absolute;inset:0;background:var(--backdrop);opacity:.92}
+.sz-overlay .mdl{position:relative;max-height:100%;width:100%}
+.sz-overlay .mdl-body{overflow-y:auto;min-height:0;flex:1 1 auto}
+.sz-full{height:100%}
+.sz-x{border:0;background:transparent;padding:0;cursor:pointer;color:inherit;display:flex}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</helmet>
+
+<div ref="{{ rootRef }}" data-theme="{{ theme }}" data-accent="{{ accent }}" style="background:var(--background);color:var(--foreground);min-height:100vh">
+<div style="max-width:1440px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:40px;box-sizing:border-box">
+
+<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;padding:16px 0;border-bottom:2px solid var(--emphasis-border)">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 auto">
+<div class="type-label">Financely / style guide / v6 · {{ versionLabel }}</div>
+<h1 class="type-title" style="margin:0;white-space:nowrap">{{ title }}</h1>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+<span class="mono" style="font-size:12px;padding:4px 8px;border:1px solid var(--emphasis-border);border-radius:var(--radius-md)">{{ pill }}</span>
+<span class="mono" style="font-size:12px;padding:4px 8px;border:1px solid var(--emphasis-border);border-radius:var(--radius-md)">Functional colour</span>
+<span class="mono" style="font-size:12px;padding:4px 8px;border:1px solid var(--emphasis-border);border-radius:var(--radius-md);background:var(--brand);border-color:var(--brand);color:var(--brand-foreground)">Typographic hierarchy</span>
+<div style="display:flex;border:1px solid var(--emphasis-border);border-radius:var(--radius-md);overflow:hidden;font-size:12px;font-weight:600"><button onClick="{{ setNeon }}" style="font:inherit;font-family:var(--font-mono);border:0;padding:4px 12px;cursor:pointer;display:flex;align-items:center;gap:6px;background:{{ neonBg }};color:{{ neonFg }}"><span style="width:10px;height:10px;border-radius:2px;background:#C6F04A;box-shadow:0 0 0 1px #17191C"></span>Neon</button><button onClick="{{ setCafe }}" style="font:inherit;font-family:var(--font-mono);border:0;border-left:1px solid var(--emphasis-border);padding:4px 12px;cursor:pointer;display:flex;align-items:center;gap:6px;background:{{ cafeBg }};color:{{ cafeFg }}"><span style="width:10px;height:10px;border-radius:2px;background:#526B50;box-shadow:0 0 0 1px #FFFFFF"></span>Café</button></div>
+</div>
+</header>
+
+<!-- 00 In context -->
+<section style="display:flex;flex-direction:column;gap:12px">
+<div class="type-label">00 — In context</div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+
+<nav class="card" style="flex:1 1 200px;padding:16px 12px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;gap:8px;padding:0 8px 16px;font-weight:700;font-size:16px"><span style="width:20px;height:20px;background:var(--brand);border-radius:var(--radius-md);display:inline-block"></span>Financely</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--radius-md);background:var(--brand);color:var(--brand-foreground);font-weight:600"><i data-lucide="layout-grid" width="16" height="16"></i>Overview</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--radius-md);transition:background var(--duration-fast) ease-out" style-hover="background:var(--hover)"><i data-lucide="arrow-left-right" width="16" height="16"></i>Movements</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--radius-md);transition:background var(--duration-fast) ease-out" style-hover="background:var(--hover)"><i data-lucide="wallet" width="16" height="16"></i>Envelopes</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--radius-md);transition:background var(--duration-fast) ease-out" style-hover="background:var(--hover)"><i data-lucide="bar-chart-3" width="16" height="16"></i>Reports</div>
+<div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--radius-md);transition:background var(--duration-fast) ease-out" style-hover="background:var(--hover)"><i data-lucide="settings" width="16" height="16"></i>Settings</div>
+</nav>
+
+<div style="flex:999 1 600px;display:flex;flex-direction:column;gap:16px;min-width:0">
+<div style="display:flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--card);box-shadow:var(--shadow-sm)">
+<div style="flex:1.6 1 260px;background:var(--highlight-bg);color:var(--highlight-fg);padding:20px;display:flex;flex-direction:column;gap:8px">
+<div class="type-label" style="color:var(--highlight-label)">Balance · Apr 2026</div>
+<div class="type-hero" style="font-size:clamp(28px,3.2vw,40px);color:var(--highlight-fg)">12 480 €</div>
+</div>
+<div style="flex:3 1 450px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"><div style="padding:20px;display:flex;flex-direction:column;gap:8px;border-right:1px solid var(--border)"><div class="type-label">Income</div><div class="type-stat" style="color:var(--color-positive)">+3 200 €</div></div>
+<div style="padding:20px;display:flex;flex-direction:column;gap:8px;border-right:1px solid var(--border)"><div class="type-label">Spending</div><div class="type-stat" style="color:var(--color-negative)">−1 842 €</div></div>
+<div style="padding:20px;display:flex;flex-direction:column;gap:8px"><div class="type-label">Saved</div><div class="type-stat">1 358 €</div></div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)"><div class="type-card-title" style="white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis">Recent movements</div><i data-lucide="arrow-right" width="20" height="20"></i></div>
+<sc-for list="{{ movements }}" as="m" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--divider)"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:4px;height:28px;background:{{ m.color }};flex:none;border-radius:1px"></span><div style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:500">{{ m.label }}</span><span class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ m.date }} · {{ m.env }}</span></div></div><div class="type-amount" style="color:{{ m.tone }}">{{ m.amount }}</div></div></sc-for>
+</div>
+<div class="card" style="display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)"><div class="type-card-title" style="white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis">Cash flow</div><div style="display:flex;border:1px solid var(--emphasis-border);border-radius:var(--radius-md);overflow:hidden;font-size:12px;font-weight:500"><span style="white-space:nowrap;padding:4px 10px;background:var(--primary);color:var(--primary-foreground)">6 months</span><span style="white-space:nowrap;padding:4px 10px">Year</span></div></div>
+<div style="flex:1;padding:16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;min-height:200px">
+<sc-for list="{{ chart }}" as="b" hint-placeholder-count="6"><div style="display:flex;flex-direction:column;gap:6px;align-items:stretch;height:100%;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:160px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:{{ b.inc }}"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:{{ b.out }}"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:{{ b.sav }}"></div></div><div class="mono" style="font-size:12px;color:var(--muted-foreground);text-align:center">{{ b.m }}</div></div></sc-for>
+</div>
+<div style="display:flex;gap:16px;padding:0 16px 12px;font-size:12px"><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;background:var(--color-positive)"></span>Income</span><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;background:var(--color-negative)"></span>Spending</span><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;background:var(--brand-2)"></span>Saved</span></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 01 Typography -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">01 — Typography</div><div class="type-caption" style="text-wrap:pretty">Plex Sans for words. Plex Mono for numbers, dates, codes and movements. Each row is one type-* role.</div></div>
+<div class="card" style="flex:999 1 600px;min-width:0">
+<sc-for list="{{ typeRows }}" as="t" hint-placeholder-count="9"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:baseline;gap:4px 16px;padding:14px 16px;border-bottom:1px solid var(--divider)"><div class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ t.label }}</div><div class="{{ t.cls }}" style="color:{{ t.color }}">{{ t.sample }}</div></div></sc-for>
+</div>
+</section>
+
+<!-- 02 Colour -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">02 — Colour</div><div class="type-caption" style="text-wrap:pretty">{{ colourCaption }}</div></div>
+<div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0;border:1px solid var(--emphasis-border);border-radius:var(--radius-lg);overflow:hidden">
+<sc-for list="{{ core }}" as="c" hint-placeholder-count="14"><div style="display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--border);border-bottom:1px solid var(--border)"><div class="mono" style="height:88px;background:var({{ c.token }});border-bottom:1px solid var(--border);display:flex;align-items:flex-end;padding:8px;box-sizing:border-box;font-size:12px;font-weight:600;color:var({{ c.on }})">{{ c.sample }}</div><div style="padding:10px 12px;display:flex;flex-direction:column;gap:2px"><div style="font-weight:600">{{ c.name }}</div><div class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ c.hex }}</div><div class="mono" style="font-size:11px;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis">{{ c.token }}</div><div class="type-caption">{{ c.use }}</div></div></div></sc-for>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+<div class="card">
+<div style="padding:12px 16px;border-bottom:1px solid var(--border);font-weight:600">Rules</div>
+<sc-for list="{{ rules }}" as="r" hint-placeholder-count="11"><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:8px 16px;border-bottom:1px solid var(--divider);align-items:center"><span>{{ r.el }}</span><span style="display:flex;align-items:center;gap:8px"><span style="width:14px;height:14px;border-radius:var(--radius-sm);border:1px solid var(--emphasis-border);background:var({{ r.token }});flex:none"></span><span style="color:var(--muted-foreground)">{{ r.how }}</span></span></div></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:600">Contrast checks (computed live)</div>
+<sc-for list="{{ contrast }}" as="k" hint-placeholder-count="8"><div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center"><span class="mono" style="width:64px;height:28px;border-radius:var(--radius-md);background:var({{ k.bg }});color:var({{ k.fg }});border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">Aa</span><span style="font-size:13px">{{ k.label }}</span><span class="mono" style="font-size:12px;font-weight:600;color:{{ k.passColor }}">{{ k.ratio }}</span></div></sc-for>
+<div class="type-caption" style="text-wrap:pretty">4.5:1 is the minimum for normal text; 3:1 only for large text (24px, or 18.7px bold). {{ contrastCaption }}</div>
+</div>
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:600">Envelope palette (10)</div>
+<div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:0;border:1px solid var(--emphasis-border);border-radius:var(--radius-md);overflow:hidden">
+<sc-for list="{{ palette }}" as="p" hint-placeholder-count="10"><div style="height:40px;background:var({{ p.token }})"></div></sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 8px">
+<sc-for list="{{ palette }}" as="p" hint-placeholder-count="10"><span class="mono" style="font-size:11px;color:var(--muted-foreground)">{{ p.hex }}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 03 Spacing / Shape -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">03 — Grid and shape</div><div class="type-caption" style="text-wrap:pretty">{{ shapeCaption }}</div></div>
+<div style="flex:999 1 600px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="font-weight:600;padding-bottom:4px">Spacing scale</div>
+<sc-for list="{{ spacing }}" as="s" hint-placeholder-count="8"><div style="display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px"><div class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ s.label }}</div><div style="height:12px;background:var(--foreground);width:{{ s.w }}"></div></div></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div class="card" style="padding:16px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:72px;height:48px;border:1px solid var(--emphasis-border);border-radius:var(--radius-md)"></div><div class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ radii.md }}</div></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:72px;height:48px;border:1px solid var(--emphasis-border);border-radius:var(--radius-lg)"></div><div class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ radii.lg }}</div></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:72px;height:48px;border:1px solid var(--emphasis-border);border-radius:var(--radius-xl)"></div><div class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ radii.xl }}</div></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:72px;height:24px;border:1px solid var(--emphasis-border);border-radius:var(--radius-sm);margin-bottom:12px"></div><div class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ radii.sm }}</div></div>
+</div>
+<div style="background:var(--background);border:1px dashed var(--input);border-radius:var(--radius-lg);padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+<div class="card" style="padding:12px;font-size:12px">{{ surf.card }}</div>
+<div style="background:var(--field);border:1px solid var(--input);border-radius:var(--radius-md);padding:12px;font-size:12px">{{ surf.field }}</div>
+<div style="background:var(--card);border:1px solid var(--emphasis-border);border-radius:var(--radius-lg);padding:12px;font-size:12px">{{ surf.emph }}</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 04 Components -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">04 — Components</div><div class="type-caption">Generic building blocks</div></div>
+<div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+<button class="btn" style="border:1px solid var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600" style-hover="background:var(--primary-hover)"><i data-lucide="plus" width="16" height="16"></i>Add movement</button>
+<button class="btn" style="border:1px solid var(--secondary-border);background:var(--secondary);color:var(--secondary-foreground);font-weight:600" style-hover="background:var(--secondary-hover)">Secondary</button>
+<button class="btn" style="border:1px solid var(--emphasis-border);background:transparent;color:var(--foreground);font-weight:500" style-hover="background:var(--hover)">Outline</button>
+<button class="btn" style="border:1px solid transparent;background:transparent;color:var(--foreground);font-weight:500" style-hover="background:var(--hover)">Ghost</button>
+<button class="btn" style="border:1px solid var(--destructive);background:var(--destructive);color:var(--destructive-foreground);font-weight:600" style-hover="background:var(--color-negative-hover)">Delete envelope</button>
+<button style="height:36px;padding:0 4px;border:0;background:transparent;color:var(--foreground);font:inherit;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;text-decoration-color:var(--brand)">Link</button>
+</div>
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+<button class="btn" style="height:32px;padding:0 12px;border:1px solid var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600">Small 32</button>
+<button class="btn" style="border:1px solid var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600">Default 36</button>
+<button class="btn" style="height:40px;padding:0 20px;border:1px solid var(--primary);background:var(--primary);color:var(--primary-foreground);font-weight:600">Large 40</button>
+<button class="btn" style="width:36px;padding:0;justify-content:center;border:1px solid var(--emphasis-border);background:transparent"><i data-lucide="sliders-horizontal" width="20" height="20"></i></button>
+<span style="width:1px;height:24px;background:var(--border)"></span>
+<div style="display:flex;border:1px solid var(--emphasis-border);border-radius:var(--radius-md);overflow:hidden;font-weight:500"><span style="white-space:nowrap;padding:7px 14px;background:var(--brand);color:var(--brand-foreground);border-right:1px solid var(--emphasis-border)">All</span><span style="white-space:nowrap;padding:7px 14px;border-right:1px solid var(--border)">Income</span><span style="white-space:nowrap;padding:7px 14px">Spending</span></div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--label-foreground)">Amount</label><div class="mono" style="height:36px;border:1px solid var(--input);border-radius:var(--radius-md);padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:var(--field);color:var(--muted-foreground)"><span>0,00</span><span>€</span></div><div class="type-caption">Hint text</div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--label-foreground)">Envelope name</label><div style="height:36px;border:2px solid var(--emphasis-border);border-radius:var(--radius-md);padding:0 11px;display:flex;align-items:center;background:var(--field);box-shadow:0 0 0 3px var(--ring)">Groceries</div><div class="type-caption">{{ surf.focus }}</div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--label-foreground)">Budget</label><div class="mono" style="height:36px;border:2px solid var(--color-negative);border-radius:var(--radius-md);padding:0 11px;display:flex;align-items:center;background:var(--field)">abc</div><div style="font-size:12px;color:var(--color-negative);font-weight:500">Enter a number, like 250.</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:600">Tags</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{ tags }}" as="t" hint-placeholder-count="6"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;border:1px solid var(--border)"><span style="width:8px;height:8px;background:var({{ t.c }})"></span>{{ t.name }}</span></sc-for>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{ tags }}" as="t" hint-placeholder-count="6"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;background:var(--raised);color:var(--raised-foreground);border:1px solid var(--raised-border)"><span style="width:8px;height:8px;background:var({{ t.c }})"></span>{{ t.name }}</span></sc-for>
+</div>
+<div class="type-caption">{{ tagCaption }}</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span class="badge" style="background:var(--color-positive);color:var(--on-semantic)">▲ 12%</span>
+<span class="badge" style="background:var(--color-negative);color:var(--on-semantic)">▼ 4%</span>
+<span class="badge" style="background:var(--color-warning);color:var(--color-espresso)">Tentative</span>
+<span class="badge" style="background:var(--color-info);color:var(--on-semantic)">Info</span>
+<span class="badge" style="background:var(--brand);color:var(--brand-foreground)">New</span>
+</div>
+</div>
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:600">Overlays</div>
+<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+<div style="background:var(--raised);color:var(--raised-foreground);border:1px solid var(--raised-border);font-size:12px;padding:6px 10px;border-radius:var(--radius-md)">Tooltip · 300ms</div>
+<div style="max-width:320px;flex:1;border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;font-size:12px;background:var(--card);box-shadow:var(--shadow-md)">{{ popoverLabel }}</div>
+</div>
+<div class="type-label" style="padding-top:4px">Toasts · full set in 05</div>
+<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+<div class="toast" style="border-left-color:var(--success)"><i data-lucide="check" width="16" height="16" style="color:var(--success)"></i><span style="font-weight:500">Movement added</span></div>
+<div class="toast" style="border-left-color:var(--color-negative)"><i data-lucide="circle-x" width="16" height="16" style="color:var(--color-negative)"></i><span style="font-weight:500">Couldn’t save the movement</span></div>
+<div class="toast" style="border-left-color:var(--color-warning)"><i data-lucide="triangle-alert" width="16" height="16" style="color:var(--color-warning)"></i><span style="font-weight:500">Groceries is over budget</span></div>
+<div class="toast" style="border-left-color:var(--color-info)"><i data-lucide="info" width="16" height="16" style="color:var(--color-info)"></i><span style="font-weight:500">3 periodic movements created</span></div>
+</div>
+</div>
+</div>
+
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="font-weight:600;padding-bottom:4px">Modal widths</div>
+<sc-for list="{{ modals }}" as="md" hint-placeholder-count="5"><div style="display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);align-items:center;gap:12px"><div class="mono" style="font-size:12px;color:var(--muted-foreground)">{{ md.label }}</div><div style="height:16px;background:var(--background);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden"><div style="height:100%;background:var({{ md.c }});width:{{ md.w }}"></div></div></div></sc-for>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px">
+<div style="background:var(--card);border:1px dashed var(--input);border-radius:var(--radius-lg);padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center"><i data-lucide="inbox" width="20" height="20"></i><div>No movements this month</div></div>
+<div class="card" style="padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--foreground);border-radius:999px;box-sizing:border-box;animation:spin 800ms linear infinite"></div><div class="type-label">Loading</div></div>
+<div style="background:var(--card);border:1px solid var(--color-negative);border-radius:var(--radius-lg);padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center"><div style="color:var(--color-negative);font-weight:500">Couldn’t load movements.</div><button class="btn" style="height:32px;padding:0 12px;border:1px solid var(--emphasis-border);background:transparent;font-weight:500">Retry</button></div>
+</div>
+</div>
+</section>
+
+<!-- 05 Notifications (draft) -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">05 — Notifications</div><div class="type-caption">Draft, for discussion. Not final.</div></div>
+<div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:600">Alert · Confirm · Prompt</div>
+<div class="type-caption">{{ dlgCaption }}</div>
+<div class="dlg-stage">
+
+<div class="dlg">
+<div class="type-label" style="color:var(--overlay-muted)">Alert</div>
+<div class="dlg-title">Import finished</div>
+<div>120 movements imported. 4 were skipped because they already existed.</div>
+<div class="dlg-actions"><button class="dbtn dbtn-ok dbtn-focus" style-hover="background:var(--primary-hover)">Ok</button></div>
+</div>
+
+<div class="dlg">
+<div class="type-label" style="color:var(--overlay-muted)">Confirm</div>
+<div class="dlg-title">Skip this month?</div>
+<div>“Rent” won’t be created for April. You can still add it by hand.</div>
+<div class="dlg-actions"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok dbtn-focus" style-hover="background:var(--primary-hover)">Skip month</button></div>
+</div>
+
+<div class="dlg">
+<div class="type-label" style="color:var(--overlay-muted)">Confirm · destructive, Cancel focused</div>
+<div class="dlg-title">Delete envelope?</div>
+<div>“Groceries” and its budget history will be deleted. Its movements stay, without an envelope.</div>
+<div class="dlg-actions"><button class="dbtn dbtn-cancel dbtn-focus" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-danger" style-hover="background:var(--color-negative-hover)">Delete envelope</button></div>
+</div>
+
+<div class="dlg">
+<div class="type-label" style="color:var(--overlay-muted)">Prompt · input focused</div>
+<div class="dlg-title">Rename envelope</div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield" style="border-width:2px;border-color:var(--dlg-focus-border);padding:0 11px">Groceries<span class="caret"></span></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Note <span style="font-weight:400;color:var(--overlay-muted)">· placeholder</span></label><div class="dfield" style="color:var(--overlay-muted)">Optional</div></div>
+<div class="dlg-actions"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Rename</button></div>
+</div>
+
+<div class="dlg">
+<div class="type-label" style="color:var(--overlay-muted)">Prompt · invalid, destructive</div>
+<div class="dlg-title">Delete account?</div>
+<div>Type the account name to confirm. This can’t be undone.</div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><label style="font-weight:500;color:var(--dlg-label)">Account name</label><div class="dfield" style="border:2px solid var(--color-negative);padding:0 11px">Main acount</div><div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500"><i data-lucide="circle-x" width="14" height="14" style="color:var(--color-negative)"></i>Doesn’t match “Main account”.</div></div>
+<div class="dlg-actions"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-danger" style="opacity:.4;cursor:not-allowed">Delete account</button></div>
+</div>
+
+<div class="dlg pv">
+<div class="type-label pv-item" style="color:var(--overlay-muted)">Prompt · hover the disabled button</div>
+<div class="dlg-title pv-item">Delete account?</div>
+<div class="pv-item">Type the account name to confirm. This can’t be undone.</div>
+<div class="pv-item pv-bad" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><label style="font-weight:500;color:var(--dlg-label)">Account name</label><div class="dfield" style="border:2px solid var(--color-negative);padding:0 11px">Main acount</div><div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500"><i data-lucide="circle-x" width="14" height="14" style="color:var(--color-negative)"></i>Doesn’t match “Main account”.</div></div>
+<div class="pv-item" style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Reason <span style="font-weight:400;color:var(--overlay-muted)">· optional</span></label><div class="dfield">Moving to another bank</div></div>
+<div class="pv-item pv-bad" style="display:flex;flex-direction:column;gap:6px;margin-top:4px"><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border:1px solid var(--input);border-radius:var(--radius-sm);box-sizing:border-box;flex:none"></span><span>I understand this can’t be undone</span></div><div class="pv-late" style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500"><i data-lucide="circle-x" width="14" height="14" style="color:var(--color-negative)"></i>Tick this to continue.</div></div>
+<div class="dlg-actions"><button class="dbtn dbtn-cancel pv-item" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-danger pv-confirm" aria-disabled="true" style="opacity:.4;cursor:not-allowed">Delete account</button></div>
+</div>
+
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 24px">
+<sc-for list="{{ dlgContrast }}" as="k" hint-placeholder-count="6"><div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center"><span class="mono" style="width:64px;height:28px;border-radius:var(--radius-md);background:var({{ k.bg }});color:var({{ k.fg }});border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">Aa</span><span style="font-size:13px">{{ k.label }}</span><span class="mono" style="font-size:12px;font-weight:600;color:{{ k.passColor }}">{{ k.ratio }}</span></div></sc-for>
+</div>
+</div>
+
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:16px">
+<div><div style="font-weight:600">Toasts and popups</div><div class="type-caption">{{ toastSurface }}, type colour on the left bar and icon. The right slot always holds something: a countdown on toasts (closes on its own), a × on popups (stays). Hover pauses the countdown. Stack: expanded, max 3, newest at the edge.</div></div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="type-label">Toast · toast(type, title)</div>
+<div class="demo-row">
+<sc-for list="{{ ntypes }}" as="n" hint-placeholder-count="4"><div class="toast demo toast-w" style="border-left-color:var({{ n.c }})"><i data-lucide="{{ n.icon }}" width="16" height="16" style="color:var({{ n.c }});flex:none"></i><span style="font-weight:500">{{ n.title }}</span><span class="mono countdown" style="margin-left:auto;font-size:12px;color:var(--overlay-muted)"></span></div></sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="type-label">Popup · popup(type, title)</div>
+<div class="demo-row">
+<sc-for list="{{ ntypes }}" as="n" hint-placeholder-count="4"><div class="toast toast-w" style="border-left-color:var({{ n.c }})"><i data-lucide="{{ n.icon }}" width="16" height="16" style="color:var({{ n.c }});flex:none"></i><span style="font-weight:500">{{ n.popup }}</span><i data-lucide="x" width="16" height="16" style="margin-left:auto;flex:none;color:var(--overlay-muted);cursor:pointer"></i></div></sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="type-label">Big popup · popup(type, title, text)</div>
+<div class="demo-row">
+<sc-for list="{{ ntypes }}" as="n" hint-placeholder-count="4"><div class="toast toast-w" style="border-left-color:var({{ n.c }});align-items:flex-start;padding:12px 14px"><i data-lucide="{{ n.icon }}" width="16" height="16" style="color:var({{ n.c }});flex:none;margin-top:2px"></i><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-weight:600">{{ n.bigTitle }}</span><span style="font-size:13px;color:var(--overlay-muted)">{{ n.body }}</span></div><i data-lucide="x" width="16" height="16" style="margin-left:auto;flex:none;color:var(--overlay-muted);cursor:pointer"></i></div></sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="type-label">Repeated · count in the type colour</div>
+<div class="demo-row">
+<sc-for list="{{ ntypes }}" as="n" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;gap:4px"><div class="toast demo toast-w" style="border-left-color:var({{ n.c }})"><i data-lucide="{{ n.icon }}" width="16" height="16" style="color:var({{ n.c }});flex:none"></i><span style="font-weight:500">{{ n.title }}</span><span class="count" style="background:var({{ n.c }});color:var({{ n.fg }})">×3</span><span class="mono countdown" style="font-size:12px;color:var(--overlay-muted)"></span></div><span class="mono" style="font-size:12px;font-weight:600;color:{{ n.countPass }}">{{ n.fgName }} on {{ n.name }} · {{ n.countRatio }}</span></div></sc-for>
+</div>
+</div>
+</div>
+
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:16px">
+<div><div style="font-weight:600">Alternatives (kept for comparison)</div><div class="type-caption">Not the default. Kept while toasts and popups settle.</div></div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="type-label">Toast with a thin timer bar instead of the countdown</div>
+<div class="demo-row">
+<sc-for list="{{ ntypes }}" as="n" hint-placeholder-count="4"><div class="toast demo toast-w" style="border-left-color:var({{ n.c }})"><i data-lucide="{{ n.icon }}" width="16" height="16" style="color:var({{ n.c }});flex:none"></i><span style="font-weight:500">{{ n.title }}</span><span class="timer-bar" style="background:var({{ n.c }})"></span></div></sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="type-label">Filled: type colour background, {{ darkTextName }} text (left) or white text (right)</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,320px));gap:8px 16px">
+<sc-for list="{{ fills }}" as="f" hint-placeholder-count="8"><div style="display:flex;flex-direction:column;gap:4px"><div class="toast-fill" style="background:var({{ f.bg }});color:var({{ f.fg }})"><i data-lucide="{{ f.icon }}" width="16" height="16"></i><span>{{ f.text }}</span></div><span class="mono" style="font-size:12px;font-weight:600;color:{{ f.passColor }}">{{ f.label }} · {{ f.ratio }}</span></div></sc-for>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- 06 Modals (draft) -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">06 — Modals</div><div class="type-caption">Draft, for discussion. Pick a section treatment.</div></div>
+<div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div><div style="font-weight:600">Header · body · footer</div><div class="type-caption">The same modal ten ways; only how the sections are told apart changes. Bands use {{ bandName }} (an existing colour, role <span class="mono">--dlg-band</span>). Lines use the brand colour, 3px, inset 24px on both sides. 1–7 are the requested looks; 8–10 are other common ones.</div></div>
+<div class="mdl-grid">
+<div class="mdl-cell"><div class="type-label">1 · Continuous</div><div class="mdl "><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">2 · Footer apart</div><div class="mdl fs fb"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">3 · Header apart</div><div class="mdl hs hb"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">4 · Three sections</div><div class="mdl hs hb fs fb"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">5 · Lines · three sections</div><div class="mdl hs fs"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-line"></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">6 · Lines · header apart</div><div class="mdl hs"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-line"></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">7 · Lines · footer apart</div><div class="mdl fs"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">8 · Hairlines · three sections</div><div class="mdl hs hh fs fh"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">9 · Brand header</div><div class="mdl hs ha"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell"><div class="type-label">10 · Brand top edge</div><div class="mdl te"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-body"><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono" style="justify-content:space-between"><span>250,00</span><span style="color:var(--overlay-muted)">€</span></div></div><div style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;border-radius:var(--radius-sm);background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;flex:none"><i data-lucide="check" width="12" height="12"></i></span><span>Roll over what is left</span></div></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+</div>
+</div>
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div><div style="font-weight:600">Sizes</div><div class="type-caption">Medium, large and extra-large at their real widths, in look 5; the buttons open them over the page at real size. On a 1080p screen extra-large is half the width; a bigger "full" size (the window minus a margin) is an option for expanded views.</div></div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span class="type-label">Open at real size</span><button class="btn" onClick="{{ openM }}" style="border:1px solid var(--emphasis-border);background:transparent;font-weight:500">Medium</button><button class="btn" onClick="{{ openL }}" style="border:1px solid var(--emphasis-border);background:transparent;font-weight:500">Large</button><button class="btn" onClick="{{ openXL }}" style="border:1px solid var(--emphasis-border);background:transparent;font-weight:500">Extra-large</button><button class="btn" onClick="{{ openFull }}" style="border:1px solid var(--emphasis-border);background:transparent;font-weight:500">Full</button><span class="type-caption">Esc, the backdrop or Close shuts it.</span></div>
+<sc-if value="{{ szM }}"><div class="sz-overlay"><div class="sz-bg" onClick="{{ closeSize }}"></div><div class="mdl hs fs " style="max-width:560px"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Medium · 560 · default</div></div><button class="sz-x mdl-x" onClick="{{ closeSize }}" aria-label="Close"><i data-lucide="x" width="18" height="18"></i></button></div><div class="mdl-line"></div><div class="mdl-body"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono">250,00 €</div></div></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label style="font-weight:500;color:var(--dlg-label)">Notes</label><div class="dfield">Supermarket and the weekly market</div></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" onClick="{{ closeSize }}" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" onClick="{{ closeSize }}" style-hover="background:var(--primary-hover)">Save</button></div></div></div></sc-if>
+<sc-if value="{{ szL }}"><div class="sz-overlay"><div class="sz-bg" onClick="{{ closeSize }}"></div><div class="mdl hs fs " style="max-width:720px"><div class="mdl-head"><div><div class="dlg-title">Groceries · April 2026</div><div class="mdl-desc">Large · 720 · the body scrolls when it doesn’t fit</div></div><button class="sz-x mdl-x" onClick="{{ closeSize }}" aria-label="Close"><i data-lucide="x" width="18" height="18"></i></button></div><div class="mdl-line"></div><div class="mdl-body"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">28 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−58,90 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Market<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">27 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−21,40 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Bakery<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">26 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−6,80 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">24 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−73,15 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Butcher<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">23 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−18,25 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">21 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−64,30 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Market<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">20 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−19,90 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">18 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−49,05 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Bakery<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">16 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−4,60 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">14 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−38,70 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Market<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">13 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−22,10 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Greengrocer<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">11 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−12,45 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">9 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−55,80 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Bakery<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">7 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−5,20 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">4 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−61,35 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Market<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">2 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−17,60 €</span></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" onClick="{{ closeSize }}" style-hover="background:var(--dlg-cancel-hover)">Close</button><button class="dbtn dbtn-ok" onClick="{{ closeSize }}" style-hover="background:var(--primary-hover)">Add movement</button></div></div></div></sc-if>
+<sc-if value="{{ szXL }}"><div class="sz-overlay"><div class="sz-bg" onClick="{{ closeSize }}"></div><div class="mdl hs fs " style="max-width:960px"><div class="mdl-head"><div><div class="dlg-title">Cash flow</div><div class="mdl-desc">Extra-large · 960 · an expanded dashboard card</div></div><button class="sz-x mdl-x" onClick="{{ closeSize }}" aria-label="Close"><i data-lucide="x" width="18" height="18"></i></button></div><div class="mdl-line"></div><div class="mdl-body"><div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;height:260px"><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:78%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:60%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:18%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">May</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:66%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:14%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jun</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:82%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:74%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:8%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jul</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:79%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:70%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:9%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Aug</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:58%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:22%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Sep</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:81%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:62%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:19%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Oct</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:64%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:16%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Nov</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:82%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:88%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:0%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Dec</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:79%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:55%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:24%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jan</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:57%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:23%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Feb</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:86%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:66%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:20%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Mar</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:90%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:52%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:38%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Apr</div></div></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" onClick="{{ closeSize }}" style-hover="background:var(--dlg-cancel-hover)">Close</button></div></div></div></sc-if>
+<sc-if value="{{ szFull }}"><div class="sz-overlay"><div class="sz-bg" onClick="{{ closeSize }}"></div><div class="mdl hs fs sz-full"><div class="mdl-head"><div><div class="dlg-title">Cash flow</div><div class="mdl-desc">Full · the window minus a 32px margin</div></div><button class="sz-x mdl-x" onClick="{{ closeSize }}" aria-label="Close"><i data-lucide="x" width="18" height="18"></i></button></div><div class="mdl-line"></div><div class="mdl-body" style="display:flex;flex-direction:column"><div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;height:100%;flex:1;min-height:200px"><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:78%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:60%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:18%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">May</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:66%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:14%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jun</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:82%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:74%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:8%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jul</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:79%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:70%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:9%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Aug</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:58%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:22%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Sep</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:81%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:62%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:19%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Oct</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:64%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:16%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Nov</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:82%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:88%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:0%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Dec</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:79%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:55%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:24%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jan</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:57%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:23%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Feb</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:86%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:66%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:20%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Mar</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:0"><div style="display:flex;gap:3px;align-items:flex-end;flex:1;min-height:0"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:90%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:52%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:38%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Apr</div></div></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" onClick="{{ closeSize }}" style-hover="background:var(--dlg-cancel-hover)">Close</button></div></div></div></sc-if>
+<div class="mdl-size-stage">
+<div class="mdl-cell" style="width:min(100%,560px)"><div class="type-label">Medium · 560 · default</div><div class="mdl hs fs"><div class="mdl-head"><div><div class="dlg-title">Edit envelope</div><div class="mdl-desc">Groceries · since Jan 2026</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-line"></div><div class="mdl-body"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label style="font-weight:500;color:var(--dlg-label)">Name</label><div class="dfield">Groceries</div></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label style="font-weight:500;color:var(--dlg-label)">Monthly budget</label><div class="dfield mono">250,00 €</div></div></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label style="font-weight:500;color:var(--dlg-label)">Notes</label><div class="dfield">Supermarket and the weekly market</div></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Cancel</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Save</button></div></div></div>
+<div class="mdl-cell" style="width:min(100%,720px)"><div class="type-label">Large · 720 · body scrolls, header and footer stay</div><div class="mdl hs fs"><div class="mdl-head"><div><div class="dlg-title">Groceries · April 2026</div><div class="mdl-desc">8 movements · 311,75 € of 250,00 €</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-line"></div><div class="mdl-body mdl-scroll"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">27 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−58,90 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Market<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">24 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−21,40 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Bakery<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">22 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−6,80 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">20 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−73,15 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Butcher<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">17 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−18,25 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">13 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−64,30 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Market<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">10 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−19,90 €</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--divider)"><span>Supermarket<span class="mono" style="display:block;font-size:12px;color:var(--overlay-muted)">6 Apr</span></span><span class="type-amount" style="color:var(--color-negative)">−49,05 €</span></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Close</button><button class="dbtn dbtn-ok" style-hover="background:var(--primary-hover)">Add movement</button></div></div></div>
+<div class="mdl-cell" style="width:min(100%,960px)"><div class="type-label">Extra-large · 960 · an expanded dashboard card</div><div class="mdl hs fs"><div class="mdl-head"><div><div class="dlg-title">Cash flow</div><div class="mdl-desc">Last 12 months · all accounts</div></div><i data-lucide="x" width="18" height="18" class="mdl-x"></i></div><div class="mdl-line"></div><div class="mdl-body"><div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px"><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:78%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:60%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:18%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">May</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:66%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:14%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jun</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:82%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:74%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:8%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jul</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:79%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:70%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:9%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Aug</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:58%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:22%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Sep</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:81%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:62%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:19%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Oct</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:64%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:16%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Nov</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:82%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:88%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:0%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Dec</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:79%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:55%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:24%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Jan</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:80%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:57%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:23%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Feb</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:86%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:66%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:20%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Mar</div></div><div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:180px"><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-positive);height:90%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--color-negative);height:52%"></div><div style="flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0;background:var(--brand-2);height:38%"></div></div><div class="mono" style="font-size:12px;color:var(--overlay-muted);text-align:center">Apr</div></div></div></div><div class="mdl-line"></div><div class="mdl-foot"><button class="dbtn dbtn-cancel" style-hover="background:var(--dlg-cancel-hover)">Close</button></div></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 07 Data formatting -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px;padding-bottom:48px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">07 — Data</div><div class="type-caption">Always mono. Sign and colour agree.</div></div>
+<div class="card" style="flex:999 1 600px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+<sc-for list="{{ formats }}" as="f" hint-placeholder-count="7"><div style="padding:16px;border-right:1px solid var(--divider);border-bottom:1px solid var(--divider);display:flex;flex-direction:column;gap:6px"><div class="type-caption">{{ f.label }}</div><div class="mono" style="font-size:18px;font-weight:600;color:{{ f.c }}">{{ f.v }}</div></div></sc-for>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;cafe&quot;,&quot;neon&quot;],&quot;default&quot;:&quot;cafe&quot;,&quot;tsType&quot;:&quot;'cafe' | 'neon'&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;sage&quot;,&quot;brown&quot;],&quot;default&quot;:&quot;sage&quot;,&quot;tsType&quot;:&quot;'sage' | 'brown'&quot;,&quot;section&quot;:&quot;Café only&quot;}}">
+class Component extends DCLogic {
+  state = { theme: null, accent: null, size: null };
+  componentDidMount() {
+    this.styles = getComputedStyle(this.rootEl || document.documentElement);
+    this.forceUpdate();
+    this.icons();
+    this.syncPage();
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && this.state.size) this.setSize(null); });
+  }
+  setSize(size) {
+    // An open dialog always stops the page behind it from scrolling.
+    document.documentElement.style.overflow = size ? 'hidden' : '';
+    this.setState({ size }, () => { this.forceUpdate(); this.icons(); });
+  }
+  syncPage() {
+    // The page's own scrollbar belongs to <html>, outside the themed root: copy the theme's colours.
+    document.documentElement.style.scrollbarColor = this.hex('--scrollbar-thumb') + ' ' + this.hex('--background');
+    document.documentElement.style.scrollbarGutter = 'stable'; // no jump when a dialog hides the scrollbar
+  }
+  icons() {
+    const run = () => window.lucide ? window.lucide.createIcons({ attrs: { 'stroke-width': 2 } }) : setTimeout(run, 100);
+    setTimeout(run, 0);
+  }
+  setTheme(theme) {
+    this.setState({ theme }, () => { this.forceUpdate(); this.icons(); this.syncPage(); });
+  }
+  hex(token) {
+    return this.styles ? this.styles.getPropertyValue(token).trim().toUpperCase() : '';
+  }
+  ratio(fgToken, bgToken) {
+    const lum = (h) => {
+      const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+        .map(x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const a = this.hex(fgToken), b = this.hex(bgToken);
+    if (!/^#[0-9A-F]{6}$/.test(a) || !/^#[0-9A-F]{6}$/.test(b)) return null;
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  renderVals() {
+    const theme = this.state.theme || this.props.theme || 'cafe', neon = theme === 'neon';
+    const accent = this.props.accent || 'sage', brown = !neon && accent === 'brown';
+    const accentName = brown ? 'clay' : 'sage', otherName = brown ? 'Sage' : 'Clay';
+    const ink = 'var(--foreground)', pos = 'var(--color-positive)', neg = 'var(--color-negative)';
+    const env = n => '--color-envelope-' + n;
+    const palette = [1,2,3,4,5,6,7,8,9,10].map(n => ({ token: env(n), hex: this.hex(env(n)) }));
+    const check = (label, fg, bg) => {
+      const r = this.ratio(fg, bg);
+      const passColor = r == null ? 'var(--muted-foreground)' : r >= 4.5 ? pos : r >= 3 ? 'var(--color-warning)' : neg;
+      const verdict = r == null ? '' : r >= 4.5 ? '' : r >= 3 ? ' · large only' : ' · fail';
+      return { label, fg, bg, ratio: r == null ? '…' : r.toFixed(1) + ':1' + verdict, passColor };
+    };
+    const core = (name, token, on, sample, use) => ({ name, token, on, sample, use, hex: this.hex(token) });
+    const A = brown ? 'Clay' : 'Sage';
+    return {
+      theme, accent, accentName,
+      rootRef: el => { this.rootEl = el; },
+      setNeon: () => this.setTheme('neon'), setCafe: () => this.setTheme('cafe'),
+      szM: this.state.size === 'm', szL: this.state.size === 'l', szXL: this.state.size === 'xl', szFull: this.state.size === 'full',
+      openM: () => this.setSize('m'), openL: () => this.setSize('l'), openXL: () => this.setSize('xl'), openFull: () => this.setSize('full'), closeSize: () => this.setSize(null),
+      neonBg: neon ? 'var(--brand)' : 'transparent', neonFg: neon ? 'var(--brand-foreground)' : 'var(--foreground)',
+      cafeBg: neon ? 'transparent' : 'var(--brand)', cafeFg: neon ? 'var(--foreground)' : 'var(--brand-foreground)',
+      palette,
+      versionLabel: neon ? 'neon (dark)' : 'café (light, ' + accentName + ')',
+      title: neon ? 'Paper, ink, lime' : 'Cream, espresso, ' + accentName,
+      pill: neon ? 'High contrast' : 'Warm and calm',
+      colourCaption: neon
+        ? "Colour carries meaning. Lime is the only decorative colour: selection, primary actions, labels."
+        : 'Colour carries meaning. The accent (' + accentName + ') is the only decorative colour: selection, primary actions and highlight surfaces. The second accent is for charts and envelopes.',
+      contrastCaption: neon
+        ? 'Lime is text on ink, or a surface behind ink text.'
+        : 'The brand colour works both ways: as text on cream and white, and as a surface behind white text.',
+      shapeCaption: neon ? '4px unit. Square-ish corners. Thin borders instead of shadows.' : '4px unit. Soft corners. Thin warm borders, plus a light shadow on anything that floats.',
+      radii: neon ? { sm: '2 · tags', md: '4 · inputs, buttons', lg: '6 · cards', xl: '8 · modals' } : { sm: '4 · tags', md: '8 · inputs, buttons', lg: '12 · cards', xl: '16 · modals' },
+      tagCaption: neon ? 'Raised tag: raised ink, paper text, charcoal border.' : 'Espresso tag: dark surface, cream text.',
+      popoverLabel: neon ? 'Popover · max 320 · paper border, no shadow' : 'Popover · max 320 · soft shadow',
+      toastSurface: neon ? 'Raised ink' : 'Light cream',
+      bandName: neon ? 'raised ink' : 'cream',
+      darkTextName: neon ? 'ink' : 'espresso',
+      surf: neon
+        ? { card: 'Card · ink, charcoal border', field: 'Input · ink, lime border', emph: 'Emphasis · paper border', focus: 'Focused · paper border + lime ring' }
+        : { card: 'Card · light cream, latte border, soft shadow', field: 'Input · white, taupe border', emph: 'Emphasis · taupe border', focus: 'Focused · ' + accentName + ' border + ring' },
+      movements: [
+        { label: 'Salary', date: '28 Apr', env: 'Income', amount: '+2 400,00 €', tone: pos, color: 'var(--color-envelope-3)' },
+        { label: 'Supermarket', date: '27 Apr', env: 'Groceries', amount: '−58,90 €', tone: neg, color: 'var(--color-envelope-5)' },
+        { label: 'Rent', date: '25 Apr', env: 'Housing', amount: '−950,00 €', tone: neg, color: 'var(--color-envelope-2)' },
+        { label: 'To savings', date: '25 Apr', env: 'Savings', amount: '0,00 €', tone: ink, color: 'var(--color-envelope-1)' },
+        { label: 'Train tickets', date: '3 Dec 2025', env: 'Transport', amount: '−112,40 €', tone: neg, color: 'var(--color-envelope-7)' }
+      ],
+      chart: [['Nov',80,62,18],['Dec',82,90,0],['Jan',78,55,23],['Feb',80,60,20],['Mar',95,64,31],['Apr',100,58,42]]
+        .map(([m,i,o,s]) => ({ m, inc: i + '%', out: o + '%', sav: s + '%' })),
+      typeRows: [
+        { label: 'type-hero · mono 40/700', sample: '12 480 €', cls: 'type-hero', color: ink },
+        { label: 'type-title · sans 32/700', sample: 'Budget overview', cls: 'type-title', color: ink },
+        { label: 'type-stat · mono 24/700', sample: '−1 842 €', cls: 'type-stat', color: neg },
+        { label: 'type-card-title · sans 16/600', sample: 'Monthly envelopes', cls: 'type-card-title', color: ink },
+        { label: 'type-body · sans 16/400', sample: 'Money left at the end of the month rolls over.', cls: 'type-body', color: ink },
+        { label: 'type-ui · sans 14/500', sample: 'Add movement · Filter · Last 30 days', cls: 'type-ui', color: ink },
+        { label: 'type-amount · mono 14/600', sample: '+2 400,00 €   −58,90 €', cls: 'type-amount', color: ink },
+        { label: 'type-label · mono 12 caps', sample: 'Total balance · Apr 2026', cls: 'type-label', color: 'var(--muted-foreground)' },
+        { label: 'type-caption · sans 12/400', sample: 'Updated 2 minutes ago', cls: 'type-caption', color: 'var(--muted-foreground)' }
+      ],
+      core: neon ? [
+        core('Night', '--color-night', '--color-paper', 'Aa', 'Page background'),
+        core('Ink', '--color-ink', '--color-paper', 'Aa', 'Cards, dialogs, inputs'),
+        core('Raised ink', '--color-ink-raised', '--color-paper', 'Aa', 'Toasts, tooltips, balance'),
+        core('Ink hover', '--color-ink-hover', '--color-paper', 'Aa', 'Hover'),
+        core('Charcoal', '--color-charcoal', '--color-paper', '', 'Borders'),
+        core('Charcoal light', '--color-charcoal-light', '--color-paper', '', 'Row dividers'),
+        core('Paper', '--color-paper', '--color-ink', 'Aa', 'Main text'),
+        core('Stone dark', '--color-stone-dark', '--color-ink', 'Aa', 'Secondary text'),
+        core('Lime', '--color-lime', '--color-ink', 'Aa', 'Primary buttons, titles, labels, inputs'),
+        core('Positive', '--color-positive', '--color-ink', '+240 €', 'Income'),
+        core('Negative', '--color-negative', '--color-ink', '−58 €', 'Expense, errors'),
+        core('Destructive', '--destructive', '--color-white', 'Aa', 'Destructive fills'),
+        core('Information', '--color-info', '--color-ink', 'Aa', 'Info, charts'),
+        core('Warning', '--color-warning', '--color-ink', 'Aa', 'Tentative, over budget')
+      ] : [
+        core('Cream', '--color-cream', '--color-espresso', 'Aa', 'Page background, hover'),
+        core('Light cream', '--color-cream-light', '--color-espresso', 'Aa', 'Cards, dialogs, toasts'),
+        core('White', '--color-white', '--color-espresso', 'Aa', 'Inputs only'),
+        core('Espresso', '--color-espresso', '--color-cream', 'Aa', 'Text, tooltips'),
+        core('Mocha', '--color-mocha', '--color-white', 'Aa', 'Secondary text'),
+        core('Latte', '--color-latte', '--color-espresso', '', 'Borders'),
+        core('Latte light', '--color-latte-light', '--color-espresso', '', 'Row dividers'),
+        core('Taupe', '--color-taupe', '--color-white', '', 'Input and emphasis borders'),
+        core(A + ' · brand', '--brand', '--brand-foreground', 'Aa', 'Primary buttons, selection, highlight surfaces'),
+        core(A + ' soft', '--brand-soft', '--brand', 'Aa', 'Secondary buttons, hover on brand'),
+        core(otherName + ' · second brand colour', '--brand-2', '--color-white', 'Aa', 'Charts, envelopes'),
+        core('Positive', '--color-positive', '--color-white', '+240 €', brown ? 'Income (moss)' : 'Income (teal, away from sage)'),
+        core('Negative', '--color-negative', '--color-white', '−58 €', 'Expense, destructive, errors'),
+        core('Information', '--color-info', '--color-white', 'Aa', 'Info, charts'),
+        core('Warning', '--color-warning', '--color-espresso', 'Aa', 'Tentative, over budget')
+      ],
+      rules: neon ? [
+        { el: 'Page background', how: 'Night', token: '--color-night' },
+        { el: 'Cards, dialogs', how: 'Ink', token: '--color-ink' },
+        { el: 'Toasts, tooltips', how: 'Raised ink', token: '--color-ink-raised' },
+        { el: 'Inputs', how: 'Ink, lime border', token: '--color-lime' },
+        { el: 'Main text', how: 'Paper', token: '--color-paper' },
+        { el: 'Secondary text', how: 'Stone dark', token: '--color-stone-dark' },
+        { el: 'Primary buttons', how: 'Lime bg, ink text', token: '--color-lime' },
+        { el: 'Secondary buttons', how: 'Ink bg, lime text + border', token: '--color-ink' },
+        { el: 'Form labels, dialog titles', how: 'Lime', token: '--color-lime' },
+        { el: 'Borders', how: 'Charcoal, 1px', token: '--color-charcoal' },
+        { el: 'Positive / negative amounts', how: 'Bright green / red', token: '--color-positive' },
+        { el: 'Modal header / footer band (draft)', how: 'Raised ink', token: '--color-ink-raised' }
+      ] : [
+        { el: 'Page background', how: 'Cream', token: '--color-cream' },
+        { el: 'Cards, dialogs, toasts', how: 'Light cream + soft shadow', token: '--color-cream-light' },
+        { el: 'Inputs', how: 'White, taupe border', token: '--color-white' },
+        { el: 'Main text', how: 'Espresso', token: '--color-espresso' },
+        { el: 'Secondary text', how: 'Mocha', token: '--color-mocha' },
+        { el: 'Primary buttons', how: A + ' bg, white text', token: '--brand' },
+        { el: 'Secondary buttons', how: A + ' soft bg, ' + accentName + ' text', token: '--brand-soft' },
+        { el: 'Selected navigation', how: A + ' bg, white text', token: '--brand' },
+        { el: 'Highlight surfaces', how: A + ' bg, white text', token: '--brand' },
+        { el: 'Form labels, dialog titles', how: A, token: '--brand' },
+        { el: 'Borders', how: 'Latte, 1px', token: '--color-latte' },
+        { el: 'Positive / negative amounts', how: (brown ? 'Moss' : 'Teal') + ' / terracotta', token: '--color-positive' },
+        { el: 'Modal header / footer band (draft)', how: 'Cream', token: '--color-cream' }
+      ],
+      contrast: neon ? [
+        check('Paper on night', '--color-paper', '--color-night'),
+        check('Paper on ink', '--color-paper', '--color-ink'),
+        check('Stone dark on ink', '--color-stone-dark', '--color-ink'),
+        check('Lime on ink', '--color-lime', '--color-ink'),
+        check('Ink on lime (primary)', '--color-ink', '--color-lime'),
+        check('Positive on ink', '--color-positive', '--color-ink'),
+        check('Negative on ink', '--color-negative', '--color-ink'),
+        check('Info on ink', '--color-info', '--color-ink'),
+        check('White on destructive', '--color-white', '--destructive')
+      ] : [
+        check('Espresso on cream', '--color-espresso', '--color-cream'),
+        check('Mocha on light cream', '--color-mocha', '--color-cream-light'),
+        check('White on ' + accentName, '--color-white', '--brand'),
+        check(A + ' on light cream', '--brand', '--color-cream-light'),
+        check(A + ' on ' + accentName + ' soft', '--brand', '--brand-soft'),
+        check('Label on ' + accentName + ' surface', '--brand-on', '--brand'),
+        check('Positive on light cream', '--color-positive', '--color-cream-light'),
+        check('Negative on light cream', '--color-negative', '--color-cream-light'),
+        check('White on negative', '--color-white', '--color-negative'),
+        check('White on info', '--color-white', '--color-info'),
+        check('Espresso on warning', '--color-espresso', '--color-warning'),
+        check('Taupe on white (input border, 3:1)', '--color-taupe', '--color-white')
+      ],
+      dlgCaption: neon ? 'Ink dialogs over the dimmed backdrop. The lime ring (2px ink gap + 2px lime) marks the button Enter activates.' : 'Light-cream dialogs with a soft shadow over the dimmed backdrop. Title, labels, Cancel outline and focus ring use the accent; the ring (2px cream gap + 2px ' + accentName + ') marks the button Enter activates.',
+      dlgContrast: neon ? [
+        check('Paper on ink (body)', '--color-paper', '--color-ink'),
+        check('Lime on ink (title, label)', '--color-lime', '--color-ink'),
+        check('White on ink (typed text)', '--color-white', '--color-ink'),
+        check('Stone dark on ink (placeholder)', '--color-stone-dark', '--color-ink'),
+        check('Negative on ink (error)', '--color-negative', '--color-ink'),
+        check('White on destructive (delete)', '--color-white', '--destructive')
+      ] : [
+        check('Espresso on light cream (body)', '--color-espresso', '--color-cream-light'),
+        check(A + ' on light cream (title, label, Cancel)', '--brand', '--color-cream-light'),
+        check('White on ' + accentName + ' (primary button)', '--color-white', '--brand'),
+        check('Mocha on white (placeholder)', '--color-mocha', '--color-white'),
+        check('Negative on light cream (error)', '--color-negative', '--color-cream-light'),
+        check('White on negative (delete)', '--color-white', '--color-negative')
+      ],
+      ntypes: [
+        ['Success', '--success', 'check', 'Movement added', 'Backup saved', 'Import finished', '120 movements imported, 4 skipped as duplicates.'],
+        ['Error', '--color-negative', 'circle-x', 'Couldn’t save the movement', 'Couldn’t reach the database', 'Backup failed', 'The last successful backup was 3 days ago. Check the backup folder in settings.'],
+        ['Warning', '--color-warning', 'triangle-alert', 'Groceries is over budget', 'Groceries is over budget', '2 envelopes over budget', 'Groceries and Leisure went over their April budget.'],
+        ['Info', '--color-info', 'info', 'Movement duplicated', '3 periodic movements created', '3 periodic movements created', 'Rent, Gym and Phone were added for May while the app was closed.']
+      ].map(([name, c, icon, title, popup, bigTitle, body]) => {
+        const fg = neon || name === 'Warning' ? '--color-espresso' : '--color-white';
+        const k = check(name, fg, c);
+        return { name: name.toLowerCase(), c, fg, fgName: fg === '--color-espresso' ? (neon ? 'Ink' : 'Espresso') : 'White', icon, title, popup, bigTitle, body, countRatio: k.ratio, countPass: k.passColor };
+      }),
+      fills: [
+        ['--brand', 'check', 'Movement added'],
+        ['--color-negative', 'circle-x', 'Couldn’t save the movement'],
+        ['--color-warning', 'triangle-alert', 'Groceries is over budget'],
+        ['--color-info', 'info', '3 periodic movements created']
+      ].flatMap(([bg, icon, text]) => ['--color-espresso', '--color-white'].map(fg => {
+        const c = check(fg === '--color-espresso' ? (neon ? 'Ink text' : 'Espresso text') : 'White text', fg, bg);
+        return { bg, fg, icon, text, label: c.label, ratio: c.ratio, passColor: c.passColor };
+      })),
+      spacing: [4,8,12,16,24,32,48,64].map(n => ({ label: n + 'px', w: (n * 4) + 'px' })),
+      tags: ['Groceries','Housing','Income','Transport','Leisure','Health'].map((name, i) => ({ name, c: env([5,2,3,7,4,8][i]) })),
+      modals: [
+        { label: 'Alert / Confirm · 400', w: '41.7%', c: '--muted-foreground' },
+        { label: 'Small · 400', w: '41.7%', c: '--muted-foreground' },
+        { label: 'Medium · 560 ★', w: '58.3%', c: '--brand' },
+        { label: 'Large · 720', w: '75%', c: '--muted-foreground' },
+        { label: 'Extra-large · 960', w: '100%', c: '--muted-foreground' }
+      ],
+      formats: [
+        { label: 'Money', v: '1 234,56 €', c: ink },
+        { label: 'Income in lists', v: '+1 234,56 €', c: pos },
+        { label: 'Expense (real minus)', v: '−1 234,56 €', c: neg },
+        { label: 'Summary, no decimals', v: '1 235 €', c: ink },
+        { label: 'Date in list', v: '28 Apr', c: ink },
+        { label: 'Date in list, other year', v: '3 Dec 2025', c: ink },
+        { label: 'Full date', v: '28 Apr 2026', c: ink }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

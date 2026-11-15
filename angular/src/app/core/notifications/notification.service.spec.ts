@@ -1,5 +1,7 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { BrnDialogRef } from '@spartan-ng/brain/dialog';
 import { firstValueFrom } from 'rxjs';
 import { NotificationHostComponent } from './notification-host.component';
 import { NotificationService } from './notification.service';
@@ -113,6 +115,18 @@ describe('NotificationService', () => {
       confirm.click();
       await settle();
       expect(await result).toEqual({ name: 'Main', n: 2 });
+    });
+
+    it('a click on a toast or popup (outside, not the backdrop) does not cancel it', async () => {
+      const result = firstValueFrom(service.confirm({ title: 'Sure?', text: '' }));
+      await settle();
+      const ref = TestBed.inject(Dialog).openDialogs[0].componentRef!.injector.get(BrnDialogRef);
+      expect(ref.dismiss('outside')).toBe(false);
+      await settle();
+      expect($('.nd-confirm')).not.toBeNull();
+      expect(ref.dismiss('backdrop')).toBe(true); // the backdrop still cancels
+      await settle();
+      expect(await result).toBe(false);
     });
 
     it('throws when opening a prompt with no inputs', () => {

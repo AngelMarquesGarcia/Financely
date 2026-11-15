@@ -69,21 +69,22 @@ let nextId = 0;
       opacity: 1;
       transition-delay: 250ms;
     }
-    /* The button Enter activates: 2px ink gap plus a 2px lime ring, also on programmatic focus. */
+    /* The button Enter activates: a 2px gap in the dialog colour plus a 2px ring, also on
+       programmatic focus. */
     .nd-btn:focus {
       outline: none;
       box-shadow:
-        0 0 0 2px var(--color-ink),
-        0 0 0 4px var(--color-lime);
+        0 0 0 2px var(--dlg),
+        0 0 0 4px var(--dlg-ring);
     }
   `,
   template: `
     <form class="nd flex flex-col gap-2" [formGroup]="form" (submit)="submit($event)" novalidate>
-      <h2 hlmDialogTitle class="nd-item type-card-title text-lime">{{ config.title }}</h2>
+      <h2 hlmDialogTitle class="nd-item type-card-title text-dlg-title">{{ config.title }}</h2>
 
       @for (item of config.items; track $index) {
         @if (item.kind === 'text') {
-          <p class="nd-item text-paper" [id]="config.descriptionId + '-' + $index">
+          <p class="nd-item text-dlg-foreground" [id]="config.descriptionId + '-' + $index">
             {{ item.text }}
           </p>
         } @else {
@@ -95,14 +96,16 @@ let nextId = 0;
                   <hlm-checkbox
                     [inputId]="idFor(item)"
                     [formControlName]="item.name"
-                    class="border-lime data-checked:border-lime data-checked:bg-lime data-checked:text-ink"
+                    class="border-dlg-input data-checked:border-dlg-confirm data-checked:bg-dlg-confirm data-checked:text-dlg-confirm-foreground"
                   />
-                  <label [for]="idFor(item)" class="text-paper">{{ item.label }}</label>
+                  <label [for]="idFor(item)" class="text-dlg-foreground">{{ item.label }}</label>
                 </div>
               }
               @case ('number') {
                 @if (item.label) {
-                  <label [for]="idFor(item)" class="font-medium text-lime">{{ item.label }}</label>
+                  <label [for]="idFor(item)" class="font-medium text-dlg-label">{{
+                    item.label
+                  }}</label>
                 }
                 <input
                   hlmInput
@@ -112,12 +115,14 @@ let nextId = 0;
                   [placeholder]="item.placeholder"
                   [attr.aria-label]="item.label ? null : config.title"
                   [attr.data-autofocus]="item === firstField ? '' : null"
-                  class="h-9 rounded-md border-lime bg-ink text-white placeholder:text-stone-dark focus-visible:ring-0 focus-visible:shadow-[inset_0_0_0_1px_var(--color-lime)] data-[matches-spartan-invalid=true]:ring-0 data-[matches-spartan-invalid=true]:border-negative data-[matches-spartan-invalid=true]:shadow-[inset_0_0_0_1px_var(--color-negative)]"
+                  class="h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-foreground placeholder:text-dlg-muted focus-visible:ring-0 focus-visible:border-dlg-focus focus-visible:shadow-[inset_0_0_0_1px_var(--dlg-focus)] data-[matches-spartan-invalid=true]:ring-0 data-[matches-spartan-invalid=true]:border-negative data-[matches-spartan-invalid=true]:shadow-[inset_0_0_0_1px_var(--color-negative)]"
                 />
               }
               @default {
                 @if (item.label) {
-                  <label [for]="idFor(item)" class="font-medium text-lime">{{ item.label }}</label>
+                  <label [for]="idFor(item)" class="font-medium text-dlg-label">{{
+                    item.label
+                  }}</label>
                 }
                 <input
                   hlmInput
@@ -127,13 +132,13 @@ let nextId = 0;
                   [placeholder]="item.placeholder"
                   [attr.aria-label]="item.label ? null : config.title"
                   [attr.data-autofocus]="item === firstField ? '' : null"
-                  class="h-9 rounded-md border-lime bg-ink text-white placeholder:text-stone-dark focus-visible:ring-0 focus-visible:shadow-[inset_0_0_0_1px_var(--color-lime)] data-[matches-spartan-invalid=true]:ring-0 data-[matches-spartan-invalid=true]:border-negative data-[matches-spartan-invalid=true]:shadow-[inset_0_0_0_1px_var(--color-negative)]"
+                  class="h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-foreground placeholder:text-dlg-muted focus-visible:ring-0 focus-visible:border-dlg-focus focus-visible:shadow-[inset_0_0_0_1px_var(--dlg-focus)] data-[matches-spartan-invalid=true]:ring-0 data-[matches-spartan-invalid=true]:border-negative data-[matches-spartan-invalid=true]:shadow-[inset_0_0_0_1px_var(--color-negative)]"
                 />
               }
             }
             @if (error) {
               <p
-                class="nd-error flex items-center gap-1.5 text-xs font-medium text-paper"
+                class="nd-error flex items-center gap-1.5 text-xs font-medium text-dlg-foreground"
                 [class.nd-error-shown]="isTouched(item)"
               >
                 <ng-icon name="lucideCircleX" class="shrink-0 text-negative" />{{ error }}
@@ -154,7 +159,7 @@ let nextId = 0;
           <button
             hlmBtn
             type="button"
-            class="nd-btn nd-item border-lime bg-ink px-4 text-lime hover:bg-ink-hover"
+            class="nd-btn nd-item border-dlg-cancel-border bg-dlg-cancel px-4 text-dlg-cancel-foreground hover:bg-dlg-cancel-hover"
             [attr.data-autofocus]="focusTarget === 'cancel' ? '' : null"
             (click)="cancel()"
           >
@@ -165,7 +170,7 @@ let nextId = 0;
           <button
             hlmBtn
             type="submit"
-            class="nd-btn nd-confirm border-negative bg-negative px-4 font-semibold text-white hover:bg-negative-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-negative"
+            class="nd-btn nd-confirm border-destructive bg-destructive px-4 font-semibold text-white hover:bg-negative-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-destructive"
             [attr.aria-disabled]="form.invalid || null"
             [attr.aria-describedby]="form.invalid ? uid + '-errors' : null"
             [attr.data-autofocus]="focusTarget === 'confirm' ? '' : null"
@@ -176,7 +181,7 @@ let nextId = 0;
           <button
             hlmBtn
             type="submit"
-            class="nd-btn nd-confirm border-lime bg-lime px-4 font-semibold text-ink hover:bg-lime-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-lime"
+            class="nd-btn nd-confirm border-dlg-confirm bg-dlg-confirm px-4 font-semibold text-dlg-confirm-foreground hover:bg-dlg-confirm-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-dlg-confirm"
             [attr.aria-disabled]="form.invalid || null"
             [attr.aria-describedby]="form.invalid ? uid + '-errors' : null"
             [attr.data-autofocus]="focusTarget === 'confirm' ? '' : null"
@@ -193,6 +198,14 @@ export class NotificationDialogComponent {
   protected readonly config = injectBrnDialogContext<{ config: NotificationDialogConfig }>().config;
 
   protected readonly uid = `nd-${nextId++}`;
+
+  constructor() {
+    // Clicking a toast or popup (outside the dialog, above the backdrop) must not cancel it.
+    // spartan's own option for that also blocks backdrop clicks, so filter the reason instead:
+    // keep spartan's dismiss() and pass every other reason on to it.
+    const spartanDismiss = this.ref.dismiss.bind(this.ref);
+    this.ref.dismiss = (reason) => (reason === 'outside' ? false : spartanDismiss(reason));
+  }
 
   private readonly fields = this.config.items.filter(
     (item): item is PromptField => item.kind === 'field',
