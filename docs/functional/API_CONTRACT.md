@@ -139,7 +139,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   - `COMPOUND_ANOMALY_CHILD_CONFLICT` — tried to un-flag `isAnomalous` while the parent compound is anomalous.
   - `COMPOUND_CHILD_SPLIT` — tried to turn a compound child into a multi-envelope split.
   - `COMPOUND_CANCELABLE_MULTI_ENVELOPE` — tried to change a cancelable-compound child's envelope.
-- **Known issue (see functional-overview):** if the movement's *stored* period has no summary row
+- **Known issue (see [known-issues.md](../tracking/known-issues.md)):** if the movement's *stored* period has no summary row
   (seed/legacy data), the dirty-mark call throws — this path isn't guarded like `deleteMany` is.
 
 ### `delete(id)`
@@ -339,7 +339,7 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
 - **Returns:** `Promise<boolean>`.
 - **Errors:** `TRANSFER_NOT_FOUND`.
 - **Note:** deleting a transfer created by the auto-overflow redirect does **not** reverse the
-  original surplus movement — it's a one-way effect (see functional-overview known issues).
+  original surplus movement — it's a one-way effect (see [known-issues.md](../tracking/known-issues.md)).
 
 ---
 
@@ -544,7 +544,7 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 
 - **What it does:** Updates an envelope's fields. On success, re-stamps the budget/max-savings
   snapshot onto the **current month's** summary only (past months stay frozen at their old cap;
-  future existing months are *not* retroactively re-stamped either — see functional-overview known issues).
+  future existing months are *not* retroactively re-stamped either — see [known-issues.md](../tracking/known-issues.md)).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
   - `ENVELOPE_NAME_REQUIRED`.
@@ -728,7 +728,7 @@ technical-reference.md.
 - **Use when:** The user picks "Import CSV" — always show the preview/issues UI before calling `commitImport`.
 - **Errors:**
   - `IMPORT_ACCOUNT_HAS_TENTATIVE` — the target account still has unreviewed tentative movements.
-    Note the ordering (see functional-overview known issues): the native file picker opens *before*
+    Note the ordering (see [known-issues.md](../tracking/known-issues.md)): the native file picker opens *before*
     this guard runs (the guard is the first thing `previewImport` checks, but the IPC handler already
     opened the dialog and read the file by the time it calls into the service) — so the user can pick
     a file only to have it immediately rejected. Confirm/clear tentatives before offering the import flow.

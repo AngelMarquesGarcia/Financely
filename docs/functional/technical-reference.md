@@ -80,6 +80,8 @@ generating one instance per month; the current month is skipped until `now ≥ e
 are **tentative**, route through `movementService.create` (so summaries/overflow apply), and copy the
 template's tags. `expectedDate(y,m)` clamps `dayOfMonth` to the month length. Reactivation sets the
 cursor to now (no back-fill). Early/additional instantiation is **confirmed** and rejects future dates.
+Skipping the current month (`skipCurrentMonth`) sets the cursor to the current month without creating
+an instance; it fails if this month's instance already exists.
 
 **Reconcile-first guard:** `create`/`confirm` of a *confirmed* movement asserts the account's previous
 month holds no tentative (`hasTentativeInAccountMonth`), else `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`.

@@ -74,7 +74,7 @@ let nextId = 0;
     .nd-btn:focus {
       outline: none;
       box-shadow:
-        0 0 0 2px var(--dlg),
+        0 0 0 2px var(--dlg-bg),
         0 0 0 4px var(--dlg-ring);
     }
   `,
@@ -84,7 +84,7 @@ let nextId = 0;
 
       @for (item of config.items; track $index) {
         @if (item.kind === 'text') {
-          <p class="nd-item text-dlg-foreground" [id]="config.descriptionId + '-' + $index">
+          <p class="nd-item text-dlg-fg" [id]="config.descriptionId + '-' + $index">
             {{ item.text }}
           </p>
         } @else {
@@ -98,7 +98,7 @@ let nextId = 0;
                     [formControlName]="item.name"
                     class="border-dlg-input data-checked:border-dlg-confirm data-checked:bg-dlg-confirm data-checked:text-dlg-confirm-foreground"
                   />
-                  <label [for]="idFor(item)" class="text-dlg-foreground">{{ item.label }}</label>
+                  <label [for]="idFor(item)" class="text-dlg-fg">{{ item.label }}</label>
                 </div>
               }
               @case ('number') {
@@ -115,7 +115,7 @@ let nextId = 0;
                   [placeholder]="item.placeholder"
                   [attr.aria-label]="item.label ? null : config.title"
                   [attr.data-autofocus]="item === firstField ? '' : null"
-                  class="h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-foreground placeholder:text-dlg-muted focus-visible:ring-0 focus-visible:border-dlg-focus focus-visible:shadow-[inset_0_0_0_1px_var(--dlg-focus)] data-[matches-spartan-invalid=true]:ring-0 data-[matches-spartan-invalid=true]:border-negative data-[matches-spartan-invalid=true]:shadow-[inset_0_0_0_1px_var(--color-negative)]"
+                  class="h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-fg placeholder:text-overlay-muted focus-visible:ring-0 focus-visible:border-dlg-focus-border focus-visible:shadow-[inset_0_0_0_1px_var(--dlg-focus-border)] data-[matches-spartan-invalid=true]:ring-0 data-[matches-spartan-invalid=true]:border-negative data-[matches-spartan-invalid=true]:shadow-[inset_0_0_0_1px_var(--color-negative)]"
                 />
               }
               @default {
@@ -132,13 +132,13 @@ let nextId = 0;
                   [placeholder]="item.placeholder"
                   [attr.aria-label]="item.label ? null : config.title"
                   [attr.data-autofocus]="item === firstField ? '' : null"
-                  class="h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-foreground placeholder:text-dlg-muted focus-visible:ring-0 focus-visible:border-dlg-focus focus-visible:shadow-[inset_0_0_0_1px_var(--dlg-focus)] data-[matches-spartan-invalid=true]:ring-0 data-[matches-spartan-invalid=true]:border-negative data-[matches-spartan-invalid=true]:shadow-[inset_0_0_0_1px_var(--color-negative)]"
+                  class="h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-fg placeholder:text-overlay-muted focus-visible:ring-0 focus-visible:border-dlg-focus-border focus-visible:shadow-[inset_0_0_0_1px_var(--dlg-focus-border)] data-[matches-spartan-invalid=true]:ring-0 data-[matches-spartan-invalid=true]:border-negative data-[matches-spartan-invalid=true]:shadow-[inset_0_0_0_1px_var(--color-negative)]"
                 />
               }
             }
             @if (error) {
               <p
-                class="nd-error flex items-center gap-1.5 text-xs font-medium text-dlg-foreground"
+                class="nd-error flex items-center gap-1.5 text-xs font-medium text-dlg-fg"
                 [class.nd-error-shown]="isTouched(item)"
               >
                 <ng-icon name="lucideCircleX" class="shrink-0 text-negative" />{{ error }}
@@ -159,7 +159,7 @@ let nextId = 0;
           <button
             hlmBtn
             type="button"
-            class="nd-btn nd-item border-dlg-cancel-border bg-dlg-cancel px-4 text-dlg-cancel-foreground hover:bg-dlg-cancel-hover"
+            class="nd-btn nd-item border-dlg-cancel-border bg-dlg-cancel-bg px-4 text-dlg-cancel-fg hover:bg-dlg-cancel-hover"
             [attr.data-autofocus]="focusTarget === 'cancel' ? '' : null"
             (click)="cancel()"
           >

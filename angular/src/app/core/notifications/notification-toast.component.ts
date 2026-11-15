@@ -71,7 +71,7 @@ const LOOK: Record<NotificationType, { color: string; countText: string; icon: s
   },
   template: `
     <div
-      class="flex w-full gap-2.5 rounded-md border border-l-4 border-toast-border bg-toast text-toast-foreground shadow-(--toast-shadow)"
+      class="flex w-full gap-2.5 rounded-md border border-l-4 border-toast-border bg-toast-bg text-toast-fg shadow-(--toast-shadow)"
       [class]="text() ? 'items-start px-3.5 py-3' : 'items-center px-3 py-2.5'"
       [style.border-left-color]="look().color"
     >
@@ -84,7 +84,7 @@ const LOOK: Record<NotificationType, { color: string; countText: string; icon: s
       <div class="flex min-w-0 flex-col gap-1">
         <span [class]="text() ? 'font-semibold' : 'font-medium'">{{ title() }}</span>
         @if (text()) {
-          <span class="text-dlg-muted">{{ text() }}</span>
+          <span class="text-overlay-muted">{{ text() }}</span>
         }
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-2">
@@ -97,13 +97,13 @@ const LOOK: Record<NotificationType, { color: string; countText: string; icon: s
           >
         }
         @if (kind() === 'toast') {
-          <span class="font-mono text-[0.85em] text-dlg-muted" aria-hidden="true"
+          <span class="font-mono text-[0.85em] text-overlay-muted" aria-hidden="true"
             >{{ seconds() }}s</span
           >
         } @else {
           <button
             type="button"
-            class="flex cursor-pointer text-dlg-muted transition-colors hover:text-toast-foreground"
+            class="flex cursor-pointer text-overlay-muted transition-colors hover:text-toast-fg"
             aria-label="Close"
             (click)="$event.stopPropagation(); close()()"
           >

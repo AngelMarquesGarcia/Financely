@@ -1,6 +1,6 @@
 # Tooltips, popovers and hover cards
 
-How to write them. Rules and the reasons behind them are in `glossary.md` (**Tooltip**, **Popover**,
+How to write them. Rules and the reasons behind them are in `overlays.md` (**Tooltip**, **Popover**,
 **Hover card**, **Anchor**); the looks are in the design HTML, section 07. Try them on the dev-only
 `/test/overlays` page.
 

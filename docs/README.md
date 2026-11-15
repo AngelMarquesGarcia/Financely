@@ -1,8 +1,36 @@
-# Angular + Electron + SQLite Template
+# Financely
 
-A working template for building desktop applications with **Angular** as the renderer, **Electron** as the main process, and **SQLite** (via `better-sqlite3`) as the local database. The repository ships with minimal example logic — arithmetic operations and a word counter — that exercises every layer of the stack: an Angular form calls an RxJS service, which crosses the IPC boundary, hits a backend handler, runs a SQL query, and round-trips the result back to the UI.
+A desktop personal-finance app: accounts, envelopes (budgets), movements, transfers, periodic and compound movements, tags and monthly summaries. Built with **Angular** as the renderer, **Electron** as the main process, and **SQLite** (via `better-sqlite3`) as the local database. It is the author's final degree project (TFG).
 
-Use this as the starting point for any project that fits the Angular + Electron + SQLite shape.
+The project started from an Angular + Electron + SQLite template. The backend is functionally complete (July 2026); the frontend is being rebuilt from scratch in `angular/` with Tailwind and spartan/ui, following `methodology.md`. The old frontend, kept for reference, is in `angular_old/`.
+
+---
+
+## Documentation
+
+Project-wide docs sit in `docs/`; the rest are sorted into `functional/` (what things are and how to
+use them) and `tracking/` (what was done and what's left).
+
+| Doc                          | What it has                                                                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`                  | This file: project structure, stack, setup, scripts, IPC architecture, testing, quality, workflows, build, conventions                       |
+| `CLAUDE.md`                  | Instructions for Claude: project context, rules and the user's standing requests                                                             |
+| `methodology.md`             | How the project is built: the backend's method and the frontend's (sketch → components → page)                                               |
+| **functional/**              |                                                                                                                                              |
+| `functional-overview.md`     | Backend domain: entities, their rules, what happens automatically, deferred features                                                         |
+| `technical-reference.md`     | Backend internals: data flow, schema, period summary engine, splits, overflow, periodic generation, compound re-attribution, CSV, invariants |
+| `API_CONTRACT.md`            | The IPC API: every `window.*` method with its parameters, behaviour and errors                                                               |
+| `CompoundMovement-spec.md`   | Spec for compound movements: concept, use cases, decisions, implementation (Spanish)                                                         |
+| `overlays.md`                | Overlays: components, terminology, rules and decisions                                                                                       |
+| `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                              |
+| `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                        |
+| `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                              |
+| `style-guide.md`             | Visual rules for the Café and Neon themes: tokens, every colour role per theme, type, spacing, shape, components, writing                    |
+| `claude-design-style-guide/` | The design file (`.dc.html`, its standalone build and `support.js`): the visual source of truth                                              |
+| **tracking/**                |                                                                                                                                              |
+| `change_history.md`          | Dated log of changes and decisions, append-only (Spanish; the reference for the report)                                                      |
+| `next-steps.md`              | Pending decisions and queued work, in order                                                                                                  |
+| `known-issues.md`            | Known problems, broader recommendations, and closed issues that explain a decision                                                           |
 
 ---
 
@@ -12,10 +40,14 @@ The project is organized as a **parent project orchestrating two child projects*
 
 ```
 financely/
-├── angular/              # Renderer (frontend) — its own package.json
+├── angular/              # Renderer (frontend, being rebuilt) — its own package.json
+├── angular_old/          # Previous frontend, reference only (`npm run start:old`); to be deleted
+├── claude_design/        # Claude Design prototype and handoff, reference only
 ├── electron/             # Main process (backend) — its own package.json
 ├── shared/               # Types and interfaces shared across both children
 ├── e2e/                  # Playwright end-to-end tests
+├── docs/                 # Documentation (see the table above)
+├── resources/            # Sample data; resources/personal/ is gitignored and never committed
 ├── dist/                 # All compilation and packaging output (gitignored)
 ├── .github/workflows/    # CI/CD pipelines
 ├── .husky/               # Git hooks (pre-commit)
@@ -37,90 +69,55 @@ angular/
 ├── src/
 │   ├── app/
 │   │   ├── core/                                 # App-wide singletons
-│   │   │   ├── guards/
-│   │   │   ├── interceptors/
-│   │   │   ├── models/
-│   │   │   └── services/
-│   │   │       ├── electron.service.ts           # RxJS wrapper over the IPC API
-│   │   │       ├── notification.service.ts       # Signal-based toast queue
-│   │   │       ├── confirm.service.ts            # Observable-based confirm modal (built on DialogService)
-│   │   │       ├── dialog.service.ts             # CDK Overlay-based imperative dialog opener
-│   │   │       ├── dialog-ref.ts                 # Dialog handle: close(), afterClosed()
-│   │   │       ├── dialog.tokens.ts              # DIALOG_DATA injection token
-│   │   │       ├── error-text.service.ts         # AppErrorCode → human-readable message resolver
-│   │   │       ├── error-reporter.service.ts     # `.toast()` RxJS operator: catch + resolve + notify
-│   │   │       └── data-refresh.service.ts       # Refresh signal for dependent views after mutations
-│   │   ├── features/                             # One folder per feature
-│   │   │   ├── accounts/                         # account-form/, accounts-list/, accounts.component.*
-│   │   │   ├── categories/                       # categories-list/, category-form/, categories.component.*
-│   │   │   ├── compounds/                        # compounds-list/, compound-form/, compound-delete-dialog/, compounds.component.* — compound movements
-│   │   │   ├── envelopes/                        # envelope-form/, envelopes-list/, envelopes.component.*
-│   │   │   ├── import-export/                    # import-preview-dialog — CSV import preview dialog
-│   │   │   ├── month-overview/                   # MonthOverviewComponent — account + envelope PeriodSummaries for a given month
-│   │   │   ├── movements/                        # movement-form/, movements-list/, movements-filter/, movement-list-compact/, movement-detail-dialog/, movements.component.*
-│   │   │   ├── periodic-movements/               # periodic-movements-list/, periodic-movement-form/, periodic-movements.component.*
-│   │   │   ├── settings/                         # settings.component.*
-│   │   │   ├── tags/                             # tag-form/, tags-list/, tags.component.*
-│   │   │   └── transfers/                        # transfers-list/, transfer-form/, transfers.component.*
-│   │   ├── shared/                               # Reusable UI atoms
-│   │   │   ├── components/
-│   │   │   │   ├── amount-input/                 # AmountInputComponent — decimal text ↔ integer cents
-│   │   │   │   ├── autocomplete-input/           # AutocompleteInputComponent — async prefix suggest + keyboard nav
-│   │   │   │   ├── button/                       # ButtonComponent — variant/type/disabled wrapper
-│   │   │   │   ├── chip/                         # ChipComponent — pill with color dot, emoji, removable/action variants
-│   │   │   │   ├── color-swatches/               # ColorSwatchesComponent — palette picker with reorder/add/delete
-│   │   │   │   ├── confirm-dialog/               # Service-driven confirm modal
-│   │   │   │   ├── empty-state/                  # EmptyStateComponent — message + optional icon + projected CTA
-│   │   │   │   ├── entity-select/                # EntitySelectComponent<T> — chips + popover multi-select
-│   │   │   │   ├── envelope-split-editor/        # EnvelopeSplitEditorComponent — split an amount across N envelopes
-│   │   │   │   ├── filter-summary/               # FilterSummaryComponent — renders a FilterSummary (aggregate + monthly breakdown)
-│   │   │   │   ├── form-field/                   # FormFieldComponent — label + slot + error message
-│   │   │   │   ├── icon-picker/                  # IconPickerComponent — emoji grid with reorder/add/delete
-│   │   │   │   ├── modal/                        # ModalComponent — declarative overlay for windowed feature components
-│   │   │   │   ├── navbar/
-│   │   │   │   ├── popover/                      # PopoverComponent — backdrop + anchored panel shell
-│   │   │   │   ├── quick-create-movement-button/ # QuickCreateMovementButtonComponent — opens MovementForm in a dialog
-│   │   │   │   ├── period-summary-card/          # PeriodSummaryCardComponent — displays a single-period financial summary
-│   │   │   │   ├── stat-card/                    # StatCardComponent — title + big number + optional sublabel/icon
-│   │   │   │   ├── tag-picker/                   # TagPickerComponent — wraps EntitySelect + tag creation popover
-│   │   │   │   └── toast-host/                   # Service-driven toast stack
-│   │   │   ├── directives/
-│   │   │   │   └── sortable.directive.ts         # Thin Angular wrapper over SortableJS (drag-reorder lists)
+│   │   │   ├── notifications/                    # NotificationService: alert/confirm/prompt dialogs, toasts, popups
+│   │   │   ├── services/
+│   │   │   │   ├── electron.service.ts           # RxJS wrapper over the IPC API
+│   │   │   │   └── error-text.service.ts         # AppErrorCode → human-readable message
+│   │   │   └── theme.ts                          # Theme and brand colour switching (data-theme)
+│   │   ├── features/                             # One folder per page
+│   │   │   ├── dashboard/                        # Main dashboard
+│   │   │   └── test/                             # Dev-only test pages, /test/<area> (e.g. overlays/)
+│   │   ├── shared/
+│   │   │   ├── components/                       # Our reusable components
+│   │   │   │   ├── modal/                        # <app-modal> frame (see functional/modals.md)
+│   │   │   │   ├── bar-chart/, pie-chart/
+│   │   │   │   ├── movement-list/, period-summary-card/, stat-card/
+│   │   │   │   ├── select-menu/
+│   │   │   │   └── tentative-upcoming-list/
+│   │   │   ├── ui/                               # spartan/ui helm files (ours, themed): button, dialog, popover, tooltip, sonner…
 │   │   │   ├── pipes/
 │   │   │   │   └── money.pipe.ts                 # Formats cents → "22.50 €"
-│   │   │   └── utils.ts                          # parseMoney, formatCents, contrastColor
+│   │   │   ├── chart-data.ts
+│   │   │   └── utils.ts
 │   │   ├── types/
 │   │   │   └── global.d.ts                       # Window augmentation typing the contextBridge surface
-│   │   ├── app.component.*
-│   │   └── app.component.spec.ts
+│   │   └── app.component.ts, app.config.ts, app.routes.ts
 │   ├── testing/
-│   │   ├── mock-electron.service.ts              # Shared test fixture
-│   │   └── sample-summaries.ts                   # PeriodSummary sample fixtures for tests
+│   │   └── fixtures.ts                           # Shared test fixtures
 │   ├── environments/
-│   │   ├── environment.ts                        # Local default
-│   │   ├── environment.dev.ts
-│   │   └── environment.prod.ts
-│   ├── styles.scss                               # Design tokens, global classes, CDK overlay styles
+│   ├── tailwind.css                              # Theme tokens (palettes, roles per theme): see functional/style-guide.md
+│   ├── styles.scss                               # Global styles and legacy tokens (aliased to the palette)
 │   └── vitest.setup.ts                           # Vitest environment bootstrap
 ├── angular.json                                  # Build outputs to ../dist/renderer
+├── components.json                               # spartan CLI config
 ├── vitest.config.ts
-├── tsconfig.json
-├── tsconfig.app.json                             # Used by ng build
-├── tsconfig.spec.json                            # Kept for IDE compatibility
+├── tsconfig.json, tsconfig.app.json, tsconfig.spec.json
 └── package.json
 ```
 
-Angular 19, **standalone components only** (no NgModule). Component specs live next to their source (`*.spec.ts` co-located, the Angular convention). Shared test fixtures (mocks, helpers) go under `src/testing/`.
+Angular 22, **standalone components only** (no NgModule), Tailwind 4 and spartan/ui. Component specs live next to their source (`*.spec.ts` co-located, the Angular convention). Shared test fixtures go under `src/testing/`.
 
 **Where to put new things:**
 
-| What                                  | Where                  |
-| ------------------------------------- | ---------------------- |
-| New feature (page/route)              | `app/features/<name>/` |
-| App-wide singleton service            | `app/core/services/`   |
-| Reusable UI component/pipe/directive  | `app/shared/`          |
-| Cross-feature service (not a feature) | `app/services/`        |
-| Test mock or fixture                  | `src/testing/`         |
+| What                                             | Where                       |
+| ------------------------------------------------ | --------------------------- |
+| New feature (page/route)                         | `app/features/<name>/`      |
+| App-wide singleton service                       | `app/core/services/`        |
+| Reusable UI component/pipe/directive             | `app/shared/`               |
+| spartan/ui component (`ng g @spartan-ng/cli:ui`) | `app/shared/ui/`            |
+| Dev-only test page                               | `app/features/test/<area>/` |
+| Cross-feature service (not a feature)            | `app/services/`             |
+| Test mock or fixture                             | `src/testing/`              |
 
 ### `electron/` — Main process
 
@@ -171,6 +168,8 @@ electron/
 │   └── import-export.service.ts          # CSV movement import/export (PapaParse)
 ├── __tests__/                            # Jest integration tests (real better-sqlite3)
 │   ├── jest.setup.ts                     # Global mock for better-sqlite3
+│   ├── helpers/
+│   │   └── reset-db.ts
 │   ├── shared/
 │   │   └── domain.test.ts                # Domain classes (getPeriods, etc.)
 │   └── services/
@@ -183,6 +182,8 @@ electron/
 │       ├── periodic-movement.service.test.ts
 │       ├── transfer.service.test.ts
 │       ├── compound-movement.service.test.ts
+│       ├── database.service.test.ts
+│       ├── import-export.service.test.ts
 │       ├── settings.service.test.ts      # Unit: defaults, partial merge, persistence (electron-store mock)
 │       └── tag.service.test.ts           # Integration: CRUD, addTag idempotence, junction rows
 ├── config/
@@ -248,23 +249,25 @@ dist/
 
 ## Tech stack
 
-| Layer                | Tool                                                        | Version | Configured in                           |
-| -------------------- | ----------------------------------------------------------- | ------- | --------------------------------------- |
-| Renderer framework   | Angular (standalone)                                        | 19      | `angular/angular.json`                  |
-| Desktop runtime      | Electron                                                    | 40      | `electron/main.ts`, root `package.json` |
-| Database             | `better-sqlite3`                                            | 12.x    | `electron/services/database.service.ts` |
-| Native rebuild       | `@electron/rebuild`                                         | 4.x     | Run after install (see Setup)           |
-| Renderer dev server  | Angular CLI (`ng serve`)                                    | 19      | `angular/angular.json`                  |
-| Backend bundler      | esbuild                                                     | 0.25.x  | `electron/esbuild.config.mjs`           |
-| Packager             | electron-builder                                            | 26.x    | `electron-builder.yml`                  |
-| Language             | TypeScript                                                  | 5.x     | `*/tsconfig.json`                       |
-| Renderer test runner | Vitest + `@analogjs/vite-plugin-angular`                    | 3.x     | `angular/vitest.config.ts`              |
-| Backend test runner  | Jest + `ts-jest`                                            | 30.x    | `electron/package.json` (`jest` key)    |
-| E2E test runner      | Playwright                                                  | 1.x     | `playwright.config.ts`                  |
-| Linter               | ESLint flat config + `typescript-eslint` + `angular-eslint` | 10.x    | `eslint.config.mjs`                     |
-| Formatter            | Prettier                                                    | 3.x     | `.prettierrc`, `.prettierignore`        |
-| Git hooks            | Husky                                                       | 9.x     | `.husky/`                               |
-| CI/CD                | GitHub Actions                                              | —       | `.github/workflows/`                    |
+| Layer                | Tool                                                        | Version | Configured in                                           |
+| -------------------- | ----------------------------------------------------------- | ------- | ------------------------------------------------------- |
+| Renderer framework   | Angular (standalone)                                        | 22      | `angular/angular.json`                                  |
+| Desktop runtime      | Electron                                                    | 40      | `electron/main.ts`, root `package.json`                 |
+| Database             | `better-sqlite3`                                            | 12.x    | `electron/repository/database.service.ts`               |
+| Native rebuild       | `@electron/rebuild`                                         | 4.x     | Run after install (see Setup)                           |
+| Renderer dev server  | Angular CLI (`ng serve`)                                    | 22      | `angular/angular.json`                                  |
+| Styling              | Tailwind CSS                                                | 4.x     | `angular/src/tailwind.css`                              |
+| Component library    | spartan/ui (brain + helm)                                   | 1.x     | `angular/components.json`, `angular/src/app/shared/ui/` |
+| Backend bundler      | esbuild                                                     | 0.25.x  | `electron/esbuild.config.mjs`                           |
+| Packager             | electron-builder                                            | 26.x    | `electron-builder.yml`                                  |
+| Language             | TypeScript                                                  | 6.x     | `*/tsconfig.json`                                       |
+| Renderer test runner | Vitest + `@analogjs/vite-plugin-angular`                    | 4.x     | `angular/vitest.config.ts`                              |
+| Backend test runner  | Jest + `ts-jest`                                            | 30.x    | `electron/package.json` (`jest` key)                    |
+| E2E test runner      | Playwright                                                  | 1.x     | `playwright.config.ts`                                  |
+| Linter               | ESLint flat config + `typescript-eslint` + `angular-eslint` | 10.x    | `eslint.config.mjs`                                     |
+| Formatter            | Prettier                                                    | 3.x     | `.prettierrc`, `.prettierignore`                        |
+| Git hooks            | Husky                                                       | 9.x     | `.husky/`                                               |
+| CI/CD                | GitHub Actions                                              | —       | `.github/workflows/`                                    |
 
 ---
 
@@ -294,6 +297,7 @@ Husky's `prepare` script wires up Git hooks automatically on `npm install` in th
 | Script                               | What it does                                                          |
 | ------------------------------------ | --------------------------------------------------------------------- |
 | `npm start`                          | Compile Electron, then run Angular dev server + Electron in parallel  |
+| `npm run start:old`                  | Same, with the old frontend (`angular_old/`)                          |
 | `npm run start:local`                | Compile both, then start Electron pointing at the local file:// build |
 | `npm run start:electron-local`       | Same as above but skips recompiling Electron                          |
 | `npm run compile`                    | Build Angular (dev) + Electron                                        |
@@ -308,6 +312,9 @@ Husky's `prepare` script wires up Git hooks automatically on `npm install` in th
 | `npm run lint:angular` / `:electron` | Scoped ESLint                                                         |
 | `npm run lint:fix`                   | ESLint with `--fix`                                                   |
 | `npm run format` / `format:check`    | Prettier write / check                                                |
+| `npm run install:all`                | `npm install` in the root, `angular/` and `electron/`                 |
+| `npm run rebuild`                    | Rebuild `better-sqlite3` against Electron (`@electron/rebuild`)       |
+| `npm run audit-fix:all`              | `npm audit fix` in all three                                          |
 
 ### `angular/` (renderer)
 
@@ -389,7 +396,7 @@ The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. A
 - **`services/*.service.ts`** — Validation and business logic (delete-with-reassign, default enforcement, input validation). No Electron dependency; easy to test.
 - **`repository/*.service.ts`** — SQL queries only. Services delegate all DB access here. The repository layer exposes typed methods; raw `Database` access is only needed for transactions.
 - **`shared/interfaces.ts`** — Defines the IPC contract (`Movements`, `Categories`, `Accounts`, `Envelopes`, `Tags`, `Settings`). The renderer imports these to type `window.*` (via `angular/src/app/types/global.d.ts`); the backend imports them so handler signatures match.
-- **`angular/.../core/services/error-reporter.service.ts`** — Caller-side companion of `ipcHandle()`. Inject `ErrorReporter` and pipe with `.toast()` to convert an IPC error stream into a user-visible toast (resolved via `ErrorTextService`) and silently complete the observable. Removes the per-component `error: e => notify.error(...)` boilerplate.
+- **`angular/.../core/services/error-text.service.ts`** — Caller-side companion of `ipcHandle()`: turns an `AppErrorCode` into readable text. How errors reach the user (toast, inline message) is still being decided (`tracking/next-steps.md`, Error handling).
 
 **Adding a new IPC call:**
 
@@ -407,13 +414,13 @@ Three distinct test runners cover three layers. Each lives where its code lives.
 
 ### Renderer — Vitest
 
-- **Runner**: Vitest 3 + `@analogjs/vite-plugin-angular` (compiles Angular components — resolves `templateUrl` / `styleUrl` at test time).
+- **Runner**: Vitest 4 + `@analogjs/vite-plugin-angular` (compiles Angular components — resolves `templateUrl` / `styleUrl` at test time).
 - **Environment**: `happy-dom`.
 - **Config**: `angular/vitest.config.ts`.
 - **Setup**: `angular/src/vitest.setup.ts` initializes Angular's `TestBed` with the dynamic browser platform and pulls in `@testing-library/jest-dom` matchers.
 - **Convention**: tests are **co-located** alongside their source file, e.g. `app.component.spec.ts` next to `app.component.ts`.
-- **Shared fixtures / mocks**: `angular/src/testing/`. The current example, `mock-electron.service.ts`, implements `Partial<ElectronService>` and is provided in spec files via `{ provide: ElectronService, useClass: MockElectronService }`.
-- **What's covered today**: pipes (`MoneyPipe`), utils (`parseMoney`, `formatCents`, `contrastColor`), all shared "leaf" components with stable APIs (`button`, `chip`, `empty-state`, `modal`, `stat-card`, `form-field`, `amount-input`), the dialog plumbing (`DialogRef`), the error pipeline (`ErrorTextService`, `ErrorReporter`), the `MovementsListComponent` structural concerns (selection, grouping), and `SettingsComponent`. Container components and complex feature flows are intentionally untested while their shape is still in flux.
+- **Shared fixtures / mocks**: `angular/src/testing/` (`fixtures.ts`).
+- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, utils and chart data, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
 
 Run them with:
 
@@ -598,8 +605,8 @@ The renderer exposes a Chrome DevTools remote debugging port at `9223`, opened i
 
 `electron-builder.yml` packages from the project root:
 
-- App ID: `com.example.fromscratch`.
-- Product name: `from-scratch-electron-angular`.
+- App ID: `com.financely.app`.
+- Product name: `Financely`.
 - ASAR enabled.
 - Includes `dist/main/**`, `dist/renderer/**`, `package.json`, and `node_modules/**`.
 - Output: `dist/build/`.
@@ -617,12 +624,15 @@ CI does this automatically on every push to `main` and attaches the output to a 
 
 ## Conventions and gotchas
 
+Project-wide only. Pitfalls specific to one area (notifications, modals, tooltips and popovers…) are in that area's usage doc under `functional/`.
+
 - **`better-sqlite3` is a native module.** It must be rebuilt against Electron's Node ABI after any `npm install` or Electron version bump: `npx @electron/rebuild --force`. The build workflow does this automatically; locally, do it manually.
 - **`better-sqlite3` is also pinned at the root** (not just in `electron/`). This is intentional — `@electron/rebuild` is run from the root and needs to find the module in the root `node_modules/`.
 - **Standalone components only.** No `NgModule` declarations.
 - **Tests are co-located in Angular, mirrored in Electron.** Don't mix conventions — it's the established split per ecosystem.
 - **`@testing-library/angular` is currently unused** but kept in devDependencies for future test utilities.
 - **The IPC `Channels` constants are the only place channel names are typed as strings.** Always import from `electron/ipc/channels.ts` instead of repeating the literal anywhere.
+- **`resources/personal/` holds personal exported data.** It is gitignored and must never be committed; the samples in `resources/` stay tracked.
 
 ---
 
@@ -636,24 +646,12 @@ The app currently creates a single `BrowserWindow` inline in `main.ts`. If a sec
 
 ### Database schema migrations
 
-`DatabaseService.migrate()` is called once on app start. It creates all tables idempotently (`CREATE TABLE IF NOT EXISTS`), reads `schema_version` from the `meta` table, and runs only the migration blocks whose number is higher than the stored version. To add a schema change: bump `SCHEMA_VERSION`, add an `if (current < N)` block with the DDL, and write the new version to `meta`. Never modify existing migration blocks — they have already run on live databases.
+`DatabaseService.migrate()` is called once on app start. It creates all tables idempotently (`CREATE TABLE IF NOT EXISTS`), reads `schema_version` from the `meta` table, and runs only the migration blocks whose number is higher than the stored version.
+
+**`SCHEMA_VERSION` stays at 1 and must not be changed for now.** Until the app is in real use, no data is kept from one version to the next, so schema changes are made directly in `schema.ts`, `database.service.ts` and the repositories' SQL. Once the app holds real data, later schema changes will bump `SCHEMA_VERSION`, add an `if (current < N)` block with the DDL, and write the new version to `meta`; existing migration blocks are then never modified, since they have already run on live databases.
 
 ---
 
 ## Known issues
 
-### `npm ci --prefix angular` fails in Linux CI
-
-**Symptom:** All three workflows fail with:
-
-```
-npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync.
-npm error Missing: @emnapi/core@1.10.0 from lock file
-npm error Missing: @emnapi/runtime@1.10.0 from lock file
-```
-
-**Cause:** Vitest uses Rollup internally, and Rollup ships platform-specific native binaries as optional dependencies (`@rollup/rollup-win32-x64-msvc` on Windows, `@rollup/rollup-linux-x64-gnu` on Linux). The Linux binary has its own transitive dependencies (`@emnapi/core`, `@emnapi/runtime`) that are absent from a lock file generated on Windows. `npm ci` is strict — it requires every package that will be installed to already be present in the lock file, so it hard-fails on Linux. There is no npm flag to generate a cross-platform lock file from Windows, and regenerating locally produces no changes because the Windows resolution is self-consistent.
-
-**Solution:** All three workflows use `npm install` instead of `npm ci` for the Angular step. `npm install` resolves and fetches missing platform packages on the fly without requiring them to be pre-registered in the lock file.
-
-If the project is ever developed on Linux, the lock file generated there would naturally include the Linux platform packages, and `npm ci` could be used safely on both platforms.
+Tracked in [tracking/known-issues.md](tracking/known-issues.md), including closed ones that explain a decision (e.g. why CI uses `npm install` rather than `npm ci` for `angular/`).

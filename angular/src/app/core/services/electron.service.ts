@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { from } from 'rxjs';
 import type { MovementFilter } from '@shared/types';
 
-/** RxJS wrapper over the contextBridge API (see docs/API_CONTRACT.md). Grows as screens need it. */
+/** RxJS wrapper over the contextBridge API (see docs/functional/API_CONTRACT.md). Grows as screens need it. */
 @Injectable({ providedIn: 'root' })
 export class ElectronService {
   /** False when the renderer runs outside Electron (plain `ng serve` in a browser). */

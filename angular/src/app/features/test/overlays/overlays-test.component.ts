@@ -119,7 +119,9 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
       </header>
 
       <section class="flex flex-col gap-4">
-        <p class="type-caption">NotificationService. API: docs/notification-service.md.</p>
+        <p class="type-caption">
+          NotificationService. API: docs/functional/notification-service.md.
+        </p>
 
         <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
           <span class="type-label">Alert · Confirm · Prompt</span>
@@ -221,7 +223,8 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
 
       <section class="flex flex-col gap-4">
         <p class="type-caption">
-          Modal frame (app-modal), opened with spartan's BrnDialogService. Usage: docs/modals.md.
+          Modal frame (app-modal), opened with spartan's BrnDialogService. Usage:
+          docs/functional/modals.md.
         </p>
         <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
           <span class="type-label">Looks</span>
@@ -341,7 +344,8 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
 
       <section class="flex flex-col gap-4">
         <p class="type-caption">
-          Tooltips, popovers and hover cards: spartan's, restyled with theme roles. Rules: glossary.
+          Tooltips, popovers and hover cards: spartan's, restyled with theme roles. Rules:
+          docs/functional/overlays.md.
         </p>
         <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
           <span class="type-label">Tooltips · open after 300ms, on hover or keyboard focus</span>
@@ -552,7 +556,7 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
               <div class="flex justify-between gap-3 border-b border-divider py-2">
                 <span
                   >{{ row[0] }}
-                  <span class="block font-mono text-xs text-dlg-muted">{{ row[1] }}</span></span
+                  <span class="block font-mono text-xs text-overlay-muted">{{ row[1] }}</span></span
                 >
                 <span class="type-amount text-negative">{{ row[2] }}</span>
               </div>
@@ -679,7 +683,7 @@ export class OverlaysTestComponent {
   protected readonly sortOptions = ['Date', 'Amount', 'Envelope'];
   protected readonly sort = signal('Date');
   protected readonly fieldClass =
-    'h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-foreground focus-visible:ring-0 focus-visible:border-dlg-focus';
+    'h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-fg focus-visible:ring-0 focus-visible:border-dlg-focus-border';
 
   constructor() {
     const root = document.documentElement;

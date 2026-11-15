@@ -1,7 +1,7 @@
 # NotificationService API
 
 API of `NotificationService`, agreed before implementing it; implemented in
-`angular/src/app/core/notifications/`. Terms are defined in `glossary.md` (overlays section); the look
+`angular/src/app/core/notifications/`. Terms and rules are in `overlays.md`; the look
 is in `style-guide.md` and section 05 of the design HTML. Try every overlay on the dev-only
 `/test/overlays` page.
 
@@ -287,10 +287,4 @@ Known traps; check these first when something behaves oddly.
 
 ## Known issues
 
-Edge cases, accepted; not to be fixed.
-
-- **Hidden toasts keep counting down.** Toasts beyond `MAX_VISIBLE_NOTIFICATIONS` wait hidden, but
-  their countdown runs, so they can expire without ever being seen.
-- **A repeat can make a big popup overlap the next one.** The ×N badge appearing narrows the text,
-  which can wrap onto a new line; the popup grows downward but Sonner doesn't move the notifications
-  below it, so they overlap slightly.
+Accepted edge cases are in [known-issues.md](../tracking/known-issues.md) (Frontend → Notifications).

@@ -1,26 +1,29 @@
 # Next steps & open issues
 
 Working list of decisions and work still pending. Remove items once they're done or decided (record
-lasting decisions in `glossary.md`, `style-guide.md` or the relevant doc).
+lasting decisions in `overlays.md`, `style-guide.md` or the relevant doc). Known problems and broader
+ideas are in `known-issues.md`.
 
-## Decided recently (not yet reflected elsewhere)
+## Order
 
-- **Component library: spartan/ui.** Angular upgraded to 22, Tailwind 4 and spartan installed; owned
-  component code in `angular/src/app/shared/ui/`. Only components a screen needs get added; check
-  spartan before hand-building anything.
-- **Toast stacking:** use Sonner's own order (newest at the edge). Not worth fighting.
-- **Look for now:** spartan's default style; real styling comes from `style-guide.md` later.
-- **API first:** write method signatures (and the modal frame's inputs) for review before
-  implementing them.
-- **Where preferences live:** local view preferences (visible columns, notification corner) in
-  localStorage; app behaviour settings (default date, colour palette) in the backend settings.
+1. Sort out the docs (in progress, 2026-11-15).
+2. Error handling (below): before the dashboard, so the migrated dashboard uses it from the start.
+3. Dashboard: apply the themes, redesign its components where needed, and build their expanded
+   versions.
+4. More pages.
 
 ## Decisions pending
 
+### Where preferences live
+
+Leaning: local view preferences (visible columns) in localStorage; app behaviour settings (default
+date, colour palette) in the backend settings. The notification corner is listed as "saved in app
+settings" in `overlays.md`; settle which one it is when the settings page is designed.
+
 ### Style guide open questions
 
-See the end of `style-guide.md`: navigation layout and modal look. The light-paper contrast issue
-is kept as a known issue there, with the alternative colours.
+See the end of `style-guide.md`: navigation layout. The light-paper contrast issue is kept in
+`known-issues.md`, with the alternative colours.
 
 ### Splitting `ElectronService`
 
@@ -47,10 +50,6 @@ _shows_ errors, it never detects them. Options on the table:
 
 - Loading overlay (ATRA's `loading()` / `loaded()`): adopt or not.
 
-### Ideas
-
-- Dark theme built on the blocking presets' look (ink background, lime titles, paper text).
-
 ### Pages
 
 Define which pages the app has and what each holds, to know which components are needed.
@@ -71,8 +70,8 @@ Define which pages the app has and what each holds, to know which components are
   "Multiple" tooltip moves to one when the dashboard is migrated.
 - Themes: `paper` (the current look) is the default in `index.html`; Café and Neon are in
   `tailwind.css` and only the dev test pages switch to them. When the dashboard moves to the new style
-  guide, make one of them the default, add a theme setting, and delete `paper`. Then rewrite
-  `style-guide.md` for the two themes (it still describes the current one).
+  guide, make one of them the default, add a theme setting, and delete `paper` (`style-guide.md`
+  already describes Café and Neon).
 - Sort out the docs: decide which files exist and what each holds (where pitfalls, decisions and APIs
   go), so new notes have an obvious home. Through conversation with Claude new docs or sections are created, those need to be consolidated and I need to get a proper mental image of what docs exist in order to not just say "add this to whatever".
 - Style-guide page (dev-only route `/style-guide`, not started): the in-app version of the design HTML,
@@ -84,3 +83,43 @@ Define which pages the app has and what each holds, to know which components are
 - Navbar: replaces the dashboard's temporary month stepper; account and filter selectors.
 - Import the user's Excel data (CSVs in the July stash on `main`; never imported).
 - Optional `start:sandbox` npm script that runs the app against a throwaway database.
+
+## Carried over from the July change history
+
+Ported from the "Pasos siguientes" section of `change_history.md` (translated).
+
+### Still open
+
+- **`Movement.date` still crosses the IPC as a string:** the guards
+  `m.date instanceof Date ? ... : new Date(String(m.date))` in `movements-list` and `movement-form`
+  show deserialisation isn't fully reliable. Consider making it a string in the shared type and
+  converting to `Date` only where needed.
+- **Playwright CRUD test with IPC:** `smoke-crud.spec.ts` is marked `test.fixme`. The real fix is
+  running Playwright against the full Electron app, or mocking the `contextBridge` in Playwright's
+  setup for the `ng serve` context.
+
+### Deprecated (angular_old)
+
+Problems in the old frontend, now `angular_old/`. Not to be worked on: they go away when
+`angular_old/` is deleted, once the new frontend has matured. **Check this list before copying
+anything from `angular_old/`**, so the problem isn't brought along.
+
+- **`DataTableComponent` and `FilterPanelComponent`** (from the 2026-05-14 audit): never extracted;
+  `MovementsListComponent` was the only caller of the filter shell.
+- **Showing relationships in lists (partial):** only the Accounts page has a `StatCard` strip (from
+  `Accounts.getStats()`); Categories and Envelopes would need their own IPC endpoints with SQL
+  aggregates.
+- **`FormFieldComponent`:** only `AccountFormComponent` uses it; the other four forms
+  (`movement-form`, `envelope-form`, `category-form`, `tag-form`) repeat the
+  `.form__group + .form__label + .form__error` triple.
+- **Lint errors:** `confirm-dialog/confirm-dialog.component.html` (autofocus),
+  `modal/modal.component.html` (click without keyup/keydown), `testing/mock-electron.service.ts`
+  (`_`-prefixed variables flagged as unused).
+- **No manual smoke test** was ever done (bulk delete, autocomplete, quick-create, stats strip,
+  `EntitySelect` in the envelope form).
+- **`MovementFormComponent` and `MovementsComponent` load data separately:** the form re-fetches
+  categories, envelopes and tags in its `ngOnInit`, duplicating the container's fetches.
+- **`ModalComponent` vs `DialogService`:** never resolved there. The new frontend has neither: modals
+  use `<app-modal>` (`functional/modals.md`).
+- **ESLint `!= null` in `period-summary-card.component.html`:** `@angular-eslint/template/eqeqeq`
+  forbids `!= null`.

@@ -30,8 +30,10 @@ The top-level money pool; owns envelopes (and, through them, movements).
 A named bucket inside an account ("Food", "Savings"). Every movement lives in ≥1 envelope.
 - **Fields:** `startingBalance`, optional `budgetCents` (monthly spending cap), optional
   `maxSavingsCents` (savings cap), optional `overflowsTo` (redirect target).
-- **Rules:** unique name; one default per account; can't delete/update the default. Deleting a
-  non-default envelope reassigns its movements to the account default (in a transaction).
+- **Rules:** unique name; one default per account; can't delete the default. The default mirrors
+  its account, so only its `budgetCents` and `maxSavingsCents` can be edited (name, account,
+  `startingBalance` and `overflowsTo` are locked); `isDefault` only changes through `setDefault`.
+  Deleting a non-default envelope reassigns its movements to the account default (in a transaction).
 - **Automatic — overflow redirect:** when income lands and the envelope's running balance exceeds
   `maxSavings + budget`, the surplus is auto-transferred to `overflowsTo` (or the account default).
   Triggered by income create/confirm and upward income edits. No cascade (the target isn't re-checked).
@@ -79,7 +81,10 @@ A blueprint that generates real movements over time. Not itself a movement.
   future). Idempotent via the cursor. `dayOfMonth` is clamped to the month's length. Tags are copied
   onto each instance.
 - **Manual:** CRUD; pause/reactivate (reactivating snaps the cursor to now — the dormant gap is not
-  back-filled); "instantiate this month early" and "add an extra instance" (both born **confirmed**).
+  back-filled); "instantiate this month early" and "add an extra instance" (both born **confirmed**);
+  "skip this month" (advances the cursor without creating anything, so this month's instance never
+  appears and generation resumes next month; only before it's generated; skipping an already
+  generated tentative instance is deleting it).
   Can't delete a template that still has generated instances.
 
 ### Tentative / confirmed
@@ -157,24 +162,7 @@ templates, marking anomalies, importing/exporting — is **manual**.
 
 ## Known issues
 
-- **Summary-less movements throw on edit/delete:** single `update`/`delete` mark the period dirty
-  unconditionally, so a movement whose period has no summary (seed/legacy data) throws. `deleteMany`
-  guards; the single paths don't.
-- **Cross-period edits leave the old period stale:** editing a movement's date/envelope dirties only
-  the new period, not the one it left.
-- **Auto-overflow is one-way:** lowering or deleting the income that caused an auto-transfer does not
-  reverse it — the surplus stays moved.
-- **Reconcile-first guard is local:** it only checks the immediately previous month, so a tentative
-  with an empty/confirmed month after it doesn't block later confirmed entry.
-- **Account-level summaries aren't auto-maintained:** only envelope-level periods are created from
-  activity (account-level rollups exist in the model but nothing triggers them).
-- **Packaged build — hard reload blanks the page:** a manual browser reload (Ctrl+R / DevTools) in the
-  packaged app loads a blank screen (`file://` + relative `<base href>` drops `index.html`). The app's
-  own refreshes navigate client-side to avoid it; a user-forced reload isn't covered.
-- **Minor:** envelope snapshot re-stamp touches only the current month (not future existing months);
-  `getAvailableBudget` returns 0 for an unbudgeted envelope; the movement create path (movement +
-  summary + overflow) isn't a single transaction; the import file picker opens before the tentative
-  guard; `computeCompoundAdjusted` is N+1-ish (fine at current scale).
+Tracked in [known-issues.md](../tracking/known-issues.md) (Backend).
 
 ---
 

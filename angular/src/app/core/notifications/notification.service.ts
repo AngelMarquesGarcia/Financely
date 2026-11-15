@@ -35,12 +35,12 @@ const CORNERS: readonly NotificationCorner[] = [
 
 /** Blocking dialogs over a dimmed backdrop (style guide, section 05); colours are theme roles. */
 const DIALOG_CONTENT_CLASS =
-  'bg-dlg text-dlg-foreground border border-dlg-border shadow-(--dlg-shadow) rounded-lg ring-0 p-6 gap-0 sm:max-w-[400px]';
+  'bg-dlg-bg text-dlg-fg border border-dlg-border shadow-(--dlg-shadow) rounded-lg ring-0 p-6 gap-0 sm:max-w-[400px]';
 const DIALOG_BACKDROP_CLASS = 'bg-backdrop! backdrop-blur-none!';
 
 /**
  * The app's preset overlays: Alert, Confirm and Prompt (blocking dialogs) and toasts and popups.
- * API and rules: docs/notification-service.md. Terms: docs/glossary.md.
+ * API: docs/functional/notification-service.md. Terms and rules: docs/functional/overlays.md.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {

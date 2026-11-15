@@ -2,7 +2,7 @@ IMPORTANT NOTES:
 
 - this file holds an informal change history for the project, and as such, it should NOT to be deleted, under any circumstances
 - Additionally, the change history itself must be append only. New entries can be added freely, but existing entries MUST NOT be changed.
-- There is a section at the end considering next steps. This section can be freely modified.
+- Next steps and known issues used to live in a section at the end of this file. Since 2026-11-15 they are in `next-steps.md` and `known-issues.md` (this folder).
 
 Less important notes:
 
@@ -673,62 +673,129 @@ Sesión de cierre de la fase backend antes de una primera **pre-release** (alpha
 - **electron-builder** ([electron-builder.yml](electron-builder.yml)): `appId`/`productName` del template (`com.example.fromscratch` / `from-scratch-electron-angular`) actualizados a `com.financely.app` / `Financely`. Fijar el `appId` antes de la primera release evita fragmentar identidad/userData/updates después.
 - **Pantalla en blanco tras operaciones de BD completa en el build empaquetado** ([settings.component.ts](angular/src/app/features/settings/settings.component.ts)): wipe/seed/restore hacían `window.location.reload()`. En el build la app se sirve desde `file://…/browser/index.html` con `<base href="./">` (reescrito por el builder); al recargar, la URL de la ruta actual resuelve contra el directorio y pierde `index.html` → `ERR_FILE_NOT_FOUND` / pantalla en blanco. Sustituido por navegación **client-side** (`router.navigateByUrl('/movements')`, cierra el diálogo si está abierto), que re-crea la vista y re-lee la BD sin cargar ningún fichero. Supersede la nota de "hacen `window.location.reload()`" de la entrada 09/07. Test de settings actualizado (mock `Router`). Se revirtió un intento previo con `withHashLocation()` — no resolvía el problema por el mismo `base href`.
 
-**Documentación nueva:** [docs/functional-overview.md](docs/functional-overview.md) (mapa de alto nivel: funcionalidades, reglas, automático vs. manual, known issues, diferidos) y [docs/technical-reference.md](docs/technical-reference.md) (arquitectura, schema, y los algoritmos no obvios: máquina dirty de PeriodSummary, re-atribución de compuestos, redirección de overflow, generación de periódicos, formato CSV). La *Especificación unificada* del vault quedó desactualizada (~2 meses, última sync 26/05); estos dos ficheros pasan a ser la referencia de estado del backend.
+**Documentación nueva:** [docs/functional-overview.md](docs/functional-overview.md) (mapa de alto nivel: funcionalidades, reglas, automático vs. manual, known issues, diferidos) y [docs/technical-reference.md](docs/technical-reference.md) (arquitectura, schema, y los algoritmos no obvios: máquina dirty de PeriodSummary, re-atribución de compuestos, redirección de overflow, generación de periódicos, formato CSV). La _Especificación unificada_ del vault quedó desactualizada (~2 meses, última sync 26/05); estos dos ficheros pasan a ser la referencia de estado del backend.
 
 **Verificación:** Jest 214/214, Vitest 107/107, `build:dev` limpio. Sin smoke-test del build empaquetado en esta sesión (pendiente del usuario antes de la pre-release).
 
 ---
 
-## Pasos siguientes
+## 10/07/2026 – 21/07/2026 (registro retroactivo)
 
-### Pendientes arrastrados de auditorías previas
+### Cierre de la fase backend
 
-- **`DataTableComponent` y `FilterPanelComponent`** (de la auditoría 14/05/2026): siguen sin extraer. Se aplazaron deliberadamente esta sesión por falta de un segundo consumidor — `MovementsListComponent` es por ahora el único caller del shell de filtros, y los listados de entidades pueden cambiar todavía. Reabrir cuando aparezca el dashboard o el rules-builder.
-- **Visualización de relaciones en listas (parcial → más cerca)**: la página de Accounts ya muestra una tira de `StatCard` (income, expense, balance, envelope count) gracias a `Accounts.getStats()`. Pendiente extender el patrón a Categories y Envelopes: añadir contadores de uso por categoría y balance por envelope (cada uno requerirá su propio endpoint IPC con agregados SQL).
+- **Prettier** sobre todo el proyecto (solo formato: saltos de línea; sin cambios de comportamiento).
+- **Fix del workflow de PR:** no instalaba las dependencias de `electron/`.
+- **Contrato de la API (21/07):** [API_CONTRACT.md](../functional/API_CONTRACT.md) documenta cada método expuesto por el `contextBridge` (`window.movements`, `window.envelopes`…): parámetros, comportamiento, errores (`AppErrorCode`) y cuándo usarlo. Objetivo: que el frontend tenga una interfaz clara contra la que trabajar sin leer el backend.
+- **Frontend a `angular_old/` (21/07):** el frontend existente se mueve a `angular_old/` y `angular/` queda vacío, para diseñar un frontend nuevo desde cero sin perder acceso al anterior como referencia. En el mismo commit entra `claude_design/`: un prototipo de librería de componentes y páginas hecho con Claude Design (ficheros `.dc.html` + un handoff para recrearlos en Angular).
 
-### Pendientes nuevos surgidos esta sesión
+---
 
-Generados directamente por el trabajo de esta iteración.
+## Pausa (finales de julio – finales de septiembre 2026)
 
-- **Adopción amplia de `FormFieldComponent`**: solo se aplicó en `AccountFormComponent` como demostrador. Los otros cuatro formularios (`movement-form`, `envelope-form`, `category-form`, `tag-form`) repiten el triple `.form__group + .form__label + .form__error` y se beneficiarían de migrar.
-- **Errores de lint preexistentes**: `confirm-dialog/confirm-dialog.component.html` (autofocus), `modal/modal.component.html` (click sin keyup/keydown), `testing/mock-electron.service.ts` (gran cantidad de `_`-prefixed vars marcadas como no usadas). Esta sesión no las tocó; revisar y o bien arreglar o bien `eslint-disable` puntualmente.
-- **Smoke test manual de la app**: no se hizo por límite de tokens. Lista priorizada de qué comprobar (bulk delete, autocomplete, quick-create, stats strip, EntitySelect en envelope form) entregada al usuario al final de la sesión.
-- **`MovementFormComponent` y `MovementsComponent` aún cargan datos por separado**: el form re-pide categories/envelopes/tags en su `ngOnInit`, duplicando los fetches que ya hace el container. Un futuro pass podría aceptar esos datos como `@Input()` cuando se usa embebido y solo auto-cargarlos cuando se abre como dialog.
-- **Decisión `ModalComponent` vs `DialogService`**: documentada esta sesión pero no resuelta. Reevaluar tras la adopción del quick-create launcher en más sitios; si el patrón "abrir form en modal vía service" cubre todos los casos, retirar `ModalComponent`.
-- **`Movement.date` sigue cruzando el IPC como string**: las defensas `m.date instanceof Date ? ... : new Date(String(m.date))` en `movements-list` y `movement-form` indican que la deserialización no es completamente confiable. Considerar normalizar a string en el tipo compartido y convertir a `Date` solo donde haga falta.
+Sin desarrollo. Al volver, el backend se da por terminado (salvo lo diferido) y el trabajo pasa a ser el frontend nuevo.
 
-### Pendientes surgidos en junio 2026 (continuación)
+---
 
-- **Eliminar `id` de `PeriodSummary`**: usar los cuatro campos de `Period` como clave primaria compuesta. Requiere cambiar UPDATE y DELETE del repositorio para usar Period, añadir dos índices UNIQUE parciales en el schema (mismo patrón que `is_default`), y eliminar `id` de la interface y todos los callers.
-- **ESLint `!= null` en `period-summary-card.component.html`**: `@angular-eslint/template/eqeqeq` prohíbe `!= null`. Reemplazar por `!== undefined` o configurar `"allowNullOrUndefined": true`.
-- **Playwright CRUD test con IPC**: `smoke-crud.spec.ts` está marcado como `test.fixme`. La solución real sería correr Playwright contra la app Electron completa, o añadir un mock de contextBridge en el setup de Playwright para el contexto `ng serve`.
+## 30/09/2026 – 07/10/2026
 
-### Known Issues
+### Metodología del frontend nuevo
 
-- Borrar todos los movimientos de un Periodo elimina su PeriodSummary. Si en algún momento es necesario recalcular el ending balance de algún periodo posterior, podría fallar.
-- Sobre PeriodSummary: Cross-period edits leave the old summary stale. update dirties only Period.fromMovement(movement) — the new period (:71). If a user changes a movement's date (into another month) or its envelope, the old period's summary still counts the moved movement and is never marked dirty. Fix shape: read the existing movement first, then markDirty both old and new periods.
-- `EnvelopeService.update()` takes a full `Envelope` instance via IPC and persists it wholesale. Architecturally, envelope attributes derived from movements (e.g. running balance) should be computed the same way PeriodSummary is — not hand-edited. The current model works because there are no such derived fields yet, but will need rework once computed envelope attributes exist. Flagged but not blocking.
-- Budget/savings-cap snapshot logic (`calculatePeriodSummary` in `period-summary.service.ts`): the freeze-existing-snapshot block reads from the DB inside a calculation function that is also called on creation. Ideally callers would pass the frozen snapshot in (so the function stays pure), with the "freeze vs stamp" decision made at the call site. Left as-is because refactoring requires restructuring the call chain, and the current behavior is correct for now.
-- Movement.create creates the movcement on the default account. This might be fine, but then it'd need the "default account" to be changed before creating movements. It's doable, kinda like keeping a session (not updating in the db which the "default" is but like, keep track of, in the current session, what the default account or maybe better selected account is)
-- Would be good if you could instantiate PeriodicMovements from the create movement tab. Something like have a "instantiate periodic movement" button or something. This way, when you sit down for the month to catch the app up, you don't need to be going elsewhere, you can just stay in the create movement window until you've input everything. For future consideration.
-- PeriodicMovement: The guard only checks the immediately previous month, so the "tentatives form a suffix" invariant it's enforcing has a gap. If month N has a tentative, N+1 is empty/confirmed, and you book a confirmed movement in N+2, then getPrevious(N+2) = N+1 has no tentative → it's allowed, stranding an unconfirmed tentative behind confirmed months. Reachable by deactivating a template after N (so N+1 gets no instance) or deleting N+1's tentative. The ending-balance chain then carries unconfirmed money underneath confirmed periods — exactly what the invariant is meant to prevent. Either scan "any earlier month has a tentative" or document the limitation. No test covers the gap.
-  - No se puede confirmar un movimiento en un mes si los meses anteriores tienen movimientos tentativos. Esto se comprueba mirando sólo el mes anterior, que por defecto no es problema, porque entras 5 meses tarde, y te genera tentativos para esos 5 meses, y no te deja confirmarlos hasta que confirmes los anteriores. Sin embargo, sí los puedes borrar. Si entras 5 meses tarde, y borras los movimientos que se creen, hay un hueco de 5 meses sin tentativos. Cuando la guarda compruebe si el mes anterior tiene tentativos, verá que no, y fallará.
-- Los `PeriodSummary` a nivel de cuenta y el equivalente para tags/categorías (antes aquí como pendientes) se resolvieron el 06/07 — ver la entrada de esa fecha. Los summaries de cuenta se mantienen de verdad; tags/categorías/filtros arbitrarios se sirven al vuelo como `FilterSummary` (`BasicSummary`, no almacenado).
-- Verificar que los movimientos compuestos de tipo isCancelable sólo cuentan como un único movimiento para las estadísticas.
+Acordada el 30/09 (detalle en [methodology.md](../methodology.md)): se elige una pantalla (la primera, el dashboard principal); el usuario la boceta a mano junto con cada componente, para que el diseño sea suyo y no de la IA; cada componente se construye aislado (standalone) en `angular/`; después se ensambla la pantalla. Lo reutilizable de `claude_design/` y `angular_old/` se porta pieza a pieza y solo cuando se pide, nunca en bloque.
 
-- **Build empaquetado — recarga dura (Ctrl+R / DevTools):** un reload manual del navegador deja la página en blanco (misma causa que el bug de wipe/seed corregido el 10/07: `file://` + `<base href="./">` pierde `index.html`). Las recargas propias de la app ya navegan client-side y están cubiertas; una recarga forzada por el usuario no. Mitigación futura: `loadFile` + `APP_BASE_HREF` fijo, protocolo `app://`, o deshabilitar el atajo de recarga en el build empaquetado.
+### Actualización de Angular 19 → 22 (06–07/10)
 
-### Recomendaciones de mayor alcance (fuera de la iteración actual)
+Paso a paso con `ng update`, un commit por versión y otro para las migraciones automáticas: alinear el CLI con Angular 19, después 20 (+ migraciones), 21 y 22 (+ migraciones). Con ello, Vitest 4 y TypeScript 6 en el frontend.
 
-Registradas para no perderlas; ninguna es bloqueante.
+---
 
-- **i18n**: el resolver `ErrorTextService` centraliza el texto inglés y `AppErrorCode` ya está cableado en backend — la parte costosa está hecha. Falta integrar `ngx-translate`/`transloco` y mover los catálogos. Coste estimado: ~1.5–2 días.
-- **Estilos y animaciones de modales**: `ModalComponent` y los diálogos vía `DialogService` siguen sin animaciones de entrada/salida ni shadows/padding consistentes. Definir el aspecto unificado usando los design tokens existentes.
-- **Dashboard**: con `Accounts.getStats()` y `Tags.getForMovements` ya en su sitio, el groundwork para un dashboard agregado está hecho. Falta la ruta `/` con balances por envelope, chips de filtro rápido ("este mes"), y rutas de detalle por envelope/category/account.
-- **Exportación CSV** (sin import): ~30 líneas en el renderer; diferido a v0.4 junto con el import.
-- **Confirmación de borrado de cuenta tecleando el nombre**: importante para evitar borrados destructivos accidentales (cascada de envelopes + movements + tags).
-- **Estados tentativo/confirmado**, **split allocations** (`movement_envelope_allocation`), **plantillas de movimientos periódicos**, **marcado de anomalías**: todos en el spec del vault; asignados a v0.4+.
-- **Edición masiva de "movimientos del mes"**, **excluir presupuestos del total**, **atajos de teclado**: parking lot.
-- Set starting balance for envelopes as part of account creation: give the user the ability to create envelopes at the same time as they create the account, and assign the starting balance in the account across the different created envelopes. Envelopes created in any other way must have startingBalance=0.
+## 11/11/2026
+
+### Tailwind 4 y spartan/ui
+
+Se elige **spartan/ui** como librería de componentes (estilo shadcn para Angular: la parte "brain" es un paquete npm sin estilos; la parte "helm" se copia al proyecto, en `angular/src/app/shared/ui/`, y es código propio que se puede modificar). Descartadas Bootstrap, Angular Material y PrimeNG. Se instala Tailwind 4 (`ng add`) con el tema neutral de spartan, y los componentes helm necesarios para los overlays (dialog, alert-dialog, sonner, tooltip, hover-card, popover, button, input, spinner). Se eliminan Font Awesome (los iconos pasan a Lucide vía spartan) y la fuente Nunito. Regla desde entonces: antes de construir un componente a mano, comprobar si spartan ofrece uno.
+
+### Backend: saltar el mes de un periódico; presupuesto del envelope por defecto
+
+Cambios pedidos por el dashboard:
+
+- `periodicMovements.skipCurrentMonth(id)`: marca la instancia de este mes como "no ocurre"; avanza el cursor de generación sin crear movimiento, así que la generación sigue el mes siguiente. Falla si la instancia de este mes ya existe (saltar una instancia tentativa ya generada es borrarla).
+- El envelope por defecto ya admite editar `budgetCents` y `maxSavingsCents`. Siguen bloqueados su nombre, cuenta, `startingBalance` y `overflowsTo` (refleja a su cuenta), y `isDefault` solo cambia con `setDefault`.
+- Scripts `start:old` para arrancar la app con `angular_old/`.
+
+### Dashboard
+
+Primera página del frontend nuevo, construida con la metodología acordada: componentes standalone (stat cards, tarjeta de resumen del periodo, gráfico de tarta, lista de tentativos y próximos, lista de movimientos con columnas seleccionables, gráfico de barras). La página carga los datos con `ElectronService` y los pasa hacia abajo; las cifras derivadas viven en `dashboard-data.ts` y `chart-data.ts`. Los periódicos se generan una vez al arrancar. Los estilos son provisionales (SCSS propio con valores hex), a falta de la guía de estilo.
+
+### Documentación: guía de estilo, glosario y siguientes pasos
+
+- `style-guide.md`: plantilla de decisiones de estilo con valores por defecto, junto al export de la guía de estilo hecha con Claude Design.
+- `glossary.md`: se crea un glosario como **punto único que define la terminología** a usar para los overlays (alert, confirm, prompt, toast, popup, modal, popover, tooltip…), con la idea de ampliarlo a otras áreas después. Los términos usados en código, documentación y conversación significan exactamente lo que dice el glosario.
+- `next-steps.md`: decisiones y trabajo pendientes.
+- Nota en `CLAUDE.md`: el árbol de `angular/` descrito allí es la estructura objetivo, no la actual.
+
+---
+
+## 12/11/2026
+
+### Guía de estilo aplicada como tokens
+
+- `tailwind.css`: paleta, roles tipográficos, radios y tiempos de animación como variables `@theme`; los roles semánticos de spartan (`--background`, `--primary`…) apuntan a la paleta; una utilidad `type-*` por rol tipográfico; estilo base de enlaces. Regla: los componentes usan roles, nunca hex.
+- IBM Plex Sans/Mono empaquetadas con `@fontsource` (sin Google Fonts: la app debe funcionar offline).
+- `styles.scss`: los tokens antiguos del dashboard pasan a ser alias de la paleta.
+- El HTML de diseño usa los mismos nombres de token y calcula en vivo las etiquetas hex y los ratios de contraste.
+- Decisión: el contraste del texto de color sobre papel claro (4.3:1, por debajo de 4.5:1) se deja como está y se registra como problema conocido, con colores alternativos.
+
+---
+
+## 13/11/2026
+
+### NotificationService
+
+Servicio para los overlays predefinidos (layout fijo, solo texto configurable), sobre spartan:
+
+- **Presets bloqueantes** (Alert, Confirm, Prompt) sobre el dialog de spartan: equivalentes a `window.alert/confirm/prompt`. Solo se abren como respuesta directa a una acción del usuario, y como mucho uno a la vez (abrir otro lanza un error). Devuelven un observable con el resultado, sin callbacks. Flag `destructive` (botón rojo, foco inicial en Cancelar). El Prompt tiene un builder (`createPrompt`) con resultados tipados y validadores.
+- **Toasts y popups** sobre Sonner: un popup es un toast sin timeout y con ×. Son solo informativos (sin callbacks ni botones de acción). Cuenta atrás propia, contador ×N para repetidos, esquina única para toda la app (enum, guardada en ajustes), como mucho 15 visibles.
+- Página de pruebas solo en desarrollo, `/test/notifications`, para lanzarlo todo y ajustar la pila.
+- Diseños de notificaciones en la guía de estilo; `notification-service.md` con la API.
+- Decisiones registradas en el glosario: el antiguo "input confirm" pasa a llamarse Prompt; Alert vs Popup (el alert bloquea y solo sigue a una acción del usuario; el popup no bloquea y puede aparecer solo); las notificaciones de error las detecta otra pieza (pendiente: gestión de errores).
+
+---
+
+## 14/11/2026 – 15/11/2026
+
+### Marco de modal, temas Café y Neon, página `/test/overlays`
+
+- **No hay `ModalService`.** El servicio planeado para modales, popovers y tooltips no se construye: los componentes abren los modales con `BrnDialogService` de spartan directamente, envueltos en un **marco** propio, `<app-modal>`, que lleva el aspecto y el comportamiento como inputs: estilos de cabecera y pie, borde superior, color (con `colorScope`), tamaños, × opcional, `dismissible`, confirmación "¿Descartar cambios?" con `dirty`, un solo modal a la vez. Los clics en toasts nunca cierran un diálogo. Convención: un modal que pertenece a un componente es un `<ng-template>` al final de su HTML, abierto desde código.
+- **Temas Café (claro) y Neon (oscuro)**, definidos en el HTML de diseño y llevados a `tailwind.css`. El tema se fija siempre explícitamente con `<html data-theme>`. El color principal de cada tema se llama `--brand` (spartan ya usa `--accent` para los fondos hover). `paper` (el aspecto anterior) sigue por defecto hasta migrar el dashboard.
+- `/test/overlays` sustituye a `/test/notifications`: todos los overlays, aspectos y comportamientos, con selector de tema.
+- Documentación: `modals.md`; glosario, guía de estilo y siguientes pasos actualizados.
+
+### Tooltips, popovers y hover cards
+
+- `HlmPopover` extiende el popover de spartan con un input `side` (arriba, derecha, abajo, izquierda; cambia al lado opuesto si no hay sitio) y una separación de 6px. El de spartan solo abre abajo o arriba; se extiende sobrescribiendo `getAttachPositions()` en lugar de envolverlo, y un test comprueba que ese método sigue existiendo tras actualizar spartan.
+- Tooltips, popovers y hover cards con los roles de cada tema; los tooltips se abren a los 300ms. Se adopta el **hover card** (un tooltip en el que se puede entrar con el puntero, para enlaces o botones).
+- Reglas: popover sin flecha, 288px por defecto, lo escrito se pierde al cerrarlo; tooltip estrictamente informativo y nunca la única vía para llegar a la información.
+- Los enlaces y los roles de la barra lateral siguen el tema (salvia en Café).
+- Documentación: `tooltips-popovers.md`; sección 07 del HTML de diseño.
+- Con esto los overlays quedan completos: un servicio (`NotificationService`) y tres conjuntos de reglas (notificaciones; modales; tooltips, popovers y hover cards).
+
+### Reorganización de la documentación
+
+- **Del glosario a `overlays.md`.** El glosario empezó como el punto único de terminología de los overlays, pensado para ampliarse a otras áreas. Al crecer pasó a recoger también reglas y decisiones (no hay `ModalService`, se usa spartan, la esquina de notificaciones es global…), así que se renombra a `overlays.md` y se reorganiza en componentes, terminología general, reglas y decisiones: el documento de referencia de todo lo relativo a los overlays.
+- `docs/` se divide en `functional/` (qué es y cómo se usa cada cosa) y `tracking/` (qué se ha hecho y qué falta); `README.md`, `CLAUDE.md` y el nuevo `methodology.md` quedan en la raíz de `docs/`. Los ficheros se mueven en un commit propio, sin cambios de contenido, para que git siga su historial.
+- Los problemas conocidos, repartidos entre este historial, `functional-overview.md`, `style-guide.md`, `notification-service.md` y el README, se reúnen en [known-issues.md](known-issues.md), con una sección de problemas cerrados que explican una decisión (p. ej. `npm install` en lugar de `npm ci` en CI).
+- Los "Pasos siguientes" de este historial pasan a [next-steps.md](next-steps.md).
+- `style-guide.md` se reescribe para los temas Café y Neon: cada rol de color con su variable CSS, su uso y su valor en cada tema.
+- Se crea `methodology.md` con la metodología seguida en el backend y la del frontend.
+- Se borra `prompt-builder.md` (el encargo original del builder del Prompt, sustituido por `notification-service.md`).
+- `functional-overview.md` y `technical-reference.md` recogen los cambios de backend del 11/11.
+- Primera revisión de problemas conocidos y pasos siguientes: se eliminan los ya resueltos o construidos; los problemas del frontend antiguo se marcan como obsoletos (_Deprecated (angular_old)_), a borrar junto con `angular_old/`, y se revisan antes de copiar nada de allí.
+- `README.md` se actualiza al estado actual (Angular 22, Tailwind, spartan, árbol del nuevo `angular/`) y aclara que `SCHEMA_VERSION` se queda en 1 hasta que la app guarde datos reales. `CLAUDE.md` se reduce al contexto del proyecto, sus reglas y las peticiones del usuario, y remite al README para la estructura.
+- `methodology.md` añade cómo se construyen los servicios del frontend: como en el backend, se discuten las necesidades, se acuerda una interfaz refinada en varias rondas y solo se implementa cuando no quedan huecos.
+
+### Unificación de la app con el diseño
+
+- El HTML de diseño es la fuente de verdad: `tailwind.css` adopta sus nombres de roles (`--dlg-bg`/`--dlg-fg`, `--toast-bg`/`--toast-fg`, `--raised*` para tooltips, `--overlay-muted`, `--dlg-focus-border`, `--dlg-cancel-bg`/`-fg`, `--dlg-field-fg`) y los roles que solo existían en el diseño (`--hover`, `--primary-hover`, `--secondary-border`/`-hover`, `--label-foreground`, `--highlight-*`, `--brand-2`, `--brand-softer`, `--brand-on`, `--on-semantic`, `--destructive-foreground`, `--dlg-caret`).
+- Neon define su propia paleta de sobres: el décimo color pasa de tinta (invisible sobre las tarjetas de Neon) a papel, como en el diseño. `--brand-soft` de Neon y su fondo atenuado (45%) también se igualan al diseño.
 
 ---

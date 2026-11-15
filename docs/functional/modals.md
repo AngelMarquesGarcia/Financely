@@ -1,6 +1,6 @@
 # Modals
 
-How to build and open a modal. Rules and the reasons behind them are in `glossary.md` (**Modal**,
+How to build and open a modal. Rules and the reasons behind them are in `overlays.md` (**Modal**,
 **Modal template**, **No `ModalService`**); the looks are in the design HTML, section 06. Try every
 look, size and behaviour on the dev-only `/test/overlays` page.
 

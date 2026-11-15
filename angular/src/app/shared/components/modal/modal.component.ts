@@ -40,7 +40,7 @@ let descriptionSeq = 0;
 /**
  * The frame every modal is built on: header (title, optional description, ×), a body that scrolls
  * when it doesn't fit, and a footer. Open it with spartan's `BrnDialogService` (a template or a
- * component whose template is wrapped in `<app-modal>`). Usage and rules: docs/modals.md.
+ * component whose template is wrapped in `<app-modal>`). Usage: docs/functional/modals.md. Rules: docs/functional/overlays.md.
  *
  * Import `ModalImports` (the frame and `appModalFooter`).
  *
@@ -86,8 +86,8 @@ let descriptionSeq = 0;
       max-width: calc(100vw - 2rem);
       max-height: calc(100vh - 4rem);
       overflow: hidden;
-      background: var(--dlg);
-      color: var(--dlg-foreground);
+      background: var(--dlg-bg);
+      color: var(--dlg-fg);
       border: 1px solid var(--dlg-border);
       border-radius: var(--radius-xl);
       box-shadow: var(--dlg-shadow);
@@ -137,7 +137,7 @@ let descriptionSeq = 0;
       margin: 2px 0 0;
       font-size: 12px;
       line-height: 1.4;
-      color: var(--dlg-muted);
+      color: var(--overlay-muted);
     }
     app-modal.mf[data-header='brand'] :is(.mf-title, .mf-x) {
       color: var(--mf-color-foreground);
@@ -206,20 +206,20 @@ let descriptionSeq = 0;
       padding: 0;
       border: 0;
       background: transparent;
-      color: var(--dlg-muted);
+      color: var(--overlay-muted);
       font-size: 18px;
       cursor: pointer;
       transition: color var(--duration-fast) var(--ease-standard);
     }
     .mf-x:hover {
-      color: var(--dlg-foreground);
+      color: var(--dlg-fg);
     }
 
     /* Footer buttons: add to hlmBtn. Primary on the far right, Cancel left of it, others far left. */
     .mf .modal-btn {
       border: 1px solid var(--dlg-cancel-border);
-      background: var(--dlg-cancel);
-      color: var(--dlg-cancel-foreground);
+      background: var(--dlg-cancel-bg);
+      color: var(--dlg-cancel-fg);
       padding-inline: 16px;
     }
     .mf .modal-btn:hover {
@@ -248,7 +248,7 @@ let descriptionSeq = 0;
     .mf :is(.modal-btn, .modal-btn-primary, .modal-btn-danger):focus-visible {
       outline: none;
       box-shadow:
-        0 0 0 2px var(--dlg),
+        0 0 0 2px var(--dlg-bg),
         0 0 0 4px var(--dlg-ring);
     }
   `,
@@ -333,7 +333,7 @@ export class ModalComponent {
     const resolved = this.resolved();
     if (!this.tinted() || !resolved) return null;
     const ratio = contrastRatio(resolved.color, resolved.background);
-    return ratio !== null && ratio < 4.5 ? 'var(--dlg-foreground)' : null;
+    return ratio !== null && ratio < 4.5 ? 'var(--dlg-fg)' : null;
   });
   private asking = false;
 
@@ -366,7 +366,7 @@ export class ModalComponent {
           const style = getComputedStyle(host.nativeElement);
           this.resolved.set({
             color: style.getPropertyValue('--modal-color').trim(),
-            background: style.getPropertyValue('--dlg').trim(),
+            background: style.getPropertyValue('--dlg-bg').trim(),
           });
         },
         { injector },
