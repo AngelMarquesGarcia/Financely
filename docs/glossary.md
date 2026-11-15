@@ -12,7 +12,9 @@ Status markers: **Agreed** (decided by the project owner) · **Proposed** (sugge
 
 **Overlay** — *Proposed.* Umbrella term for anything rendered above the page content without
 navigating away. Every term in this section is an overlay. Layering, bottom to top:
-page → tooltip / popover → modal → popup / toast (so an error raised inside a modal is visible).
+page → modal → blocking preset → popup / toast (so an error raised inside a modal is visible). A
+tooltip, popover or hover card sits above whatever it was opened from, so one inside a modal is
+above the modal.
 
 **Backdrop** — the dimmed layer behind a modal that blocks interaction with the page. *Agreed:*
 while any dialog is open (modal or blocking preset) the page behind it never scrolls. spartan's
@@ -38,16 +40,27 @@ them becomes the default and `paper` is deleted.
 
 **Notification type** — *Agreed.* `info` · `success` · `warning` · `error`.
 
-**Overlay implementation** — *Agreed:* built on spartan/ui (Bootstrap, Angular Material and PrimeNG
-ruled out). *Proposed mapping:*
-- Modal, Alert, Confirm, Prompt → spartan Dialog, opened from code via `HlmDialogService` (blocking
-  presets use `role: 'alertdialog'` and no close button). spartan's Alert Dialog only opens from a
-  template trigger, so it isn't used directly; its styling can be reused. There is no
-  `ModalService` (see **No `ModalService`**); modals call `HlmDialogService` directly.
-- Toast, Popup → spartan Sonner (a popup is a toast with no timeout). spartan's *Alert* is an inline
-  callout inside the page, not a floating notification, so it's not used for popups.
-- Tooltip → spartan Tooltip (text) or Hover Card (richer read-only content).
-- Popover → spartan Popover.
+**Overlay implementation** — *Agreed, implemented.* Everything is built on spartan/ui (Bootstrap,
+Angular Material and PrimeNG ruled out). One service and three sets of rules:
+
+| Overlays | How | Code | Usage |
+|---|---|---|---|
+| Alert, Confirm, Prompt, Toast, Popup | `NotificationService`: fixed layouts, text only | `core/notifications/` | `notification-service.md` |
+| Modal | No service: spartan's `BrnDialogService` opens a template or component wrapped in our `<app-modal>` frame | `shared/components/modal/` | `modals.md` |
+| Tooltip, Popover, Hover card | No service: spartan's directives in the template, restyled | `shared/ui/{tooltip,popover,hover-card}/` | `tooltips-popovers.md` |
+
+- spartan pieces: the presets and modals use spartan Dialog (presets with `role: 'alertdialog'` and
+  no ×); toasts and popups use spartan Sonner (a popup is a toast with no timeout); tooltips, popovers
+  and hover cards are spartan's own, the popover extended with a `side` input. spartan's Alert Dialog
+  (opens only from a template trigger) and *Alert* (an inline callout, not a floating notification)
+  aren't used.
+- Where the rules live: **what** each overlay is and how it behaves is in this glossary (the
+  *Agreed* items below); **how to write one** (inputs, examples, pitfalls) is in the usage docs in the
+  table; the **look** is in the design HTML (sections 05 notifications, 06 modals, 07 tooltips and
+  popovers) and in theme roles in `tailwind.css` (`--dlg-*`, `--toast-*`, `--popover-*`,
+  `--tooltip-*`, `--brand*`). Rules the code can check are enforced there (one modal at a time, one
+  preset at a time, toast clicks never closing a dialog, the `dirty` prompt) and covered by tests.
+- Every overlay, look and behaviour can be tried on the dev-only `/test/overlays` page, in any theme.
 
 **Default focus** — *Agreed.* Blocking presets open with their main button (Ok / Confirm) focused, so
 Enter accepts. Destructive ones open with Cancel focused instead. Tab moves focus, and Enter then activates whichever button is focused (normal browser
@@ -57,7 +70,10 @@ behaviour). In a Prompt, Enter inside the input submits.
 
 Owns the app's preset overlays: fixed layouts, with configurable text only. *Agreed:* kept as a
 separate service for now, even if it ends up being a collection of thin methods; it can be merged away
-later. Modals don't go through it.
+later. Modals don't go through it. *Implemented* in `core/notifications/`: the presets are one dialog
+component (`notification-dialog`) opened through spartan's dialog service; toasts and popups are one
+toast component (`notification-toast`) shown through spartan's Sonner, held by `notification-host`
+in `AppComponent`. The exact API is in `notification-service.md`; this section keeps the meaning.
 
 **Blocking presets** — *Agreed.* Alert, Confirm and Prompt. They block the page, so:
 - they only open as the direct result of something the user did (never from side effects such as a
@@ -75,15 +91,15 @@ all other interaction. Fields: `title`, `text`, `buttonText` (default "Ok"). No 
 Dismissed by the button, by clicking the backdrop and by Esc. *Agreed:* `dismissible` (default true)
 turns backdrop and Esc off per call.
 
-**Confirm** — *Agreed.* In-app equivalent of `window.confirm()`. Fields: `title`, `description`,
-`confirmButtonText`, `cancelButtonText`. No × in the header. Same dismissal options as Alert; backdrop
+**Confirm** — *Agreed.* In-app equivalent of `window.confirm()`. Fields: `title`, `text`,
+`confirmText`, `cancelText`. No × in the header. Same dismissal options as Alert; backdrop
 and Esc count as cancel. Opens with Confirm focused (see **Default focus**). Outcomes: confirmed /
 cancelled. *Agreed:* a `destructive` flag (red confirm button) for deletions; a destructive Confirm
 opens with Cancel focused, so Enter can't delete.
 
 **Prompt** — *Agreed (name).* In-app equivalent of `window.prompt()` (previously "input confirm"): a
-Confirm with one input field. Fields: `title` (optional), `description`, the input,
-`confirmButtonText`, `cancelButtonText` (optional). Enter in the input submits. Outcomes: submitted
+Confirm with one input field. Fields: `title`, `text` (optional), the input (`label`,
+`placeholder`, `initialValue`), `confirmText`, `cancelText`. Enter in the input submits. Outcomes: submitted
 (with the typed value) / cancelled. *Agreed:* a `destructive` flag, as on Confirm. Anything richer
 than a few simple fields is a **Modal**. *Agreed:* two ways to open one: a single call for one plain
 value, or a configured **`Prompt`** (made with `createPrompt`, then text, inputs and checks added) for
@@ -131,12 +147,19 @@ wrong.
 
 Custom content: anything whose body the consumer defines.
 
-**No `ModalService`** — *Closed, open to change.* Components open modals with spartan's
-`HlmDialogService` directly, as ATRA did with NgbModal. Popovers and tooltips are declared in the
-template with spartan's directives and need no opening call. What we build instead is the **modal
-frame** and the rules below. Unlikely to change, but a thin service can still be added if the same
-code keeps repeating around spartan's dialog service. Implemented: `<app-modal>`, usage in
-`modals.md`.
+**No `ModalService`** — *Closed, open to change.* The planned `ModalService` (modals, popovers and
+tooltips) was never built and doesn't exist. What exists instead:
+- **Modals:** components open them with spartan's `BrnDialogService` directly, as ATRA did with
+  NgbModal (not `HlmDialogService`, which can't render templates and adds spartan's own box and ×).
+  The content is wrapped in our **modal frame**, `<app-modal>`, which carries the look and the
+  behaviour as inputs (×, `dismissible`, `dirty`, footer, colour, size) and enforces the rules the
+  code can check (one modal at a time, toast clicks ignored).
+- **Popovers, tooltips, hover cards:** declared in the template with spartan's directives, so they
+  need no opening call; spartan's files are restyled for the themes, and the popover gained `side`.
+- **Rules:** the entries below (**Modal**, **Modal template**, **Popover**, **Tooltip**, **Hover
+  card**, **Anchor**), with usage in `modals.md` and `tooltips-popovers.md`.
+
+A thin service can still be added if the same code keeps repeating around spartan's dialog service.
 
 **Modal** — *Agreed.* For bigger interactions: many fields, a flow through several steps, or a bigger
 view of a dashboard card. Blocking window, centred, with a backdrop, holding a template or a component.
@@ -183,17 +206,41 @@ opened the same way.
 
 **Popover** — *Agreed.* Small box shown next to the element that was clicked, holding custom content
 (often interactive, e.g. a quick-create form). Not centred and no backdrop. Closes on click outside or
-Esc. Use it when a full modal would be cumbersome. Declared in the template around its trigger
-(spartan Popover); can also be opened from code.
+Esc. Use it when a full modal would be cumbersome: quick-create forms of two or three fields, filters,
+option lists. Declared in the template around its trigger (spartan Popover); can also be opened from
+code. Usage in `tooltips-popovers.md`.
+- *Agreed:* no wrapper component: spartan's popover, restyled with theme roles (`--popover`,
+  `--popover-border`, `--popover-shadow`). A small form frame (title, fields, Cancel / Create) may be
+  added when the first real one is built, if it repeats.
+- *Agreed:* no caret; it opens close enough to its trigger not to need one.
+- *Agreed:* `side` (`top`, `right`, `bottom` default, `left`) is set where the popover is written; it
+  flips to the opposite side when there's no room. spartan's own popover only does bottom and top,
+  so our `HlmPopover` extends it.
+- *Agreed:* clicking outside or Esc closes it, and anything typed in it is lost: no "Discard
+  changes?" as in a modal.
+- *Agreed:* 288px wide by default; the content can set another width (lists, filters). No size
+  presets.
+- Inside a modal, Esc closes only the popover, and clicking in it leaves the modal open.
 
 **Tooltip** — *Agreed.* Shown while hovering (or focusing) an element. Holds text or simple HTML; the
 consumer is trusted to keep it small. Disappears when the pointer or focus leaves. Example: the
 envelope breakdown of a split movement in the movement list. An attribute on the element (spartan
 Tooltip); can't be opened from code.
+- *Agreed:* strictly informational: nothing clickable in it (that's a **Hover card**), and never the
+  only way to get the information, since it needs a pointer or keyboard focus.
+- *Agreed:* opens after 300ms; has a caret; `position` sets the side (top by default).
 
-**Anchor** — *Proposed.* The element a popover or tooltip is linked to. **Placement** — which side of
-the anchor it prefers (top / right / bottom / left / auto), flipping when there's no room. An optional
-arrow points at the anchor.
+**Hover card** — *Agreed.* A tooltip you can move the pointer into, so it may hold links or buttons
+("Open envelope"). Opens on hover after a delay, closes shortly after the pointer leaves both it and
+its trigger. Same look as a popover, no caret. Meant for mouse users: keyboard users can't reliably
+reach it, so anything in it must also be reachable another way (the link's target, the page it
+previews). Use it for previews (an envelope's month on hovering its chip); if nothing in it needs
+clicking, use a tooltip with a template instead (spartan Hover Card).
+
+**Anchor** — *Agreed.* The element a popover, tooltip or hover card is linked to. **Placement** — which
+side of the anchor it prefers, flipping to the opposite side when there's no room: `position` on a
+tooltip, `side` on a popover, `align` on a hover card's trigger (spartan's name; it takes the side).
+Only tooltips have an arrow.
 
 **System notification** — *Proposed, reserved.* An operating-system notification (Electron
 `Notification`). Not used yet; the name is reserved so it isn't confused with `NotificationService`.

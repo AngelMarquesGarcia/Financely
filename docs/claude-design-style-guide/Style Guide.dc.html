@@ -65,6 +65,7 @@
   --dlg-cancel-bg:transparent; --dlg-cancel-fg:var(--brand); --dlg-cancel-border:var(--brand); --dlg-cancel-hover:var(--brand-soft);
   --toast-bg:var(--color-cream-light); --toast-fg:var(--color-espresso); --toast-border:var(--color-latte);
   --dlg-band:var(--color-cream); /* modal header/footer band (draft) */
+  --popover-border:var(--border); --popover-shadow:var(--shadow-md); /* popovers, hover cards */
   --scrollbar-thumb:var(--color-taupe);
 }
 [data-accent="brown"]{
@@ -106,6 +107,7 @@
   --dlg-cancel-bg:var(--color-ink); --dlg-cancel-fg:var(--color-lime); --dlg-cancel-border:var(--color-lime); --dlg-cancel-hover:var(--color-ink-hover);
   --toast-bg:var(--color-ink-raised); --toast-fg:var(--color-paper); --toast-border:var(--color-charcoal);
   --dlg-band:var(--color-ink-raised); /* modal header/footer band (draft) */
+  --popover-border:var(--color-paper); --popover-shadow:none; /* popovers, hover cards */
   --scrollbar-thumb:var(--color-charcoal);
 }
 *{scrollbar-color:var(--scrollbar-thumb) transparent}
@@ -177,6 +179,22 @@ a{color:var(--foreground);text-decoration:underline;text-decoration-color:var(--
 .sz-overlay .mdl-body{overflow-y:auto;min-height:0;flex:1 1 auto}
 .sz-full{height:100%}
 .sz-x{border:0;background:transparent;padding:0;cursor:pointer;color:inherit;display:flex}
+/* 07 Tooltips and popovers (draft). Popovers don't dim the page, so they sit on the page colour. */
+.tp-stage{background:var(--background);border:1px dashed var(--border);border-radius:var(--radius-lg);padding:24px 16px;display:flex;flex-wrap:wrap;gap:32px 40px;align-items:flex-start;justify-content:center}
+.tp-col{display:flex;flex-direction:column;gap:8px;align-items:center}
+.tp-row{display:flex;gap:8px;align-items:center}
+.tp-anchor{height:32px;padding:0 12px;border:1px solid var(--emphasis-border);background:transparent;color:var(--foreground);border-radius:var(--radius-md);font:inherit;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tip{position:relative;background:var(--raised);color:var(--raised-foreground);border:1px solid var(--raised-border);font-size:12px;line-height:1.4;padding:6px 10px;border-radius:var(--radius-md);width:max-content;max-width:240px;box-sizing:border-box}
+.tip::after{content:'';position:absolute;width:8px;height:8px;background:var(--raised);transform:rotate(45deg);border-radius:1px}
+.tip.t-top::after{left:calc(50% - 4px);bottom:-4px}.tip.t-bottom::after{left:calc(50% - 4px);top:-4px}
+.tip.t-left::after{top:calc(50% - 4px);right:-4px}.tip.t-right::after{top:calc(50% - 4px);left:-4px}
+.pop{background:var(--card);color:var(--foreground);border:1px solid var(--popover-border);box-shadow:var(--popover-shadow);border-radius:var(--radius-lg);padding:12px;width:288px;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;text-align:left}
+.pop-field{height:36px;border:1px solid var(--input);border-radius:var(--radius-md);background:var(--field);padding:0 12px;display:flex;align-items:center;box-sizing:border-box;color:var(--muted-foreground)}
+.pop-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--radius-md)}
+.pop-check{width:16px;height:16px;border:1px solid var(--input);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none}
+.pop-check.on{background:var(--brand);border-color:var(--brand);color:var(--brand-foreground)}
+.sw{width:20px;height:20px;border-radius:var(--radius-sm);flex:none}
+.sbtn{height:32px;padding:0 12px;border-radius:var(--radius-md);font:inherit;font-weight:600;border:1px solid transparent;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </helmet>
@@ -356,8 +374,9 @@ a{color:var(--foreground);text-decoration:underline;text-decoration-color:var(--
 <div style="font-weight:600">Overlays</div>
 <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
 <div style="background:var(--raised);color:var(--raised-foreground);border:1px solid var(--raised-border);font-size:12px;padding:6px 10px;border-radius:var(--radius-md)">Tooltip · 300ms</div>
-<div style="max-width:320px;flex:1;border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;font-size:12px;background:var(--card);box-shadow:var(--shadow-md)">{{ popoverLabel }}</div>
+<div style="max-width:288px;flex:1;border:1px solid var(--popover-border);border-radius:var(--radius-lg);padding:12px;font-size:12px;background:var(--card);box-shadow:var(--popover-shadow)">{{ popoverLabel }}</div>
 </div>
+<div class="type-caption">Tooltips, popovers and hover cards in full: 07.</div>
 <div class="type-label" style="padding-top:4px">Toasts · full set in 05</div>
 <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
 <div class="toast" style="border-left-color:var(--success)"><i data-lucide="check" width="16" height="16" style="color:var(--success)"></i><span style="font-weight:500">Movement added</span></div>
@@ -532,9 +551,93 @@ a{color:var(--foreground);text-decoration:underline;text-decoration-color:var(--
 </div>
 </section>
 
-<!-- 07 Data formatting -->
+<!-- 07 Tooltips and popovers (draft) -->
+<section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">07 — Tooltips and popovers</div><div class="type-caption">Draft, for discussion. Shown open, next to their anchors.</div></div>
+<div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:600">Tooltips</div>
+<div class="type-caption">Raised surface, 12px text, 6 × 10 padding, a caret towards the anchor. Opens after 300ms on hover or keyboard focus; position sets the side (top by default). Text, or a few lines from a template; nothing clickable.</div>
+<div class="tp-stage">
+<div class="tp-col"><div class="tip t-top">Duplicate movement</div><button class="tp-anchor"><i data-lucide="copy" width="16" height="16"></i></button><span class="type-caption">top</span></div>
+<div class="tp-col"><div class="tp-row"><button class="tp-anchor"><i data-lucide="pencil" width="16" height="16"></i></button><div class="tip t-right">Edit</div></div><span class="type-caption">right</span></div>
+<div class="tp-col"><button class="tp-anchor"><i data-lucide="trash-2" width="16" height="16"></i></button><div class="tip t-bottom">Delete</div><span class="type-caption">bottom</span></div>
+<div class="tp-col"><div class="tp-row"><div class="tip t-left">Tentative: not paid yet</div><span class="badge" style="background:var(--color-warning);color:var(--color-espresso)">Tentative</span></div><span class="type-caption">left</span></div>
+<div class="tp-col"><div class="tip t-top" style="display:flex;flex-direction:column;gap:2px"><span style="display:flex;justify-content:space-between;gap:16px"><span>Groceries</span><span class="mono">40,00 €</span></span><span style="display:flex;justify-content:space-between;gap:16px"><span>Household</span><span class="mono">18,90 €</span></span></div><span style="text-decoration:underline dotted;text-underline-offset:4px">Multiple</span><span class="type-caption">template</span></div>
+</div>
+</div>
+
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:600">Popovers</div>
+<div class="type-caption">Card surface with a 1px border (latte and a soft shadow in Café, paper and no shadow in Neon), 12px padding, 288 wide unless the content sets a width. No caret. Opens on the side set where it's written (below by default) and flips when there's no room. Clicking outside or Esc closes it; anything typed is lost. Fields use the page's input style.</div>
+<div class="tp-stage">
+<div class="tp-col">
+<button class="tp-anchor"><i data-lucide="plus" width="16" height="16"></i>New tag</button>
+<div class="pop">
+<div style="font-weight:600">New tag</div>
+<div style="display:flex;flex-direction:column;gap:6px"><label style="font-weight:500;color:var(--label-foreground)">Name</label><div class="pop-field">e.g. Holidays</div></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><span class="sw" style="background:var(--color-envelope-1);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--foreground)"></span><span class="sw" style="background:var(--color-envelope-2)"></span><span class="sw" style="background:var(--color-envelope-3)"></span><span class="sw" style="background:var(--color-envelope-4)"></span><span class="sw" style="background:var(--color-envelope-5)"></span><span class="sw" style="background:var(--color-envelope-6)"></span><span class="sw" style="background:var(--color-envelope-7)"></span><span class="sw" style="background:var(--color-envelope-8)"></span><span class="sw" style="background:var(--color-envelope-9)"></span><span class="sw" style="background:var(--color-envelope-10)"></span></div>
+<div style="display:flex;justify-content:flex-end;gap:8px"><button class="sbtn" style="background:transparent;color:var(--foreground);font-weight:500" style-hover="background:var(--hover)">Cancel</button><button class="sbtn" style="background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)" style-hover="background:var(--primary-hover)">Create</button></div>
+</div>
+<span class="type-caption">quick-create form · below</span>
+</div>
+<div class="tp-col">
+<button class="tp-anchor">Envelopes<i data-lucide="chevron-down" width="16" height="16"></i></button>
+<div class="pop" style="width:240px;gap:2px">
+<div class="pop-field" style="height:32px;margin-bottom:6px">Search envelopes</div>
+<div class="pop-row"><span class="pop-check on"><i data-lucide="check" width="12" height="12"></i></span><span style="width:8px;height:8px;background:var(--color-envelope-1)"></span>Groceries</div>
+<div class="pop-row" style="background:var(--hover)"><span class="pop-check on"><i data-lucide="check" width="12" height="12"></i></span><span style="width:8px;height:8px;background:var(--color-envelope-2)"></span>Household</div>
+<div class="pop-row"><span class="pop-check"></span><span style="width:8px;height:8px;background:var(--color-envelope-3)"></span>Leisure</div>
+<div class="pop-row"><span class="pop-check"></span><span style="width:8px;height:8px;background:var(--color-envelope-4)"></span>Savings</div>
+</div>
+<span class="type-caption">filter · 240 wide</span>
+</div>
+<div class="tp-col">
+<button class="tp-anchor">Sort: Date<i data-lucide="chevron-down" width="16" height="16"></i></button>
+<div class="pop" style="width:176px;padding:4px;gap:0">
+<div class="pop-row" style="justify-content:space-between;font-weight:600">Date<i data-lucide="check" width="16" height="16"></i></div>
+<div class="pop-row" style="background:var(--hover)">Amount</div>
+<div class="pop-row">Envelope</div>
+</div>
+<span class="type-caption">option list · 176 wide</span>
+</div>
+<div class="tp-col">
+<div class="tp-row" style="align-items:center">
+<button class="tp-anchor"><i data-lucide="info" width="16" height="16"></i></button>
+<div class="pop" style="width:220px">
+<div style="font-weight:600">Rollover</div>
+<div style="color:var(--muted-foreground)">What's left at the end of the month moves to the next one, up to the savings cap.</div>
+</div>
+</div>
+<span class="type-caption">side = right</span>
+</div>
+</div>
+</div>
+
+<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font-weight:600">Hover card</div>
+<div class="type-caption">A tooltip you can move into, so it may hold a link. Popover look, no caret. Opens on hover after 300ms and stays while the pointer is on it or its anchor. Mouse only: what it shows must be reachable another way too.</div>
+<div class="tp-stage">
+<div class="tp-col">
+<span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;border:1px solid var(--border)"><span style="width:8px;height:8px;background:var(--color-envelope-1)"></span>Groceries</span>
+<div class="pop" style="gap:8px">
+<div style="display:flex;align-items:center;gap:8px;font-weight:600"><span style="width:10px;height:10px;background:var(--color-envelope-1)"></span>Groceries · April</div>
+<div style="display:flex;justify-content:space-between"><span style="color:var(--muted-foreground)">Spent</span><span class="type-amount" style="color:var(--color-negative)">311,75 € / 250,00 €</span></div>
+<div style="height:6px;border-radius:3px;background:var(--border);overflow:hidden"><div style="height:100%;width:100%;background:var(--color-negative)"></div></div>
+<div class="type-caption">8 movements · 61,75 € over budget</div>
+<a href="#" style="align-self:flex-start">Open envelope</a>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- 08 Data formatting -->
 <section style="display:flex;flex-wrap:wrap;gap:24px;border-top:1px solid var(--border);padding-top:24px;padding-bottom:48px">
-<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">07 — Data</div><div class="type-caption">Always mono. Sign and colour agree.</div></div>
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 180px"><div class="type-label">08 — Data</div><div class="type-caption">Always mono. Sign and colour agree.</div></div>
 <div class="card" style="flex:999 1 600px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
 <sc-for list="{{ formats }}" as="f" hint-placeholder-count="7"><div style="padding:16px;border-right:1px solid var(--divider);border-bottom:1px solid var(--divider);display:flex;flex-direction:column;gap:6px"><div class="type-caption">{{ f.label }}</div><div class="mono" style="font-size:18px;font-weight:600;color:{{ f.c }}">{{ f.v }}</div></div></sc-for>
 </div>
@@ -620,7 +723,7 @@ class Component extends DCLogic {
       shapeCaption: neon ? '4px unit. Square-ish corners. Thin borders instead of shadows.' : '4px unit. Soft corners. Thin warm borders, plus a light shadow on anything that floats.',
       radii: neon ? { sm: '2 · tags', md: '4 · inputs, buttons', lg: '6 · cards', xl: '8 · modals' } : { sm: '4 · tags', md: '8 · inputs, buttons', lg: '12 · cards', xl: '16 · modals' },
       tagCaption: neon ? 'Raised tag: raised ink, paper text, charcoal border.' : 'Espresso tag: dark surface, cream text.',
-      popoverLabel: neon ? 'Popover · max 320 · paper border, no shadow' : 'Popover · max 320 · soft shadow',
+      popoverLabel: neon ? 'Popover · 288 · paper border, no shadow' : 'Popover · 288 · latte border, soft shadow',
       toastSurface: neon ? 'Raised ink' : 'Light cream',
       bandName: neon ? 'raised ink' : 'cream',
       darkTextName: neon ? 'ink' : 'espresso',

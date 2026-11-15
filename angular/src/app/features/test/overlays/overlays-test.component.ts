@@ -8,9 +8,14 @@ import {
   type TemplateRef,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { BrnDialogService } from '@spartan-ng/brain/dialog';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmHoverCardImports } from '@spartan-ng/helm/hover-card';
 import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmPopoverImports, type PopoverSide } from '@spartan-ng/helm/popover';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { Observable } from 'rxjs';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { isTheme, type Theme, THEMES } from '../../../core/theme';
@@ -73,12 +78,21 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
 
 /**
  * Dev-only page (route /test/overlays): a button for every NotificationService overlay and modal
- * look, size and behaviour, plus knobs to tune the stack. Checks behaviour; the look is the style
+ * look, size and behaviour, tooltips, popovers and hover cards, plus knobs to tune the stack. Checks behaviour; the look is the style
  * guide's job.
  */
 @Component({
   selector: 'app-overlays-test',
-  imports: [HlmButton, HlmInput, ModalImports],
+  imports: [
+    NgTemplateOutlet,
+    HlmButton,
+    HlmCheckbox,
+    HlmHoverCardImports,
+    HlmInput,
+    HlmPopoverImports,
+    HlmTooltipImports,
+    ModalImports,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto flex max-w-[1100px] flex-col gap-8 px-6 py-8">
@@ -319,12 +333,173 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
             <button hlmBtn variant="outline" (click)="openDirty()">Unsaved changes</button>
           </div>
           <p class="type-caption">
-            The form modals also have buttons to try a confirm over the modal and a second modal
-            (which must fail).
+            The form modals also have buttons to try a confirm over the modal, a second modal (which
+            must fail) and a popover inside the modal (Esc closes only the popover).
           </p>
         </div>
       </section>
+
+      <section class="flex flex-col gap-4">
+        <p class="type-caption">
+          Tooltips, popovers and hover cards: spartan's, restyled with theme roles. Rules: glossary.
+        </p>
+        <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+          <span class="type-label">Tooltips · open after 300ms, on hover or keyboard focus</span>
+          <div class="flex flex-wrap items-center gap-2">
+            @for (s of sides; track s) {
+              <button hlmBtn variant="outline" [hlmTooltip]="'Tooltip on the ' + s" [position]="s">
+                {{ s }}
+              </button>
+            }
+            <span class="mx-2 h-6 w-px bg-border"></span>
+            <span
+              class="cursor-default underline decoration-dotted underline-offset-4"
+              tabindex="0"
+              [hlmTooltip]="splitTip"
+              >Multiple</span
+            >
+            <span class="type-caption">← a template: the envelopes of a split movement</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+          <span class="type-label"
+            >Popovers · side, then the opposite one when there's no room</span
+          >
+          <div class="flex flex-wrap items-center gap-2">
+            @for (s of sides; track s) {
+              <hlm-popover #p="hlmPopover" [side]="s">
+                <button hlmBtn variant="outline" hlmPopoverTrigger>New tag · {{ s }}</button>
+                <div hlmPopoverContent *hlmPopoverPortal="let ctx">
+                  <ng-container
+                    [ngTemplateOutlet]="tagForm"
+                    [ngTemplateOutletContext]="{ $implicit: p }"
+                  />
+                </div>
+              </hlm-popover>
+            }
+            <span class="mx-2 h-6 w-px bg-border"></span>
+            <hlm-popover align="start">
+              <button hlmBtn variant="outline" hlmPopoverTrigger>Envelopes ▾</button>
+              <div hlmPopoverContent class="w-60 gap-1" *hlmPopoverPortal="let ctx">
+                <input hlmInput class="mb-1 h-8" placeholder="Search envelopes" />
+                @for (e of envelopes; track e.name) {
+                  <div class="flex items-center gap-2 rounded-md px-1 py-1.5 hover:bg-accent">
+                    <hlm-checkbox [checked]="e.checked" [attr.aria-label]="e.name" />
+                    <span class="size-2" [style.background]="e.color"></span>
+                    {{ e.name }}
+                  </div>
+                }
+              </div>
+            </hlm-popover>
+            <hlm-popover #sortP="hlmPopover" align="start">
+              <button hlmBtn variant="outline" hlmPopoverTrigger>Sort: {{ sort() }} ▾</button>
+              <div hlmPopoverContent class="w-44 gap-0 p-1" *hlmPopoverPortal="let ctx">
+                @for (o of sortOptions; track o) {
+                  <button
+                    type="button"
+                    class="flex items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-accent"
+                    [class.font-semibold]="sort() === o"
+                    (click)="sort.set(o); sortP.close()"
+                  >
+                    {{ o }}
+                    @if (sort() === o) {
+                      <span aria-hidden="true">✓</span>
+                    }
+                  </button>
+                }
+              </div>
+            </hlm-popover>
+            <span class="mx-2 h-6 w-px bg-border"></span>
+            <hlm-popover #fromCode="hlmPopover" side="right" [attachTo]="anchor">
+              <div hlmPopoverContent class="w-56" *hlmPopoverPortal="let ctx">
+                Opened from code, anchored to the box on the left.
+              </div>
+            </hlm-popover>
+            <span #anchor class="rounded-md border border-dashed border-input px-3 py-2"
+              >Anchor</span
+            >
+            <button hlmBtn variant="ghost" (click)="fromCode.open()">Open from code</button>
+          </div>
+          <p class="type-caption">
+            No caret. Clicking outside or Esc closes it, and anything typed is lost. 288px wide
+            unless the content sets another width (the filter and sort lists here).
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+          <span class="type-label">Hover card · a tooltip you can move into</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <hlm-hover-card>
+              <button
+                hlmHoverCardTrigger
+                type="button"
+                class="inline-flex h-6 items-center gap-1.5 rounded-sm border border-border px-2 text-xs font-medium"
+              >
+                <span class="size-2 bg-envelope-1"></span>Groceries
+              </button>
+              <hlm-hover-card-content *hlmHoverCardPortal class="flex flex-col gap-2">
+                <div class="flex items-center gap-2 font-semibold">
+                  <span class="size-2.5 bg-envelope-1"></span>Groceries · April
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-muted-foreground">Spent</span>
+                  <span class="type-amount text-negative">311,75 € / 250,00 €</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-border">
+                  <div class="h-full w-full bg-negative"></div>
+                </div>
+                <span class="type-caption">8 movements · 61,75 € over budget</span>
+                <a href="#" (click)="$event.preventDefault()">Open envelope</a>
+              </hlm-hover-card-content>
+            </hlm-hover-card>
+            <span class="type-caption"
+              >Mouse only, so what it shows must be reachable another way too.</span
+            >
+          </div>
+        </div>
+      </section>
     </main>
+
+    <ng-template #splitTip>
+      <div class="flex flex-col gap-0.5">
+        <span class="flex justify-between gap-4"
+          ><span>Groceries</span><span class="font-mono">40,00 €</span></span
+        >
+        <span class="flex justify-between gap-4"
+          ><span>Household</span><span class="font-mono">18,90 €</span></span
+        >
+      </div>
+    </ng-template>
+
+    <ng-template #tagForm let-p>
+      <div hlmPopoverHeader>
+        <div hlmPopoverTitle>New tag</div>
+      </div>
+      <label class="flex flex-col gap-1.5">
+        <span class="font-medium">Name</span>
+        <input hlmInput class="h-9" placeholder="e.g. Holidays" />
+      </label>
+      <div class="flex flex-wrap gap-1.5">
+        @for (n of envelopeColours; track n) {
+          <button
+            type="button"
+            class="size-5 rounded-sm"
+            [style.background]="'var(--color-envelope-' + n + ')'"
+            [class.ring-2]="tagColour() === n"
+            [class.ring-offset-2]="tagColour() === n"
+            [class.ring-offset-popover]="tagColour() === n"
+            [class.ring-foreground]="tagColour() === n"
+            [attr.aria-label]="'Colour ' + n"
+            (click)="tagColour.set(n)"
+          ></button>
+        }
+      </div>
+      <div class="flex justify-end gap-2">
+        <button hlmBtn size="sm" variant="ghost" type="button" (click)="p.close()">Cancel</button>
+        <button hlmBtn size="sm" type="button" (click)="p.close()">Create</button>
+      </div>
+    </ng-template>
 
     <ng-template #demo let-ctx>
       <app-modal
@@ -360,6 +535,15 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
                 <button hlmBtn type="button" class="modal-btn" (click)="secondModal()">
                   Open a second modal
                 </button>
+                <hlm-popover>
+                  <button hlmBtn type="button" class="modal-btn" hlmPopoverTrigger>
+                    Popover in this modal
+                  </button>
+                  <div hlmPopoverContent *hlmPopoverPortal="let ctx">
+                    Esc closes only this popover; clicking in it leaves the modal open.
+                    <input hlmInput class="h-9" placeholder="Type, then press Esc" />
+                  </div>
+                </hlm-popover>
               </div>
             </div>
           }
@@ -483,6 +667,17 @@ export class OverlaysTestComponent {
     inc,
     [60, 66, 74, 70, 58, 62, 64, 88, 55, 57, 66, 52][i],
   ]);
+  protected readonly sides: PopoverSide[] = ['top', 'right', 'bottom', 'left'];
+  protected readonly envelopes = [
+    { name: 'Groceries', color: 'var(--color-envelope-1)', checked: true },
+    { name: 'Household', color: 'var(--color-envelope-2)', checked: true },
+    { name: 'Leisure', color: 'var(--color-envelope-3)', checked: false },
+    { name: 'Savings', color: 'var(--color-envelope-4)', checked: false },
+  ];
+  protected readonly envelopeColours = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  protected readonly tagColour = signal(1);
+  protected readonly sortOptions = ['Date', 'Amount', 'Envelope'];
+  protected readonly sort = signal('Date');
   protected readonly fieldClass =
     'h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-foreground focus-visible:ring-0 focus-visible:border-dlg-focus';
 

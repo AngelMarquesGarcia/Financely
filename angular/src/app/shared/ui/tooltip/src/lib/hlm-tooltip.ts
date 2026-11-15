@@ -7,11 +7,15 @@ import {
 import { hlm } from '@spartan-ng/helm/utils';
 import { cva } from 'class-variance-authority';
 
+/** Financely: opens after 300ms (style guide), so passing the pointer over things doesn't flash them. */
+export const TOOLTIP_SHOW_DELAY_MS = 300;
+
+// Financely: theme roles (bg-tooltip, text-tooltip-foreground, border-tooltip-border).
 export const DEFAULT_TOOLTIP_SVG_CLASS =
-  'bg-foreground fill-foreground z-50 block size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px]';
+  'bg-tooltip fill-tooltip z-50 block size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px]';
 
 export const DEFAULT_TOOLTIP_CONTENT_CLASSES = hlm(
-  'data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 rounded-md px-3 py-1.5 text-xs bg-foreground text-background data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-fit origin-(--radix-tooltip-content-transform-origin) text-balance',
+  'data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 rounded-md border border-tooltip-border bg-tooltip px-2.5 py-1.5 text-xs text-tooltip-foreground z-50 w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) text-balance',
 );
 
 export const tooltipPositionVariants = cva('absolute', {
@@ -29,6 +33,7 @@ export const tooltipPositionVariants = cva('absolute', {
   selector: '[hlmTooltip]',
   providers: [
     provideBrnTooltipDefaultOptions({
+      showDelay: TOOLTIP_SHOW_DELAY_MS,
       svgClasses: DEFAULT_TOOLTIP_SVG_CLASS,
       tooltipContentClasses: DEFAULT_TOOLTIP_CONTENT_CLASSES,
       arrowClasses: (position: BrnTooltipPosition) => hlm(tooltipPositionVariants({ position })),

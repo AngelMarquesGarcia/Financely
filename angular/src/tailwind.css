@@ -151,7 +151,7 @@
   --sidebar-ring: var(--color-lime);
 
   /*
-   * Overlay roles (blocking presets, toasts, popups, the modal frame). Here they keep the current
+   * Overlay roles (blocking presets, toasts, popups, the modal frame, popovers, tooltips). Here they keep the current
    * look (ink dialogs, lime accents); the Café and Neon themes below re-point them.
    */
   --brand: var(--color-lime); /* the theme's main colour (the design file's "accent") */
@@ -179,6 +179,12 @@
   --toast-count-foreground-warning: var(--color-ink);
   --toast-shadow: none;
   --scrollbar-thumb: var(--color-stone-dark);
+  /* Popovers and hover cards: spartan's --popover / --popover-foreground plus these two. */
+  --popover-border: var(--color-ink);
+  --popover-shadow: none;
+  --tooltip: var(--color-ink);
+  --tooltip-foreground: var(--color-paper);
+  --tooltip-border: var(--color-ink);
 }
 
 /*
@@ -252,6 +258,14 @@
   --chart-3: var(--color-clay);
   --chart-4: var(--color-info);
   --chart-5: var(--color-warning);
+  --sidebar: var(--color-cream-light);
+  --sidebar-foreground: var(--color-espresso);
+  --sidebar-primary: var(--color-sage);
+  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-accent: var(--color-cream);
+  --sidebar-accent-foreground: var(--color-espresso);
+  --sidebar-border: var(--color-latte);
+  --sidebar-ring: var(--color-sage);
 
   --brand: var(--color-sage);
   --brand-foreground: var(--color-white);
@@ -277,6 +291,11 @@
   --toast-count-foreground-warning: var(--color-espresso);
   --toast-shadow: var(--shadow-soft-md);
   --scrollbar-thumb: var(--color-taupe);
+  --popover-border: var(--color-latte);
+  --popover-shadow: var(--shadow-soft-md);
+  --tooltip: var(--color-espresso);
+  --tooltip-foreground: var(--color-cream);
+  --tooltip-border: var(--color-espresso);
 }
 
 [data-theme='neon'] {
@@ -313,6 +332,14 @@
   --field: var(--color-ink);
   --divider: var(--color-charcoal-light);
   --emphasis-border: var(--color-paper);
+  --sidebar: var(--color-ink);
+  --sidebar-foreground: var(--color-paper);
+  --sidebar-primary: var(--color-lime);
+  --sidebar-primary-foreground: var(--color-ink);
+  --sidebar-accent: var(--color-ink-hover);
+  --sidebar-accent-foreground: var(--color-paper);
+  --sidebar-border: var(--color-charcoal);
+  --sidebar-ring: var(--color-lime);
 
   --brand: var(--color-lime);
   --brand-foreground: var(--color-ink);
@@ -326,6 +353,10 @@
   --toast: var(--color-ink-raised);
   --toast-border: var(--color-charcoal);
   --scrollbar-thumb: var(--color-charcoal);
+  --popover-border: var(--color-paper);
+  --tooltip: var(--color-ink-raised);
+  --tooltip-foreground: var(--color-paper);
+  --tooltip-border: var(--color-charcoal);
 }
 
 /*
@@ -388,6 +419,10 @@
   --color-toast: var(--toast);
   --color-toast-foreground: var(--toast-foreground);
   --color-toast-border: var(--toast-border);
+  --color-popover-border: var(--popover-border);
+  --color-tooltip: var(--tooltip);
+  --color-tooltip-foreground: var(--tooltip-foreground);
+  --color-tooltip-border: var(--tooltip-border);
 }
 
 /* Type roles: one utility per role from the style guide (family + size + weight + spacing). */
@@ -473,7 +508,7 @@
   }
   a {
     text-decoration: underline;
-    text-decoration-color: var(--color-lime);
+    text-decoration-color: var(--brand);
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
