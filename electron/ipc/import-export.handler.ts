@@ -1,7 +1,7 @@
-import { ipcMain, IpcMainInvokeEvent, dialog, BrowserWindow } from 'electron';
+import { dialog, BrowserWindow } from 'electron';
 import * as fs from 'fs';
 import { Channels } from './channels';
-import { ipcHandle } from './ipc-utils';
+import { handle } from './ipc-utils';
 import { importExportService } from '../services/import-export.service';
 import { MovementDraftT, MovementFilter } from '@shared/types';
 
@@ -9,7 +9,7 @@ import { MovementDraftT, MovementFilter } from '@shared/types';
 const BOM = String.fromCharCode(0xfeff);
 
 /** Native file picker anchored to the calling window (falls back to a modeless dialog). */
-function pickOpenPath(event: IpcMainInvokeEvent, title: string): string | undefined {
+function pickOpenPath(event, title: string): string | undefined {
   const win = BrowserWindow.fromWebContents(event.sender);
   const options: Electron.OpenDialogSyncOptions = {
     title,
@@ -20,11 +20,7 @@ function pickOpenPath(event: IpcMainInvokeEvent, title: string): string | undefi
   return result?.[0];
 }
 
-function pickSavePath(
-  event: IpcMainInvokeEvent,
-  title: string,
-  defaultName: string,
-): string | undefined {
+function pickSavePath(event, title: string, defaultName: string): string | undefined {
   const win = BrowserWindow.fromWebContents(event.sender);
   const options: Electron.SaveDialogSyncOptions = {
     title,
@@ -36,34 +32,26 @@ function pickSavePath(
 }
 
 export function registerImportExportHandlers(): void {
-  ipcMain.handle(
-    Channels.IMPORT_EXPORT_PREVIEW,
-    ipcHandle((event: IpcMainInvokeEvent, arg: { targetAccountId: number }) => {
-      const filePath = pickOpenPath(event, 'Import movements from CSV');
-      if (!filePath) return null;
-      const content = fs.readFileSync(filePath, 'utf8');
-      return importExportService.previewImport(content, arg.targetAccountId);
-    }),
-  );
+  handle(Channels.IMPORT_EXPORT_PREVIEW, (event, arg: { targetAccountId: number }) => {
+    const filePath = pickOpenPath(event, 'Import movements from CSV');
+    if (!filePath) return null;
+    const content = fs.readFileSync(filePath, 'utf8');
+    return importExportService.previewImport(content, arg.targetAccountId);
+  });
 
-  ipcMain.handle(
+  handle(
     Channels.IMPORT_EXPORT_COMMIT,
-    ipcHandle(
-      (_event: IpcMainInvokeEvent, arg: { drafts: MovementDraftT[]; targetAccountId: number }) =>
-        importExportService.commitImport(arg.drafts, arg.targetAccountId),
-    ),
+    (_event, arg: { drafts: MovementDraftT[]; targetAccountId: number }) =>
+      importExportService.commitImport(arg.drafts, arg.targetAccountId),
   );
 
-  ipcMain.handle(
-    Channels.IMPORT_EXPORT_EXPORT,
-    ipcHandle((event: IpcMainInvokeEvent, filter?: MovementFilter) => {
-      // Serialize first so a tentative-in-selection rejection happens before the save dialog opens.
-      const csv = importExportService.exportMovements(filter);
-      const savePath = pickSavePath(event, 'Export movements to CSV', 'movements.csv');
-      if (!savePath) return null;
-      // UTF-8 BOM so Excel opens accented text correctly.
-      fs.writeFileSync(savePath, BOM + csv, 'utf8');
-      return savePath;
-    }),
-  );
+  handle(Channels.IMPORT_EXPORT_EXPORT, (event, filter?: MovementFilter) => {
+    // Serialize first so a tentative-in-selection rejection happens before the save dialog opens.
+    const csv = importExportService.exportMovements(filter);
+    const savePath = pickSavePath(event, 'Export movements to CSV', 'movements.csv');
+    if (!savePath) return null;
+    // UTF-8 BOM so Excel opens accented text correctly.
+    fs.writeFileSync(savePath, BOM + csv, 'utf8');
+    return savePath;
+  });
 }

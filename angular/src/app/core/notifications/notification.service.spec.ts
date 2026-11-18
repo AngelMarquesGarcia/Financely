@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Dialog } from '@angular/cdk/dialog';
 import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -6,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { NotificationHostComponent } from './notification-host.component';
 import { NotificationService } from './notification.service';
 import { equals } from './prompt-validators';
+import { AppError, AppErrorCode } from '@shared/error-codes';
 
 @Component({ imports: [NotificationHostComponent], template: '<app-notification-host />' })
 class Host {}
@@ -166,6 +168,31 @@ describe('NotificationService', () => {
       )!;
       expect(popup.querySelector('button[aria-label="Close"]')).not.toBeNull();
       expect(popup.textContent).toContain('All fine.');
+    });
+  });
+
+  describe('notifyError', () => {
+    it("toasts an AppError with its severity and its code's text", () => {
+      const toast = vi.spyOn(service, 'toast');
+      service.notifyError(new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED));
+      expect(toast).toHaveBeenCalledWith('warning', 'Account name cannot be empty.');
+    });
+
+    it('toasts anything else as an error with the generic text', () => {
+      const toast = vi.spyOn(service, 'toast');
+      service.notifyError(new Error('boom'));
+      expect(toast).toHaveBeenCalledWith('error', 'Something went wrong.');
+    });
+
+    it('shows a popup with overrides when asked', () => {
+      const popup = vi.spyOn(service, 'popup');
+      service.notifyError(new AppError(AppErrorCode.UNKNOWN), {
+        as: 'popup',
+        type: 'info',
+        title: 'Title',
+        text: 'Body',
+      });
+      expect(popup).toHaveBeenCalledWith('info', 'Title', 'Body');
     });
   });
 });

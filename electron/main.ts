@@ -11,11 +11,16 @@ import { registerSettingsHandlers } from './ipc/settings.handler';
 import { registerPeriodSummaryHandlers } from './ipc/period-summaries.handler';
 import { registerImportExportHandlers } from './ipc/import-export.handler';
 import { registerDatabaseHandlers } from './ipc/database.handler';
+import { registerDevHandlers } from './ipc/dev.handler';
 import { periodSummaryService } from './services/period-summary.service';
 import { PATHS } from './config/paths';
 import { getStartURL } from './config/environment';
+import { setupLogging } from './logging';
 
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, dialog } from 'electron';
+import log from 'electron-log/main';
+
+setupLogging();
 
 app.commandLine.appendSwitch('remote-debugging-port', '9223');
 
@@ -36,7 +41,19 @@ const createWindow = () => {
   win.loadURL(getStartURL());
 };
 
-app.whenReady().then(() => {
+/**
+ * A startup failure (e.g. the database migration) happens before any window can show a toast, so it's
+ * logged and shown in a native error box, and the app quits.
+ */
+function failStartup(error: unknown): void {
+  log.error('Startup failed:', error);
+  const detail = error instanceof Error ? error.message : String(error);
+  dialog.showErrorBox('Financely could not start', detail);
+  app.quit();
+}
+
+function start(): void {
+  log.info(`Financely ${app.getVersion()} starting`);
   registerMovementHandlers();
   registerPeriodicMovementHandlers();
   registerTransferHandlers();
@@ -49,5 +66,8 @@ app.whenReady().then(() => {
   registerPeriodSummaryHandlers();
   registerImportExportHandlers();
   registerDatabaseHandlers();
+  if (!app.isPackaged) registerDevHandlers();
   createWindow();
-});
+}
+
+app.whenReady().then(start).catch(failStartup);

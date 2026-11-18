@@ -204,6 +204,6 @@ export class DashboardComponent implements OnInit {
   }
 
   private errorText(e: unknown): string {
-    return this.errors.resolve(e instanceof Error ? e.message : String(e));
+    return this.errors.describe(e);
   }
 }

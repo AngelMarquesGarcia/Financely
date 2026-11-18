@@ -6,6 +6,8 @@ Financely is a desktop personal-finance app (accounts, envelopes, movements, tra
 
 Stack: Angular 22 (standalone components, Tailwind 4, spartan/ui) as the renderer, Electron as the main process, SQLite via `better-sqlite3` as the local database, with types shared between both in `shared/`. The backend is functionally complete; the frontend is being rebuilt from scratch in `angular/`, with the old one kept for reference in `angular_old/`.
 
+**ATRA** (`C:\Users\burak\OneDrive - Universidad Rey Juan Carlos\Curso 4\TFG\ATRA\2024-Atra`) is an earlier Spring Boot + Angular project the user built without AI. It's sometimes referenced to see how something was built there and whether it can be replicated here. Backend in `src/main/java/codeurjc_students/atra/`, frontend in `frontend/ATRA/`.
+
 Read [README.md](README.md) for the project structure, IPC architecture, scripts, testing, tooling and the table of every doc, and [methodology.md](methodology.md) for how work is done.
 
 ---
@@ -21,7 +23,7 @@ Read [README.md](README.md) for the project structure, IPC architecture, scripts
 - **Terminology:** use the terms in the docs exactly (overlays: `functional/overlays.md`) and update the doc first when a meaning changes.
 - **Docs:** read [README.md](README.md)'s documentation table to know which doc holds what. New pitfalls go to the area's usage doc, problems to `tracking/known-issues.md`, pending work to `tracking/next-steps.md`.
 - **Copying from `angular_old/`:** check the _Deprecated (angular_old)_ list in `tracking/next-steps.md` first, so its known problems aren't carried over.
-- **Commits:** only when asked. Personal exported data (`resources/personal/`) is gitignored and must never be committed.
+- **Commits:** only when asked. Before committing, check `tracking/next-steps.md` and update it (remove what's done, record what was decided or newly queued). Personal exported data (`resources/personal/`) is gitignored and must never be committed.
 - **Brief answers:** the user prefers them.
 - **Ports:** 4200 is the user's own `ng serve`; for previews use port 4300 (`angular-preview-4300` in `D:\Universidad\TFG\.claude\launch.json`).
 - **Electron testing safety:** when launching the Electron app to verify something, use `--user-data-dir=<scratch dir>` so the user's database (`%APPDATA%\electron_test_project\electron_database.db`) is never touched. Before attaching over CDP, check who owns ports 9223 (`main.ts` hardcodes `remote-debugging-port 9223`) and 4200; if they're the user's, don't attach. Only stop processes you started.

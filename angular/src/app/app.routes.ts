@@ -18,6 +18,13 @@ export const routes: Routes = [
               (m) => m.OverlaysTestComponent,
             ),
         },
+        {
+          path: 'test/errors',
+          loadComponent: () =>
+            import('./features/test/errors/errors-test.component').then(
+              (m) => m.ErrorsTestComponent,
+            ),
+        },
       ]
     : []),
 ];

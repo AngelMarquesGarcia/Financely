@@ -14,9 +14,12 @@ import type {
   ConfirmOptions,
   NotificationCorner,
   NotificationType,
+  NotifyErrorOptions,
   PromptOptions,
 } from './notification.types';
 import { Prompt, type PromptSetup, type Simplify } from './prompt';
+import { AppError } from '@shared/error-codes';
+import { ErrorTextService } from '../services/error-text.service';
 
 export const MAX_VISIBLE_NOTIFICATIONS = 15;
 /**
@@ -45,6 +48,7 @@ const DIALOG_BACKDROP_CLASS = 'bg-backdrop! backdrop-blur-none!';
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly dialogs = inject(HlmDialogService);
+  private readonly errorText = inject(ErrorTextService);
   private openDialogRef: BrnDialogRef<NotificationDialogResult | undefined> | null = null;
   /** Notifications on screen, by identity: how many times shown, and their Sonner id. */
   private readonly onScreen = new Map<string, { count: number; sonnerId: string }>();
@@ -194,6 +198,21 @@ export class NotificationService {
   }
   popupInfo(title: string, text?: string): void {
     this.popup('info', title, text);
+  }
+
+  /**
+   * Shows a caught error, the same way the global ErrorHandler does, so handled and unhandled errors
+   * look alike. Only shows it: never logs or rethrows.
+   * - Default: a toast of the error's severity (an AppError's; `error` for anything else), titled
+   *   with its text (the code's text, or the generic text).
+   * - `as: 'popup'` shows a popup instead; `text` is its body (ignored by a toast).
+   * - `type` and `title` override the defaults.
+   */
+  notifyError(error: unknown, options: NotifyErrorOptions = {}): void {
+    const type = options.type ?? (error instanceof AppError ? error.severity : 'error');
+    const title = options.title ?? this.errorText.describe(error);
+    if (options.as === 'popup') this.popup(type, title, options.text);
+    else this.toast(type, title);
   }
 
   setCorner(corner: NotificationCorner): void {

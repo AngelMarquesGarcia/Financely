@@ -1,7 +1,7 @@
 # Financely — Technical Reference
 
 Low-level companion to [functional-overview.md](./functional-overview.md): data flow, schema, and the
-non-obvious algorithms. Read the overview first for the *why*; this is the *how*.
+non-obvious algorithms. Read the overview first for the _why_; this is the _how_.
 
 ## Architecture & data flow
 
@@ -16,8 +16,10 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
   by structured clone. `shared/domain.ts` holds classes with behavior (`Movement`, `Period`, …), each
   with `static from(dto)`. **Handlers are the only conversion boundary** — they map T→class on the way
   in; services never see wire types for entities; structured clone serializes classes back out.
-- **Errors:** services throw `AppError(AppErrorCode.X)` (message === code, survives IPC); `ipcHandle`
-  normalizes SQLite errors; the renderer's `ErrorTextService` resolves codes to text (i18n seam).
+- **Errors:** services throw `AppError(AppErrorCode.X)`; `handle()` turns every outcome into an
+  `IpcResult` envelope (SQLite constraint errors → `CONSTRAINT_VIOLATION`, the rest → `UNKNOWN`,
+  logged); the renderer's `ErrorTextService` resolves codes to text (i18n seam). Full flow:
+  `error-handling.md`.
 - **Money/date:** integer cents; dates stored as ISO `YYYY-MM-DD` text, converted Date↔ISO in the
   repository (TZ-stable via local components). Month comparisons use `strftime('%m')−1` (0-indexed).
 
@@ -48,6 +50,7 @@ row: base (all-inclusive), `withoutAnomalies`, `compoundAdjusted`, `compoundAdju
 anchors on the envelope's (or account's) `startingBalance`.
 
 **Dirty-state machine** (`CLEAN | MODIFIED | DIRTY`):
+
 - `MODIFIED` = aggregates need recompute from movements; `DIRTY` = aggregates fine, only ending-balance
   needs re-chaining from a dirtied predecessor.
 - A mutation marks its period `MODIFIED` and every later period of the same envelope `DIRTY`.
@@ -83,7 +86,7 @@ cursor to now (no back-fill). Early/additional instantiation is **confirmed** an
 Skipping the current month (`skipCurrentMonth`) sets the cursor to the current month without creating
 an instance; it fails if this month's instance already exists.
 
-**Reconcile-first guard:** `create`/`confirm` of a *confirmed* movement asserts the account's previous
+**Reconcile-first guard:** `create`/`confirm` of a _confirmed_ movement asserts the account's previous
 month holds no tentative (`hasTentativeInAccountMonth`), else `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`.
 
 ## Compound re-attribution
@@ -91,12 +94,13 @@ month holds no tentative (`hasTentativeInAccountMonth`), else `MOVEMENT_PREVIOUS
 Invariant **D1**: a compound never touches balances/`netTransfers`/overflow — only the two
 `compound_adj_*` stat mirrors. `computeCompoundAdjusted(period, rawMovements)` → `{adjusted,
 adjustedWithoutAnomalies} | null`:
+
 - `reattributesAtLevel(c, envelopeId) = c.hasOwnerMonth() && (envelopeId == null || c.isCancelable)` —
   at account level both grouping and cancelable re-attribute; at envelope level only cancelable (a
   grouping's children keep counting in their real envelope, D4).
 - `getOwnedInPeriod(acct,y,m)` finds compounds anchored here; inject their children — a cancelable set
   as **one net** contribution (skipped if net 0), a grouping as **each child individually** (`amount =
-  full at account level, envelope share otherwise`).
+full at account level, envelope share otherwise`).
 - Children physically in this period whose compound re-attributes are **removed** from the raw set.
 - Computed twice (with/without anomalous); returns `null` when equal to the raw aggregates.
 

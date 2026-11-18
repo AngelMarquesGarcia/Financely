@@ -72,8 +72,109 @@ export const AppErrorCode = {
 
 export type AppErrorCode = (typeof AppErrorCode)[keyof typeof AppErrorCode];
 
+/**
+ * How serious a failure is, which also picks how it's shown by default (the notification type).
+ * `warning`: the user can fix it by changing what they did (a missing field, a domain rule, an item
+ * that no longer exists). `error`: the backend failed. See docs/functional/error-handling.md.
+ */
+export type ErrorSeverity = 'warning' | 'error';
+
+/**
+ * Default severity of each code; a throw can override it. A Record over every code, so adding a code
+ * without a severity doesn't compile.
+ */
+export const ERROR_SEVERITY: Record<AppErrorCode, ErrorSeverity> = {
+  MOVEMENT_NAME_REQUIRED: 'warning',
+  MOVEMENT_AMOUNT_INVALID: 'warning',
+  MOVEMENT_DATE_INVALID: 'warning',
+  MOVEMENT_CATEGORY_REQUIRED: 'warning',
+  MOVEMENT_ENVELOPE_REQUIRED: 'warning',
+  MOVEMENT_ID_INVALID: 'warning',
+  MOVEMENT_PREVIOUS_MONTH_TENTATIVE: 'warning',
+  MOVEMENT_NOT_TENTATIVE: 'warning',
+  MOVEMENT_SPLIT_SUM_MISMATCH: 'warning',
+  MOVEMENT_SPLIT_AMOUNT_INVALID: 'warning',
+  MOVEMENT_SPLIT_ENVELOPE_INVALID: 'warning',
+  PERIODIC_NAME_REQUIRED: 'warning',
+  PERIODIC_NAME_DUPLICATE: 'warning',
+  PERIODIC_AMOUNT_INVALID: 'warning',
+  PERIODIC_DAY_INVALID: 'warning',
+  PERIODIC_ACCOUNT_REQUIRED: 'warning',
+  PERIODIC_CATEGORY_REQUIRED: 'warning',
+  PERIODIC_ENVELOPE_REQUIRED: 'warning',
+  PERIODIC_NOT_FOUND: 'warning',
+  PERIODIC_DELETE_HAS_INSTANCES: 'warning',
+  PERIODIC_DATE_FUTURE: 'warning',
+  PERIODIC_ALREADY_INSTANTIATED: 'warning',
+  COMPOUND_NAME_REQUIRED: 'warning',
+  COMPOUND_NOT_FOUND: 'warning',
+  COMPOUND_TOO_FEW_CHILDREN: 'warning',
+  COMPOUND_CROSS_ACCOUNT: 'warning',
+  COMPOUND_CHILD_SPLIT: 'warning',
+  COMPOUND_CHILD_PERIODIC: 'warning',
+  COMPOUND_CHILD_TENTATIVE: 'warning',
+  COMPOUND_CHILD_ALREADY_PARENTED: 'warning',
+  COMPOUND_CHILD_NOT_MEMBER: 'warning',
+  COMPOUND_CANCELABLE_MULTI_ENVELOPE: 'warning',
+  COMPOUND_OWNER_MONTH_INVALID: 'warning',
+  COMPOUND_ANOMALY_CHILD_CONFLICT: 'warning',
+  CATEGORY_NAME_REQUIRED: 'warning',
+  CATEGORY_DELETE_DEFAULT: 'warning',
+  CATEGORY_NO_DEFAULT: 'warning',
+  ACCOUNT_NAME_REQUIRED: 'warning',
+  ACCOUNT_DELETE_DEFAULT: 'warning',
+  ENVELOPE_NAME_REQUIRED: 'warning',
+  ENVELOPE_ACCOUNT_REQUIRED: 'warning',
+  ENVELOPE_UPDATE_DEFAULT: 'warning',
+  ENVELOPE_DELETE_DEFAULT: 'warning',
+  ENVELOPE_NO_ACCOUNT: 'warning',
+  ENVELOPE_ACCOUNT_NO_DEFAULT: 'warning',
+  ENVELOPE_NOT_FOUND: 'warning',
+  ENVELOPE_BUDGET_NEGATIVE: 'warning',
+  ENVELOPE_MAXSAVINGS_NEGATIVE: 'warning',
+  ENVELOPE_OVERFLOWS_TO_SELF: 'warning',
+  TRANSFER_SAME_ENVELOPE: 'warning',
+  TRANSFER_AMOUNT_INVALID: 'warning',
+  TRANSFER_CROSS_ACCOUNT: 'warning',
+  TRANSFER_DATE_INVALID: 'warning',
+  TRANSFER_NOT_FOUND: 'warning',
+  ACCOUNT_NOT_FOUND: 'warning',
+  PERIODSUMMARY_NOT_FOUND: 'warning',
+  MOVEMENT_NOT_FOUND: 'warning',
+  INCORRECT_PARAMETERS: 'warning',
+  ENVELOPE_ORPHAN_DEFAULT: 'warning',
+  TAG_TYPE_REQUIRED: 'warning',
+  TAG_NAME_REQUIRED: 'warning',
+  EXPORT_CONTAINS_TENTATIVE: 'warning',
+  IMPORT_ACCOUNT_HAS_TENTATIVE: 'warning',
+  IMPORT_MISSING_COLUMNS: 'warning',
+  BACKUP_FAILED: 'error',
+  RESTORE_INVALID_FILE: 'warning',
+  CONSTRAINT_VIOLATION: 'warning',
+  UNKNOWN: 'error',
+};
+
+/**
+ * Codes the backend already logs itself, with the original cause: UNKNOWN (the ipc wrapper) and
+ * BACKUP_FAILED (the backup handler). They're backend-owned failures, the 500s. When one goes
+ * unhandled in the renderer, the global handler prints it to DevTools but doesn't forward it, so it
+ * isn't logged twice.
+ */
+export const LOGGED_BY_BACKEND: ReadonlySet<AppErrorCode> = new Set<AppErrorCode>([
+  AppErrorCode.UNKNOWN,
+  AppErrorCode.BACKUP_FAILED,
+]);
+
+/**
+ * The error services throw for anything expected. Its message is the code. The backend sends the
+ * code and severity to the renderer, which rebuilds the same AppError (ElectronService).
+ */
 export class AppError extends Error {
-  constructor(public readonly code: AppErrorCode) {
+  constructor(
+    public readonly code: AppErrorCode,
+    public readonly severity: ErrorSeverity = ERROR_SEVERITY[code],
+  ) {
     super(code);
+    this.name = 'AppError';
   }
 }

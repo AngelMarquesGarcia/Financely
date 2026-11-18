@@ -6,11 +6,9 @@ ideas are in `known-issues.md`.
 
 ## Order
 
-1. Sort out the docs (in progress, 2026-11-15).
-2. Error handling (below): before the dashboard, so the migrated dashboard uses it from the start.
-3. Dashboard: apply the themes, redesign its components where needed, and build their expanded
+1. Dashboard: apply the themes, redesign its components where needed, and build their expanded
    versions.
-4. More pages.
+2. More pages.
 
 ## Decisions pending
 
@@ -25,26 +23,34 @@ settings" in `overlays.md`; settle which one it is when the settings page is des
 See the end of `style-guide.md`: navigation layout. The light-paper contrast issue is kept in
 `known-issues.md`, with the alternative colours.
 
+### Logging design
+
+Error handling is done; how the app logs is next. To define: what each level means and what's
+logged at each (e.g. handled errors at `debug`); each output's level (console, file) in dev and
+packaged; whether the file is written in dev; the format (level before process, padded columns);
+retention; the renderer's `log` API (`debug`/`warn`, not just `error`); source-mapped main-process
+stacks (a loader written by `esbuild.config.mjs` that enables source maps before the bundle loads);
+and no personal data (movement names, amounts) in the log.
+
 ### Splitting `ElectronService`
 
 Today one service wraps every backend call. Proposal: one thin service per backend area, mirroring
 `shared/interfaces.ts` (movements, periodic movements, envelopes, accounts, categories, tags, period
 summaries…), e.g. under `core/api/`.
 
-### Error handling
+### Domain classes in the renderer
 
-How errors are caught, shown and logged across the app. Settled so far: `NotificationService` only
-_shows_ errors, it never detects them. Options on the table:
-
-- `notifyError(error)` on `NotificationService` (backend error → readable text via
-  `ErrorTextService` → toast), next to a plain `toastError(text)`.
-- An RxJS operator, living outside `NotificationService`, that catches a stream's error and calls
-  `notifyError` (successor of `angular_old`'s `ErrorReporter.toast()`, which caught, resolved, toasted
-  and swallowed the error).
-- Angular's global `ErrorHandler` for anything uncaught.
-  Questions: which errors deserve a toast vs an inline message (the dashboard currently shows load and
-  action errors inline); swallow or rethrow after notifying; whether to log errors to a file from the
-  main process.
+Data crosses IPC as plain objects: an `Account` sent by the backend arrives as an `AccountT`, without
+its methods. Proposal: `ElectronService` rebuilds the domain classes (`Account.from(…)`, the same
+`from()` the handlers use on the way in), so the renderer gets `Movement`, `Period`, `PeriodSummary`…
+with their methods (`isSplitMovement()`, `getPeriod()`, `getAvailableBudget()`…). The classes are
+already in `shared/`, so logic stays on the object instead of in a utils file. Reviewed 18/11: no
+real reason against (converting even thousands of rows costs milliseconds, less than the IPC copy
+itself). What it takes: a `map(X.from)` per entity-returning method in `ElectronService`, whose
+return types become the classes (a missing map is then a type error); the `*T` types stay as the
+wire format (DTOs); edited copies need `X.from({ ...x, field })` to keep the methods; spec fixtures
+build instances. Update the README's "dual representation". Pending the user's go. Fits with
+splitting `ElectronService` (above).
 
 ### Overlay details still open
 
@@ -72,8 +78,6 @@ Define which pages the app has and what each holds, to know which components are
   `tailwind.css` and only the dev test pages switch to them. When the dashboard moves to the new style
   guide, make one of them the default, add a theme setting, and delete `paper` (`style-guide.md`
   already describes Café and Neon).
-- Sort out the docs: decide which files exist and what each holds (where pitfalls, decisions and APIs
-  go), so new notes have an obvious home. Through conversation with Claude new docs or sections are created, those need to be consolidated and I need to get a proper mental image of what docs exist in order to not just say "add this to whatever".
 - Style-guide page (dev-only route `/style-guide`, not started): the in-app version of the design HTML,
   i.e. foundations from `style-guide.md`, then the generic components. Scope: generic building blocks only, no domain
   components.
@@ -103,6 +107,11 @@ Ported from the "Pasos siguientes" section of `change_history.md` (translated).
 Problems in the old frontend, now `angular_old/`. Not to be worked on: they go away when
 `angular_old/` is deleted, once the new frontend has matured. **Check this list before copying
 anything from `angular_old/`**, so the problem isn't brought along.
+
+- **Doesn't work against the current backend** (since 2026-11-17): IPC calls now resolve to an
+  `IpcResult` envelope (`functional/error-handling.md`), while its `ElectronService` and
+  `ErrorReporter` expect bare values and rejected calls. `npm run start:old` type-checks with errors
+  and fails at runtime. Its error handling (`ErrorReporter.toast()`) is superseded.
 
 - **`DataTableComponent` and `FilterPanelComponent`** (from the 2026-05-14 audit): never extracted;
   `MovementsListComponent` was the only caller of the filter shell.

@@ -87,4 +87,9 @@ export const Channels = {
   DB_RESTORE: 'database:restore',
   DB_DROP_ALL: 'database:dropAllTables',
   DB_SEED_EXAMPLE: 'database:seedExampleData',
+
+  DEV_FAIL: 'dev:fail',
 } as const;
+
+/** Any channel name (a value of Channels). */
+export type Channel = (typeof Channels)[keyof typeof Channels];

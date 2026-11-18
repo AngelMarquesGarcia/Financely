@@ -1,4 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
+// Bridges renderer logs to the main process (electron-log; set up in logging.ts).
+import 'electron-log/preload';
 import { Channels } from './ipc/channels';
 import {
   MovementT,
@@ -15,6 +17,7 @@ import {
   NewCompoundChild,
   MovementDraftT,
 } from '../shared/types';
+import type { DevFailure } from '../shared/interfaces';
 
 type NewPeriodicTemplate = Omit<
   PeriodicMovementT,
@@ -236,4 +239,9 @@ contextBridge.exposeInMainWorld('database', {
   restore: () => ipcRenderer.invoke(Channels.DB_RESTORE),
   dropAllTables: () => ipcRenderer.invoke(Channels.DB_DROP_ALL),
   seedExampleData: () => ipcRenderer.invoke(Channels.DB_SEED_EXAMPLE),
+});
+
+// DEV ONLY: the handler is registered only when the app isn't packaged (see dev.handler.ts).
+contextBridge.exposeInMainWorld('dev', {
+  fail: (kind: DevFailure) => ipcRenderer.invoke(Channels.DEV_FAIL, kind),
 });

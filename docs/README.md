@@ -21,6 +21,8 @@ use them) and `tracking/` (what was done and what's left).
 | `technical-reference.md`     | Backend internals: data flow, schema, period summary engine, splits, overflow, periodic generation, compound re-attribution, CSV, invariants |
 | `API_CONTRACT.md`            | The IPC API: every `window.*` method with its parameters, behaviour and errors                                                               |
 | `CompoundMovement-spec.md`   | Spec for compound movements: concept, use cases, decisions, implementation (Spanish)                                                         |
+| `communication-flow.md`      | Step by step (and as a sequence diagram), what happens when the renderer calls the backend                                                   |
+| `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                           |
 | `overlays.md`                | Overlays: components, terminology, rules and decisions                                                                                       |
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                              |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                        |
@@ -69,6 +71,7 @@ angular/
 ├── src/
 │   ├── app/
 │   │   ├── core/                                 # App-wide singletons
+│   │   │   ├── errors/                           # Global ErrorHandler and the renderer logger
 │   │   │   ├── notifications/                    # NotificationService: alert/confirm/prompt dialogs, toasts, popups
 │   │   │   ├── services/
 │   │   │   │   ├── electron.service.ts           # RxJS wrapper over the IPC API
@@ -125,7 +128,7 @@ Angular 22, **standalone components only** (no NgModule), Tailwind 4 and spartan
 electron/
 ├── ipc/
 │   ├── channels.ts                       # IPC channel name constants
-│   ├── ipc-utils.ts                      # ipcHandle() — normalizes errors to AppErrorCode before IPC
+│   ├── ipc-utils.ts                      # handle(): registers handlers, wraps results in IpcResult
 │   ├── movements.handler.ts
 │   ├── categories.handler.ts
 │   ├── accounts.handler.ts
@@ -190,6 +193,7 @@ electron/
 │   ├── environment.ts
 │   └── paths.ts
 ├── constants.ts                          # Table name constants (tables object)
+├── logging.ts                            # electron-log setup: console, file, renderer forwarding
 ├── main.ts                               # Entry point of the main process
 ├── preload.ts                            # Bridges IPC to the renderer (contextBridge)
 ├── esbuild.config.mjs                    # Bundles main + preload → dist/main/
@@ -202,13 +206,13 @@ The main process is bundled by **esbuild**, not `tsc` — TypeScript here is typ
 
 **Where to put new things:**
 
-| What                       | Where                               |
-| -------------------------- | ----------------------------------- |
-| New IPC channel            | Add to `ipc/channels.ts`            |
-| New IPC handler            | `ipc/<feature>.handler.ts`          |
-| Business logic / DB access | `services/<feature>.service.ts`     |
-| Backend test               | `__tests__/services/<name>.test.ts` |
-| Backend test mock          | `__tests__/mocks/`                  |
+| What                       | Where                                                               |
+| -------------------------- | ------------------------------------------------------------------- |
+| New IPC channel            | Add to `ipc/channels.ts`                                            |
+| New IPC handler            | `ipc/<feature>.handler.ts`                                          |
+| Business logic / DB access | `services/<feature>.service.ts`                                     |
+| Backend test               | `__tests__/services/<name>.test.ts` (IPC wrapper: `__tests__/ipc/`) |
+| Backend test mock          | `__tests__/mocks/`                                                  |
 
 ### `shared/` — Shared types
 
@@ -356,20 +360,20 @@ npm run format         # apply Prettier
 
 ## Electron / IPC architecture
 
-The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. All communication with the main process flows through Electron's IPC, with the **preload script** acting as the security boundary.
+The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. All communication with the main process flows through Electron's IPC, with the **preload script** acting as the security boundary. What happens step by step during a call, with a sequence diagram, is in `functional/communication-flow.md`; failures and logging in `functional/error-handling.md`.
 
 ```
 [ Angular component ]
         │ subscribe()
         ▼
 [ ElectronService ]            angular/src/app/core/services/electron.service.ts
-        │ wraps Promises into RxJS Observables
+        │ unwraps the IpcResult envelope, returns an RxJS Observable
         ▼
 [ window.movements / .categories / .accounts / .envelopes / .tags / .settings / .periodSummaries / .periodicMovements / .transfers / .compoundMovements / .importExport / .database ]   (contextBridge)
         │ ipcRenderer.invoke(Channels.X, payload)
         ▼
 ─────────── IPC boundary (preload.ts → main.ts) ───────────
-        │ ipcMain.handle(Channels.X, …)
+        │ handle(Channels.X, …) → ipcMain.handle, wraps the result in IpcResult
         ▼
 [ IPC handler ]                electron/ipc/<feature>.handler.ts
         │ delegates to a service
@@ -392,19 +396,19 @@ The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. A
 - **`preload.ts`** — Runs in a privileged context with access to both `ipcRenderer` and the renderer's `window`. Uses `contextBridge.exposeInMainWorld()` to publish a typed surface (`window.movements`, `window.categories`, etc.) and nothing else. The renderer cannot reach IPC any other way.
 - **`ipc/channels.ts`** — Single source of truth for channel names. Both `preload.ts` and the handlers import from here, so there is no string typo class of bug.
 - **`ipc/*.handler.ts`** — Bind a channel to a service function. Each handler receives `IpcMainInvokeEvent` plus the typed payload, calls the service, returns the result. Handlers should remain thin — keep logic in services.
-- **`ipc/ipc-utils.ts`** — `ipcHandle()` wrapper normalizes errors (native SQLite → `CONSTRAINT_VIOLATION`, everything else → `UNKNOWN`) before they cross the IPC boundary. Always wrap handler bodies with it.
+- **`ipc/ipc-utils.ts`** — `handle(channel, fn)` is the only way to register a handler: it wraps the result in an `IpcResult` envelope and turns thrown errors into `{ ok: false, code, severity }` (native SQLite → `CONSTRAINT_VIOLATION`, anything unexpected → `UNKNOWN`, logged). See `functional/error-handling.md`.
 - **`services/*.service.ts`** — Validation and business logic (delete-with-reassign, default enforcement, input validation). No Electron dependency; easy to test.
 - **`repository/*.service.ts`** — SQL queries only. Services delegate all DB access here. The repository layer exposes typed methods; raw `Database` access is only needed for transactions.
-- **`shared/interfaces.ts`** — Defines the IPC contract (`Movements`, `Categories`, `Accounts`, `Envelopes`, `Tags`, `Settings`). The renderer imports these to type `window.*` (via `angular/src/app/types/global.d.ts`); the backend imports them so handler signatures match.
-- **`angular/.../core/services/error-text.service.ts`** — Caller-side companion of `ipcHandle()`: turns an `AppErrorCode` into readable text. How errors reach the user (toast, inline message) is still being decided (`tracking/next-steps.md`, Error handling).
+- **`shared/interfaces.ts`** — Defines the IPC contract (`Movements`, `Categories`, `Accounts`, `Envelopes`, `Tags`, `Settings`…) as the renderer receives it: every method resolves to an `IpcResult<T>` envelope (`shared/ipc-result.ts`). The renderer imports these to type `window.*` (via `angular/src/app/types/global.d.ts`). Nothing checks that a handler really returns that type: it's kept in sync by hand.
+- **`angular/.../core/services/error-text.service.ts`** — Turns an `AppErrorCode` into readable text. `ElectronService` unwraps every envelope (the data, or an `AppError`); callers handle errors, and `core/errors/app-error-handler.ts` catches what they don't. See `functional/error-handling.md`.
 
 **Adding a new IPC call:**
 
 1. Add a constant to `electron/ipc/channels.ts`.
-2. Add the method to the relevant interface in `shared/interfaces.ts` (or create a new one).
+2. Add the method to the relevant interface in `shared/interfaces.ts` (or create a new one), returning `Promise<IpcResult<…>>`.
 3. Expose it via `contextBridge` in `electron/preload.ts`.
-4. Register a handler in `electron/ipc/<feature>.handler.ts` and call `register…Handlers()` from `main.ts`.
-5. Use it from the renderer through `ElectronService`.
+4. Register a handler with `handle(channel, fn)` in `electron/ipc/<feature>.handler.ts` and call `register…Handlers()` from `main.ts`.
+5. Use it from the renderer through `ElectronService`, wrapping the call in `this.call(…)`.
 
 ---
 
@@ -420,7 +424,7 @@ Three distinct test runners cover three layers. Each lives where its code lives.
 - **Setup**: `angular/src/vitest.setup.ts` initializes Angular's `TestBed` with the dynamic browser platform and pulls in `@testing-library/jest-dom` matchers.
 - **Convention**: tests are **co-located** alongside their source file, e.g. `app.component.spec.ts` next to `app.component.ts`.
 - **Shared fixtures / mocks**: `angular/src/testing/` (`fixtures.ts`).
-- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, utils and chart data, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
+- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), utils and chart data, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
 
 Run them with:
 

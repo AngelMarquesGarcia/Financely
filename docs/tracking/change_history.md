@@ -799,3 +799,23 @@ Servicio para los overlays predefinidos (layout fijo, solo texto configurable), 
 - Neon define su propia paleta de sobres: el décimo color pasa de tinta (invisible sobre las tarjetas de Neon) a papel, como en el diseño. `--brand-soft` de Neon y su fondo atenuado (45%) también se igualan al diseño.
 
 ---
+
+## 16/11/2026 – 18/11/2026
+
+### Gestión de errores
+
+- Se diseña e implementa la gestión de errores de punta a punta; queda descrita en [error-handling.md](../functional/error-handling.md). Se toma como referencia ATRA (el proyecto Spring + Angular anterior, hecho sin IA), cuyo `@RestControllerAdvice` hacía en el backend lo que aquí hace el envoltorio de los handlers; su interceptor del frontend mostraba todos los errores y provocaba notificaciones duplicadas, lo que se evita aquí.
+- **Backend.** Los servicios siguen lanzando `AppError(code)`, que ahora lleva también una gravedad (`warning` si el usuario puede corregirlo cambiando lo que hizo, `error` si falla el backend), con un valor por defecto por código en la tabla `ERROR_SEVERITY` de `shared/error-codes.ts`. `handle(channel, fn)` en `electron/ipc/ipc-utils.ts` sustituye a `ipcHandle()` y es la única forma de registrar un handler: cubre handlers síncronos y asíncronos y devuelve siempre un sobre `IpcResult` (`{ ok: true, data }` o `{ ok: false, code, severity }`, en `shared/ipc-result.ts`). Los errores de restricción de SQLite pasan a `CONSTRAINT_VIOLATION` (detectados por su `code`, no por el texto); cualquier otro se registra en el log con el error original y llega al renderer como `UNKNOWN`, sin detalles internos.
+- `shared/interfaces.ts` declara ahora el sobre en los 77 métodos, para que lo que se lee sea lo que llega al renderer.
+- **Frontend.** `ElectronService` desenvuelve el sobre en la propia promesa (`call()` + `unwrap()`): devuelve los datos o lanza el `AppError` con el código y la gravedad del backend, también si nadie se suscribe. `ErrorTextService` pasa a `text(code)` y `describe(error)`, sin la expresión regular que sacaba el código del mensaje de Electron; su tabla cubre todos los códigos (se añaden los cuatro que faltaban). `NotificationService.notifyError()` muestra un error capturado igual que el manejador global (toast o popup; tipo y título sobrescribibles).
+- **Manejador global.** `AppErrorHandler` sustituye al `ErrorHandler` de Angular (con `provideBrowserGlobalErrorListeners()`): registra todo error no gestionado, muestra siempre los `AppError` y, de los errores propios del frontend, solo los de una lista de reglas (vacía por ahora); en desarrollo los muestra todos con el prefijo `Dev:`.
+- **Logs.** Se adopta `electron-log` (`electron/logging.ts`): consola siempre y fichero en `<userData>/logs/main.log` si la app está empaquetada o se lanza con `--log-file`. El renderer reenvía sus errores al proceso principal por el puente del preload (`electron-log/preload`); no se usa `electron-log/renderer`, cuyo Proxy hace que cualquier `await` sobre él se quede colgado. Un fallo al arrancar se registra y se muestra en un cuadro de error nativo antes de cerrar la app.
+- `UNKNOWN` y `BACKUP_FAILED` (`LOGGED_BY_BACKEND`) los registra ya el backend con su causa, así que el manejador global solo los muestra en la consola de DevTools, sin reenviarlos. Se recomienda (no es regla) que el código que gestiona un error lo escriba antes en consola.
+- En el log, la consola muestra una línea por error (mensaje y primer frame de código propio) y el fichero la pila completa; en ambos se acortan las rutas (`electron/log-format.ts`). Los errores del renderer se etiquetan `[renderer]` y un `AppError` se envía solo como su código.
+- Página de desarrollo `/test/errors`: un botón por cada camino que puede seguir un error, con lo que debería pasar y dónde mirarlo. Los casos del backend usan `dev:fail`, un canal que solo se registra si la app no está empaquetada.
+- Nuevo [communication-flow.md](../functional/communication-flow.md): el flujo de una petición paso a paso, con diagrama de secuencia.
+- Tests nuevos del envoltorio, del desenvolvido, del manejador global, de `notifyError`, de `dev:fail` y del formato de pilas.
+- `angular_old/` deja de funcionar con el backend (espera valores sin sobre); queda anotado en la lista de obsoletos.
+- `CLAUDE.md` añade ATRA como referencia y la regla de revisar `next-steps.md` antes de cada commit.
+
+---

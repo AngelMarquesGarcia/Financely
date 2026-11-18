@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { AppErrorCode } from '@shared/error-codes';
+import { AppError, AppErrorCode } from '@shared/error-codes';
 
-const ERROR_MESSAGES: Record<string, string> = {
+/** Text for every code. A Record over AppErrorCode, so a new code without text doesn't compile. */
+const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.MOVEMENT_NAME_REQUIRED]: 'Movement name cannot be empty.',
   [AppErrorCode.MOVEMENT_AMOUNT_INVALID]: 'Amount must be a positive whole number of cents.',
   [AppErrorCode.MOVEMENT_DATE_INVALID]: 'The movement date is invalid.',
@@ -53,6 +54,10 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Transfers are only allowed between envelopes of the same account.',
   [AppErrorCode.TRANSFER_DATE_INVALID]: 'The transfer date is invalid.',
   [AppErrorCode.TRANSFER_NOT_FOUND]: 'Transfer not found.',
+  [AppErrorCode.ACCOUNT_NOT_FOUND]: 'Account not found.',
+  [AppErrorCode.MOVEMENT_NOT_FOUND]: 'Movement not found.',
+  [AppErrorCode.PERIODSUMMARY_NOT_FOUND]: 'Monthly summary not found.',
+  [AppErrorCode.INCORRECT_PARAMETERS]: 'The request had invalid data.',
   [AppErrorCode.TAG_TYPE_REQUIRED]: 'Tag type cannot be empty.',
   [AppErrorCode.TAG_NAME_REQUIRED]: 'Tag name cannot be empty.',
   [AppErrorCode.COMPOUND_NAME_REQUIRED]: 'Compound name cannot be empty.',
@@ -88,21 +93,16 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 const FALLBACK = 'Something went wrong.';
 
+/** Readable text for backend errors (AppErrorCode). The seam where translations will go. */
 @Injectable({ providedIn: 'root' })
 export class ErrorTextService {
-  /**
-   * Maps an error to a human-readable message. Accepts a bare `AppErrorCode` (the `ipcHandle`
-   * contract) or a wrapped message — Electron rejects IPC calls with e.g.
-   * `"Error invoking remote method 'movement:create': Error: MOVEMENT_PREVIOUS_MONTH_TENTATIVE"`,
-   * so we also recover the code from any UPPER_SNAKE_CASE token in the string (trailing wins).
-   */
-  resolve(codeOrMessage: string): string {
-    const direct = ERROR_MESSAGES[codeOrMessage];
-    if (direct) return direct;
-    const token = codeOrMessage
-      .match(/[A-Z][A-Z0-9_]{2,}/g)
-      ?.reverse()
-      .find((t) => t in ERROR_MESSAGES);
-    return token ? ERROR_MESSAGES[token] : FALLBACK;
+  /** Text for a code. */
+  text(code: AppErrorCode): string {
+    return ERROR_MESSAGES[code] ?? FALLBACK;
+  }
+
+  /** Text for anything caught: an AppError's code text, or the generic text for anything else. */
+  describe(error: unknown): string {
+    return error instanceof AppError ? this.text(error.code) : FALLBACK;
   }
 }

@@ -5,7 +5,7 @@ process exposes to the Angular renderer. It exists so the frontend work that's a
 be planned against a precise picture of what the backend actually offers today — every method,
 its parameters, its return value, when to call it, and every error it can throw.
 
-For the *why* behind these entities and rules, read [functional-overview.md](./functional-overview.md)
+For the _why_ behind these entities and rules, read [functional-overview.md](./functional-overview.md)
 first. For internal algorithms (dirty-state machine, compound re-attribution, periodic generation),
 read [technical-reference.md](./technical-reference.md). This document only covers the **wire
 contract** — what crosses the IPC boundary.
@@ -34,17 +34,21 @@ contract** — what crosses the IPC boundary.
 
 ## Error handling contract
 
-Every handler is wrapped in `ipcHandle` ([`electron/ipc/ipc-utils.ts`](../electron/ipc/ipc-utils.ts)):
+Full flow in [`error-handling.md`](error-handling.md). Every handler is registered with `handle()`
+([`electron/ipc/ipc-utils.ts`](../electron/ipc/ipc-utils.ts)):
 
-- Services throw `new AppError(AppErrorCode.X)` — the error's `message` **is** the code string, so
-  it survives serialization across IPC intact. On the renderer, a rejected promise's `.message` is
-  one of the `AppErrorCode` values below (see [`shared/error-codes.ts`](../shared/error-codes.ts)).
-- A raw `better-sqlite3` constraint failure (`UNIQUE`/`SQLITE_CONSTRAINT` in the message, e.g. a
-  duplicate `name` the service itself didn't pre-check, or a foreign key pointing at a row that
-  doesn't exist) is normalized to `CONSTRAINT_VIOLATION`.
-  everything else uncaught becomes `UNKNOWN`.
-- The frontend's `ErrorTextService` maps every `AppErrorCode` to human-readable text (i18n seam) —
-  new backend error codes must be added there too.
+- Every method below resolves to an envelope, `IpcResult<T>`
+  ([`shared/ipc-result.ts`](../shared/ipc-result.ts)): `{ ok: true, data }` with the return value
+  described, or `{ ok: false, code, severity }`. It never rejects. Each method's **Returns** is the
+  `data`. `ElectronService` unwraps it: the data, or an `AppError` with that code and severity.
+- Services throw `new AppError(AppErrorCode.X)`; `code` is one of the `AppErrorCode` values below
+  ([`shared/error-codes.ts`](../shared/error-codes.ts)), `severity` its default from
+  `ERROR_SEVERITY` unless the throw set one.
+- A raw `better-sqlite3` constraint failure (e.g. a duplicate `name` the service itself didn't
+  pre-check, or a foreign key pointing at a row that doesn't exist) becomes `CONSTRAINT_VIOLATION`;
+  anything else unexpected becomes `UNKNOWN` (logged in the main process).
+- A new code needs a severity in `ERROR_SEVERITY` and a text in the frontend's `ErrorTextService`;
+  both are Records over every code, so a missing one doesn't compile.
 - Below, each method's **Errors** list is only the codes explicitly thrown by that call path; a
   malformed/nonexistent foreign key that isn't explicitly validated will surface as
   `CONSTRAINT_VIOLATION` instead (noted inline where relevant).
@@ -71,6 +75,7 @@ Every handler is wrapped in `ipcHandle` ([`electron/ipc/ipc-utils.ts`](../electr
 The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 
 ### `create(name, concept, quantityCents, isPositive, date, categoryId, envelopeIdMap, additionalNotes, isAnomalous)`
+
 `movement:create`
 
 - **What it does:** Creates a movement (manual, confirmed, non-periodic, non-compound). Validates
@@ -94,11 +99,12 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
     no way to create a tentative movement through this channel, only via periodic generation/import).
   - `CONSTRAINT_VIOLATION` — `categoryId`/envelope ids don't reference existing rows (FK failure;
     not pre-validated here, unlike the periodic-template path).
-- **Notes:** There is no way to target a non-default account or create a split/anomalous *tentative*
+- **Notes:** There is no way to target a non-default account or create a split/anomalous _tentative_
   movement through this call — those paths (periodic instantiation, import, compound children) go
   through `MovementService.create`'s extra internal parameters, which aren't exposed over this channel.
 
 ### `getAll(filter?)`
+
 `movement:getAll`
 
 - **What it does:** Lists movements, optionally filtered.
@@ -113,18 +119,20 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   the SQL layer).
 
 ### `getById(id)`
+
 `movement:getById`
 
 - **Returns:** `Promise<MovementT | undefined>` — `undefined` if not found (no throw).
 - **Use when:** Loading a single movement for a detail view or edit form.
 
 ### `update(movement)`
+
 `movement:update`
 
 - **What it does:** Full-object update. Re-validates name/amount/date/split. If the movement is a
   compound child, re-checks it still satisfies membership invariants (can't opt out of an anomalous
   parent, can't become split, can't change envelope under a cancelable compound). Recomputes every
-  period the movement's old *and* new split touch; re-chains later balances only if amount, sign,
+  period the movement's old _and_ new split touch; re-chains later balances only if amount, sign,
   month, or split actually changed (a metadata-only edit — category, notes, anomalous flag — refreshes
   the period's mirror without re-chaining). Re-checks overflow redirect if the stored movement is
   confirmed positive income. Refreshes the parent compound's owner-month stats if parented.
@@ -139,10 +147,11 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   - `COMPOUND_ANOMALY_CHILD_CONFLICT` — tried to un-flag `isAnomalous` while the parent compound is anomalous.
   - `COMPOUND_CHILD_SPLIT` — tried to turn a compound child into a multi-envelope split.
   - `COMPOUND_CANCELABLE_MULTI_ENVELOPE` — tried to change a cancelable-compound child's envelope.
-- **Known issue (see [known-issues.md](../tracking/known-issues.md)):** if the movement's *stored* period has no summary row
+- **Known issue (see [known-issues.md](../tracking/known-issues.md)):** if the movement's _stored_ period has no summary row
   (seed/legacy data), the dirty-mark call throws — this path isn't guarded like `deleteMany` is.
 
 ### `delete(id)`
+
 `movement:delete`
 
 - **What it does:** Deletes the movement. Marks its (still-existing) periods dirty. If it was a
@@ -151,6 +160,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 - **Errors:** `MOVEMENT_NOT_FOUND`.
 
 ### `deleteMany(ids)`
+
 `movement:deleteMany`
 
 - **What it does:** Atomic bulk delete (single transaction). Guards missing summaries (unlike the
@@ -160,6 +170,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 - **Errors:** `MOVEMENT_ID_INVALID` — `ids` isn't an array of positive integers.
 
 ### `confirm(id)`
+
 `movement:confirm`
 
 - **What it does:** Clears `isTentative` on a generated periodic instance the user has reviewed.
@@ -174,6 +185,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   - `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`.
 
 ### `suggestNames(prefix, limit?)`
+
 `movement:suggestNames`
 
 - **Returns:** `Promise<string[]>` — distinct movement names matching `prefix`, alphabetical,
@@ -181,6 +193,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 - **Use when:** Autocomplete on the movement name field.
 
 ### `getFilterSummary(filter)`
+
 `movement:getFilterSummary`
 
 - **What it does:** Computes an on-the-fly `BasicSummary` (cash flow, totals, averages, count) for an
@@ -202,6 +215,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 
 ### `create(template, tagIds)`
+
 `periodic:create`
 
 - **What it does:** Creates a template. Validates name/amount/day-of-month/references, rejects a
@@ -221,15 +235,19 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
   - `MOVEMENT_SPLIT_AMOUNT_INVALID` / `MOVEMENT_SPLIT_SUM_MISMATCH` — split validation, same rules as movements.
 
 ### `getAll()`
+
 `periodic:getAll` — `Promise<PeriodicMovementT[]>`.
 
 ### `getById(id)`
+
 `periodic:getById` — `Promise<PeriodicMovementT | undefined>`.
 
 ### `getTagsForPeriodicMovement(id)`
+
 `periodic:getTags` — `Promise<TagT[]>` — the template's default tag set (copied onto every generated instance).
 
 ### `update(template, tagIds)`
+
 `periodic:update`
 
 - **What it does:** Same validation as `create`, plus existence and duplicate-name-on-rename checks.
@@ -238,6 +256,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **Errors:** Same as `create`, plus `PERIODIC_NOT_FOUND` if `template.id` doesn't exist.
 
 ### `delete(id)`
+
 `periodic:delete`
 
 - **What it does:** Hard-deletes the template. Refuses if it has ever generated any instance — use
@@ -246,6 +265,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **Errors:** `PERIODIC_NOT_FOUND`, `PERIODIC_DELETE_HAS_INSTANCES`.
 
 ### `setActive(id, active)`
+
 `periodic:setActive`
 
 - **What it does:** Pauses/reactivates generation. Reactivating (`active: true`) **snaps the cursor
@@ -254,6 +274,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **Errors:** `PERIODIC_NOT_FOUND`.
 
 ### `runDue()`
+
 `periodic:runDue`
 
 - **What it does:** Frontend-triggered catch-up: generates every overdue **tentative** instance
@@ -264,7 +285,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **Errors:** none (a template with a bad reference would already have failed validation at create/update time).
 
 ### `instantiateCurrentMonthEarly(id, date?, amountCents?, envelopeIdMap?)`
-`periodic:instantiateCurrentCurrent` *(channel: `periodic:instantiateCurrent`)*
+
+`periodic:instantiateCurrentCurrent` _(channel: `periodic:instantiateCurrent`)_
 
 - **What it does:** Creates this month's instance early, born **confirmed** (not tentative). If the
   cursor already covers the current month (i.e. it was already auto-generated), refuses — there's
@@ -284,6 +306,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
     resolved instance).
 
 ### `skipCurrentMonth(id)`
+
 `periodic:skipCurrent`
 
 - **What it does:** Marks this month's instance as not happening: advances the generation cursor to
@@ -291,13 +314,14 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
   resumes next month. Same no-backlog assumption as `instantiateCurrentMonthEarly`.
 - **Returns:** `Promise<void>`.
 - **Use when:** User clicks "Skip" on an upcoming (not yet generated) periodic in the dashboard's
-  tentative & upcoming list. (Skipping an already-generated *tentative* instance is `movement:delete`.)
+  tentative & upcoming list. (Skipping an already-generated _tentative_ instance is `movement:delete`.)
 - **Errors:** `PERIODIC_NOT_FOUND`, `PERIODIC_ALREADY_INSTANTIATED` (this month's instance already exists).
 
 ### `createAdditionalInstance(id, date, amountCents?, envelopeIdMap?)`
+
 `periodic:createAdditional`
 
-- **What it does:** Creates an *extra* confirmed instance for an arbitrary past/current date —
+- **What it does:** Creates an _extra_ confirmed instance for an arbitrary past/current date —
   does **not** advance the generation cursor, so it's safe to call repeatedly (e.g. "I paid the gym
   twice this month").
 - **Returns:** `Promise<number | bigint>` — new movement id.
@@ -311,6 +335,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`TransferT`](../shared/types.ts).
 
 ### `create(fromEnvelopeId, toEnvelopeId, quantityCents, date, notes?)`
+
 `transfer:create`
 
 - **What it does:** Creates a **manual** transfer (`isAuto` is always `false` on this channel — auto
@@ -327,12 +352,15 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
   - `TRANSFER_CROSS_ACCOUNT` — the envelopes belong to different accounts.
 
 ### `getAll()`
+
 `transfer:getAll` — `Promise<TransferT[]>` — every transfer (manual and auto).
 
 ### `getForEnvelope(envelopeId)`
+
 `transfer:getForEnvelope` — `Promise<TransferT[]>` — transfers where this envelope is source or destination.
 
 ### `delete(id)`
+
 `transfer:delete`
 
 - **What it does:** Deletes the transfer, refreshes both periods' `netTransfers`.
@@ -345,12 +373,13 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
 
 ## Compound movements (`window.compoundMovements`)
 
-Lightweight statistical grouping of existing movements — never moves money. Two shapes: *grouping*
-(children stay individually canonical) and *cancelable* (the group's net counts as one movement).
+Lightweight statistical grouping of existing movements — never moves money. Two shapes: _grouping_
+(children stay individually canonical) and _cancelable_ (the group's net counts as one movement).
 See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 [`CompoundMovement-spec.md`](./CompoundMovement-spec.md).
 
 ### `create(fields, existingChildIds, newChildren)`
+
 `compound:create`
 
 - **What it does:** Creates a compound from ≥2 children — any mix of existing movement ids and
@@ -382,15 +411,19 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   - Plus any `movement:create`-style validation error for each `newChildren` entry (name/amount/split/etc.).
 
 ### `getAll()`
+
 `compound:getAll` — `Promise<CompoundMovementT[]>`.
 
 ### `getById(id)`
+
 `compound:getById` — `Promise<CompoundMovementT | undefined>`.
 
 ### `getChildren(id)`
+
 `compound:getChildren` — `Promise<MovementT[]>` — every member movement.
 
 ### `addMember(compoundId, movementId)`
+
 `compound:addMember`
 
 - **What it does:** Links an already-existing, unattached movement into the compound. Forces it
@@ -402,6 +435,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` when the movement's envelope doesn't match the existing members'.
 
 ### `createMember(compoundId, child)`
+
 `compound:createMember`
 
 - **What it does:** Creates a brand-new movement directly as a compound member.
@@ -410,6 +444,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` (cancelable envelope mismatch), plus standard movement validation.
 
 ### `removeMember(compoundId, movementId)`
+
 `compound:removeMember`
 
 - **What it does:** Un-parents one member. If membership then drops below 2, the whole compound
@@ -420,6 +455,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   actually a member of this compound).
 
 ### `update(compound)`
+
 `compound:update`
 
 - **What it does:** Updates `name`/`notes`/`isCancelable`/`isAnomalous`/owner month. `accountId` is
@@ -430,6 +466,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   (turning `isCancelable` on when children don't share an envelope), `COMPOUND_OWNER_MONTH_INVALID`.
 
 ### `delete(id, deleteChildren)`
+
 `compound:delete`
 
 - **What it does:** Deletes the compound row. `deleteChildren: true` also deletes every member
@@ -445,21 +482,28 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../shared/types.ts).
 
 ### `create(name, color?, emoji?, envelopeId?)`
+
 `category:create` — `Promise<number | bigint>`.
+
 - **Errors:** `CATEGORY_NAME_REQUIRED`.
 
 ### `getAll()`
+
 `category:getAll` — `Promise<CategoryT[]>` (includes `movementCount` per category).
 
 ### `getById(id)`
+
 `category:getById` — `Promise<CategoryT | undefined>`.
 
 ### `update(category)`
+
 `category:update` — `Promise<boolean>`.
+
 - **Errors:** `CATEGORY_NAME_REQUIRED`. (Unlike envelopes, updating the **default** category's
-  fields — e.g. renaming "Uncategorized" — is allowed; only *deleting* it is blocked.)
+  fields — e.g. renaming "Uncategorized" — is allowed; only _deleting_ it is blocked.)
 
 ### `delete(id)`
+
 `category:delete`
 
 - **What it does:** Reassigns every movement in this category to the default category, then deletes
@@ -470,6 +514,7 @@ Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../share
   since one default is always seeded/enforced).
 
 ### `setDefault(id)`
+
 `category:setDefault` — `Promise<void>`. Flips the single global default to `id` (partial unique index enforces exactly one).
 
 ---
@@ -479,6 +524,7 @@ Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../share
 The top-level money pool. See [`AccountT`](../shared/types.ts).
 
 ### `create(name, description?, startingBalance?)`
+
 `account:create`
 
 - **What it does:** Creates the account **and** auto-creates its non-deletable default envelope
@@ -487,17 +533,22 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 - **Errors:** `ACCOUNT_NAME_REQUIRED`. (A duplicate name surfaces as `CONSTRAINT_VIOLATION` — not pre-checked.)
 
 ### `getAll()`
+
 `account:getAll` — `Promise<AccountT[]>`.
 
 ### `getById(id)`
+
 `account:getById` — `Promise<AccountT | undefined>`.
 
 ### `update(account)`
+
 `account:update` — `Promise<boolean>`.
+
 - **Errors:** `ACCOUNT_NAME_REQUIRED`. (Renaming/editing the default account itself is allowed —
-  only its *deletion* is blocked; contrast with envelopes, where the default only accepts budget / savings-cap edits.)
+  only its _deletion_ is blocked; contrast with envelopes, where the default only accepts budget / savings-cap edits.)
 
 ### `delete(id)`
+
 `account:delete`
 
 - **What it does:** Deletes the account. **Cascades**: its envelopes, their movements, allocations,
@@ -507,9 +558,11 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 - **Errors:** `ACCOUNT_DELETE_DEFAULT` — can't delete the default account (set another one as default first).
 
 ### `setDefault(id)`
+
 `account:setDefault` — `Promise<void>`.
 
 ### `getStats()`
+
 `account:getStats`
 
 - **What it does:** Aggregate stats across **all** accounts combined (SQL aggregates, no N+1).
@@ -523,28 +576,32 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 
 ### `create(name, accountId, startingBalance?, budgetCents?, maxSavingsCents?, overflowsTo?)`
+
 `envelope:create`
 
 - **Returns:** `Promise<number | bigint>` — new envelope id.
 - **Errors:**
   - `ENVELOPE_NAME_REQUIRED`.
   - `ENVELOPE_ACCOUNT_REQUIRED` — `accountId` falsy (`0`/`null`/`undefined`). **Note:** a positive but
-    nonexistent `accountId` is *not* caught here — it surfaces as `CONSTRAINT_VIOLATION` (FK failure).
+    nonexistent `accountId` is _not_ caught here — it surfaces as `CONSTRAINT_VIOLATION` (FK failure).
   - `ENVELOPE_BUDGET_NEGATIVE` — `budgetCents` given and negative.
   - `ENVELOPE_MAXSAVINGS_NEGATIVE` — `maxSavingsCents` given and negative.
 
 ### `getAll()`
+
 `envelope:getAll` — `Promise<EnvelopeT[]>`.
 
 ### `getById(id)`
+
 `envelope:getById` — `Promise<EnvelopeT | undefined>`.
 
 ### `update(envelope)`
+
 `envelope:update`
 
 - **What it does:** Updates an envelope's fields. On success, re-stamps the budget/max-savings
   snapshot onto the **current month's** summary only (past months stay frozen at their old cap;
-  future existing months are *not* retroactively re-stamped either — see [known-issues.md](../tracking/known-issues.md)).
+  future existing months are _not_ retroactively re-stamped either — see [known-issues.md](../tracking/known-issues.md)).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
   - `ENVELOPE_NAME_REQUIRED`.
@@ -556,6 +613,7 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
   - `ENVELOPE_OVERFLOWS_TO_SELF` — `overflowsTo === envelope.id`.
 
 ### `delete(id)`
+
 `envelope:delete`
 
 - **What it does:** Reassigns every movement allocation from this envelope to the account's default
@@ -569,6 +627,7 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
   - `ENVELOPE_ACCOUNT_NO_DEFAULT` — the account has no default envelope to reassign into (should not occur normally).
 
 ### `setDefault(id)`
+
 `envelope:setDefault` — `Promise<void>`. One default per account (partial unique index).
 
 ---
@@ -578,32 +637,43 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 Optional free "context" label, many-per-movement. See [`TagT`](../shared/types.ts).
 
 ### `create(type, name, color)`
+
 `tag:create` — `Promise<number | bigint>`.
+
 - **Errors:** `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED`. A duplicate `(type, name)` pair surfaces as `CONSTRAINT_VIOLATION`.
 
 ### `getAll()`
+
 `tag:getAll` — `Promise<TagT[]>`.
 
 ### `getById(id)`
+
 `tag:getById` — `Promise<TagT | undefined>`.
 
 ### `update(tag)`
+
 `tag:update` — `Promise<boolean>`.
+
 - **Errors:** `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED`.
 
 ### `delete(id)`
+
 `tag:delete` — `Promise<boolean>`. No existence check — deleting a nonexistent id resolves normally with no effect (repository-level no-op, not an error).
 
 ### `addToMovement(tagId, movementId)`
+
 `tag:addToMovement` — `Promise<void>`. Idempotent N:M link insert.
 
 ### `removeFromMovement(tagId, movementId)`
+
 `tag:removeFromMovement` — `Promise<void>`.
 
 ### `getForMovement(movementId)`
+
 `tag:getForMovement` — `Promise<TagT[]>` — tags on one movement.
 
 ### `getForMovements(movementIds)`
+
 `tag:getForMovements`
 
 - **Returns:** `Promise<Record<number, TagT[]>>` — bulk read; **movement ids with zero tags are
@@ -618,9 +688,11 @@ App preferences, stored via `electron-store` (**not** SQLite — survives a DB w
 [`AppSettings`](../shared/types.ts).
 
 ### `getAll()`
+
 `settings:get` — `Promise<AppSettings>` — `{ useDefaultDate, defaultDate, colorOrder, categoryIcons }`. Defaults are seeded from [`shared/defaults.ts`](../shared/defaults.ts) on first read.
 
 ### `save(partial)`
+
 `settings:set`
 
 - **What it does:** Merges `partial` into the stored settings, key by key (unspecified keys untouched).
@@ -639,10 +711,11 @@ functional-overview's automatic-effects table). The methods below are the direct
 several are for advanced/maintenance use rather than routine UI flows. See [`PeriodSummaryT`](../shared/types.ts).
 
 ### `create(period)`
+
 `periodSummary:create`
 
 - **What it does:** Manually builds and inserts a summary for a period **from its existing
-  movements/transfers**. This is *not* how summaries normally come into being (that's automatic via
+  movements/transfers**. This is _not_ how summaries normally come into being (that's automatic via
   `periodTouched` on every movement/transfer write) — this channel exists for maintenance/backfill
   scenarios, not routine frontend flows.
 - **Parameters:** `period: PeriodT` — `{ accountId, envelopeId, year, month }`.
@@ -653,6 +726,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
   - `ACCOUNT_NOT_FOUND`, `ENVELOPE_NOT_FOUND` — bad ids.
 
 ### `upsert(summary)`
+
 `periodSummary:upsert`
 
 - **What it does:** Inserts or overwrites a summary **verbatim** — the full `PeriodSummaryT` object
@@ -663,6 +737,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
   period's displayed stats and the downstream ending-balance chain until the next automatic recompute.
 
 ### `getAll()`
+
 `periodSummary:getAll`
 
 - **What it does:** Returns every period summary, lazily cleaning any that are `MODIFIED`/`DIRTY`
@@ -672,6 +747,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 - **Returns:** `Promise<PeriodSummaryT[]>`.
 
 ### `getLatest(envelopeId)`
+
 `periodSummary:getLatest`
 
 - **Returns:** `Promise<PeriodSummaryT | undefined>` — the envelope's most recent summary, cleaned.
@@ -680,6 +756,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 - **Use when:** Showing an envelope's current balance/stats card.
 
 ### `getByPeriod(accountId, envelopeId, year, month)`
+
 `periodSummary:getByPeriod`
 
 - **Returns:** `Promise<PeriodSummaryT>` — cleaned on read if dirty.
@@ -688,6 +765,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
   orphan that just self-deleted while cleaning).
 
 ### `update(summary)`
+
 `periodSummary:update`
 
 - **What it does:** Raw overwrite of a period summary row with whatever full `PeriodSummaryT` you
@@ -699,6 +777,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 - **Returns:** `Promise<boolean>`.
 
 ### `delete(accountId, envelopeId, year, month)`
+
 `periodSummary:delete`
 
 - **What it does:** Deletes the summary row directly. Normally summaries self-delete when their last
@@ -716,6 +795,7 @@ is deferred). See [`MovementDraftT` / `ImportResultT`](../shared/types.ts) and t
 technical-reference.md.
 
 ### `previewImport(targetAccountId)`
+
 `importExport:preview`
 
 - **What it does:** Opens a native file picker (anchored to the calling window), reads the chosen
@@ -728,23 +808,25 @@ technical-reference.md.
 - **Use when:** The user picks "Import CSV" — always show the preview/issues UI before calling `commitImport`.
 - **Errors:**
   - `IMPORT_ACCOUNT_HAS_TENTATIVE` — the target account still has unreviewed tentative movements.
-    Note the ordering (see [known-issues.md](../tracking/known-issues.md)): the native file picker opens *before*
+    Note the ordering (see [known-issues.md](../tracking/known-issues.md)): the native file picker opens _before_
     this guard runs (the guard is the first thing `previewImport` checks, but the IPC handler already
     opened the dialog and read the file by the time it calls into the service) — so the user can pick
     a file only to have it immediately rejected. Confirm/clear tentatives before offering the import flow.
   - `IMPORT_MISSING_COLUMNS` — the CSV lacks one of the required columns (`concept`, `quantity`, `date`).
 
 ### `commitImport(drafts, targetAccountId)`
+
 `importExport:commit`
 
 - **What it does:** Persists the (possibly user-edited) preview drafts as real movements, in one
   all-or-nothing transaction, oldest-first (keeps the reconcile-first guard chain sane). Auto-creates
   any `id: null` tags. Re-attaches `templateName`/`groupName` by name **only if they still exist** —
-  membership invariants (D2/D6/D12) are *not* re-validated for compound re-attachment on import.
+  membership invariants (D2/D6/D12) are _not_ re-validated for compound re-attachment on import.
 - **Returns:** `Promise<number>` — movements created.
 - **Errors:** `IMPORT_ACCOUNT_HAS_TENTATIVE` (re-checked at commit time too).
 
 ### `exportMovements(filter?)`
+
 `importExport:export`
 
 - **What it does:** Serializes movements matching `filter` (omit = all) to CSV (UTF-8 with BOM, for
@@ -762,6 +844,7 @@ Whole-database backup/restore, plus two **dev/testing-only** actions. `dropAllTa
 `seedExampleData` must never be surfaced as normal user-facing actions in the shipped UI.
 
 ### `backup()`
+
 `database:backup`
 
 - **What it does:** Opens a native save dialog, then writes a full backup via better-sqlite3's
@@ -770,6 +853,7 @@ Whole-database backup/restore, plus two **dev/testing-only** actions. `dropAllTa
 - **Errors:** `BACKUP_FAILED` — the underlying backup call threw (disk full, permissions, etc.).
 
 ### `restore()`
+
 `database:restore`
 
 - **What it does:** Opens a native open dialog, validates the chosen file actually looks like a
@@ -782,6 +866,7 @@ Whole-database backup/restore, plus two **dev/testing-only** actions. `dropAllTa
   the user before calling this.
 
 ### `dropAllTables()`
+
 `database:dropAllTables` — **TESTING/DEV ONLY.**
 
 - **What it does:** Drops every data table, then immediately recreates an empty schema with the
@@ -791,6 +876,7 @@ Whole-database backup/restore, plus two **dev/testing-only** actions. `dropAllTa
   end-user UI.
 
 ### `seedExampleData()`
+
 `database:seedExampleData` — **TESTING/DEV ONLY.**
 
 - **What it does:** Ensures the schema exists, inserts the sample/demo dataset (categories, tags,
@@ -802,3 +888,23 @@ Whole-database backup/restore, plus two **dev/testing-only** actions. `dropAllTa
   mostly a no-op for pre-existing names, but will still insert net-new movement rows each time
   (movements have no natural dedup key) — don't expose as a repeatable "reset demo" action without
   a `dropAllTables()` first.
+
+---
+
+## Dev (`window.dev`)
+
+**DEV ONLY.** The handler is registered only when the app isn't packaged (`main.ts`), so in an
+installed app the call has no handler.
+
+### `fail(kind)`
+
+`dev:fail`
+
+- **What it does:** Fails on purpose, so every path in `error-handling.md` can be tried by hand (the
+  `/test/errors` page). `kind` (`DevFailure`): `app-error` and `app-error-as-error` (an `AppError`,
+  with its default severity or overridden to `error`), `constraint` (a simulated SQLite UNIQUE error),
+  `unexpected` and `unexpected-async` (a plain `Error`, sync or after an await), `outside-request`
+  and `outside-request-rejection` (the call succeeds; an error is thrown, or a promise rejected,
+  afterwards in the main process).
+- **Returns:** `Promise<void>` for the `outside-request` kinds; every other kind fails.
+- **Errors:** `ACCOUNT_NAME_REQUIRED`, `CONSTRAINT_VIOLATION` or `UNKNOWN`, depending on `kind`.

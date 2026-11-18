@@ -40,3 +40,15 @@ export interface PromptOptions {
   /** Backdrop click and Esc close it, counting as Cancel. @default true */
   dismissible?: boolean;
 }
+
+/** Options for NotificationService.notifyError. */
+export interface NotifyErrorOptions {
+  /** Toast (default) or popup. */
+  as?: 'toast' | 'popup';
+  /** Overrides the type taken from the error's severity. */
+  type?: NotificationType;
+  /** Overrides the error's text. */
+  title?: string;
+  /** Popup body; ignored by a toast. */
+  text?: string;
+}

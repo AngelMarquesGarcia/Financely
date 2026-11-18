@@ -1,6 +1,8 @@
 import {
   ApplicationConfig,
+  ErrorHandler,
   inject,
+  provideBrowserGlobalErrorListeners,
   provideAppInitializer,
   provideZoneChangeDetection,
 } from '@angular/core';
@@ -9,6 +11,7 @@ import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { catchError, of } from 'rxjs';
 
 import { routes } from './app.routes';
+import { AppErrorHandler } from './core/errors/app-error-handler';
 import { ElectronService } from './core/services/electron.service';
 import { provideModals } from './shared/components/modal/modal.config';
 
@@ -27,6 +30,9 @@ function runDuePeriodicMovements() {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
+    // Errors no caller handled: logged, and shown when relevant (docs/functional/error-handling.md).
+    { provide: ErrorHandler, useClass: AppErrorHandler },
+    provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideSpartanHlm(),
     provideModals(),
