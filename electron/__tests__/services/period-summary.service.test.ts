@@ -66,10 +66,8 @@ describe('PeriodSummaryService', () => {
     expect(periodSummaryService.checkExists(periodFor('Monthly Expenses', 2026, 3))).toBe(false);
   });
 
-  it('getByPeriod throws PERIODSUMMARY_NOT_FOUND when none exists', () => {
-    expect(() => periodSummaryService.getByPeriod(periodFor('Monthly Expenses', 2026, 3))).toThrow(
-      AppErrorCode.PERIODSUMMARY_NOT_FOUND,
-    );
+  it('getByPeriod returns null when none exists', () => {
+    expect(periodSummaryService.getByPeriod(periodFor('Monthly Expenses', 2026, 3))).toBeNull();
   });
 
   // ── create — happy path & guards ─────────────────────────────────────────
@@ -101,15 +99,51 @@ describe('PeriodSummaryService', () => {
     expect(periodSummaryService.checkExists(period)).toBe(true);
   });
 
-  it('create throws INCORRECT_PARAMETERS when a summary already exists', () => {
+  it('create throws PERIODSUMMARY_ALREADY_EXISTS when a summary already exists', () => {
     const period = periodFor('Monthly Expenses', 2026, 3);
     periodSummaryService.create(period);
-    expect(() => periodSummaryService.create(period)).toThrow(AppErrorCode.INCORRECT_PARAMETERS);
+    expect(() => periodSummaryService.create(period)).toThrow(
+      AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS,
+    );
   });
 
-  it('create throws INCORRECT_PARAMETERS for a period with no movements', () => {
+  it('create throws PERIODSUMMARY_PERIOD_EMPTY for a period with no movements', () => {
     expect(() => periodSummaryService.create(periodFor('Monthly Expenses', 2030, 0))).toThrow(
-      AppErrorCode.INCORRECT_PARAMETERS,
+      AppErrorCode.PERIODSUMMARY_PERIOD_EMPTY,
+    );
+  });
+
+  // ── checkPeriod (a period from a request) ────────────────────────────────
+  it('checkPeriod accepts an existing account and one of its envelopes', () => {
+    expect(() =>
+      periodSummaryService.checkPeriod(periodFor('Monthly Expenses', 2026, 3)),
+    ).not.toThrow();
+    expect(() =>
+      periodSummaryService.checkPeriod(new Period(defaultAccountId(), null, 2026, 3)),
+    ).not.toThrow();
+  });
+
+  it('checkPeriod throws ACCOUNT_NOT_FOUND for an account that does not exist', () => {
+    expect(() => periodSummaryService.checkPeriod(new Period(999999, null, 2026, 3))).toThrow(
+      AppErrorCode.ACCOUNT_NOT_FOUND,
+    );
+  });
+
+  it('checkPeriod throws ENVELOPE_NOT_FOUND for a missing envelope or one from another account', () => {
+    const acc = defaultAccountId();
+    expect(() => periodSummaryService.checkPeriod(new Period(acc, 999999, 2026, 3))).toThrow(
+      AppErrorCode.ENVELOPE_NOT_FOUND,
+    );
+    const other = Number(accountService.create('Other Account'));
+    const otherEnvelope = envelopeService.getAll().find((e) => e.accountId === other)!;
+    expect(() =>
+      periodSummaryService.checkPeriod(new Period(acc, otherEnvelope.id, 2026, 3)),
+    ).toThrow(AppErrorCode.ENVELOPE_NOT_FOUND);
+  });
+
+  it('markDirty on a period without a summary is an integrity failure', () => {
+    expect(() => periodSummaryService.markDirty(periodFor('Monthly Expenses', 2030, 0))).toThrow(
+      AppErrorCode.INTEGRITY_CHECK_FAILED,
     );
   });
 

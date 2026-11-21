@@ -17,7 +17,7 @@ export const TagSchema = `
 export const EnvelopeSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
-  account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE,
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   is_default INTEGER NOT NULL DEFAULT 0,
   starting_balance INTEGER NOT NULL DEFAULT 0,
   budget_cents INTEGER,

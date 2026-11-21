@@ -234,7 +234,7 @@ export class Envelope implements EnvelopeT {
   constructor(
     public readonly id: number,
     public readonly name: string,
-    public readonly accountId: number | null,
+    public readonly accountId: number,
     public readonly isDefault: boolean,
     public readonly startingBalance: number,
     public readonly budgetCents: number | null,

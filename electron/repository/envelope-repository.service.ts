@@ -76,7 +76,6 @@ export class EnvelopeRepository {
   setDefault(id: number): void {
     const env = this.getEnvelopeById(id);
     if (!env) throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND);
-    if (env.accountId == null) throw new AppError(AppErrorCode.ENVELOPE_ORPHAN_DEFAULT);
     const accountId = env.accountId;
     const tx = this.db.transaction((targetId: number, accId: number) => {
       this.db
@@ -130,11 +129,12 @@ export class EnvelopeRepository {
       .run({ fromId, toId });
   }
 
-  getAccountId(id: number): number | null {
+  /** undefined if the envelope doesn't exist. */
+  getAccountId(id: number): number | undefined {
     const row = this.db
       .prepare(`SELECT account_id as accountId FROM ${tables.envelopes} WHERE id = ?`)
-      .get(id) as { accountId: number | null } | undefined;
-    return row?.accountId ?? null;
+      .get(id) as { accountId: number } | undefined;
+    return row?.accountId;
   }
 }
 

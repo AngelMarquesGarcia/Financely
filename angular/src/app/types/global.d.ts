@@ -13,6 +13,7 @@ import type {
   Database,
   Dev,
 } from '@shared/interfaces';
+import type { LogLevel } from '@shared/logging';
 
 declare global {
   interface Window {
@@ -30,12 +31,13 @@ declare global {
     database: Database;
     /** Dev only: absent from a packaged app's backend (see Dev in @shared/interfaces). */
     dev: Dev;
-    /** electron-log's bridge, exposed by the preload; absent outside Electron. See core/errors/log.ts. */
+    /** electron-log's bridge, exposed by the preload; absent outside Electron. See core/logging/logger.ts. */
     __electronLog?: {
       sendToMain(message: {
         data: unknown[];
-        level: 'error' | 'warn' | 'info';
-        variables?: { processType: string };
+        level: LogLevel;
+        scope?: string;
+        variables?: { processType: string; detailed?: boolean };
       }): void;
     };
   }

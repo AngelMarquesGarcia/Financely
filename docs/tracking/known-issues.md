@@ -50,6 +50,12 @@ already solved or built were removed.
   default account has to be changed before creating movements elsewhere. Alternative: keep a
   session-level "selected account" (not stored in the DB).
 - **The create path isn't one transaction.** Movement, summary and overflow are written separately.
+- **Movement create and update don't check that the envelopes belong to the movement's account.**
+  `movementService.create` books the movement on the default account whatever envelopes it's given,
+  so an envelope from another account produces a cross-account movement (and a summary for that
+  account and envelope). Found 2026-11-19: `account.service.test.ts`'s `getStats` tests do exactly
+  that (a new account's envelope, a movement on the default account) and pass only because of it.
+  Fix with the account selection (above); the tests then need the movement on the right account.
 
 ### Periodic movements
 

@@ -154,9 +154,7 @@ describe('TransferService', () => {
     expect(periodSummaryService.checkExists(targetP)).toBe(true);
 
     transferService.delete(id);
-    expect(() => periodSummaryService.getByPeriod(targetP)).toThrow(
-      AppErrorCode.PERIODSUMMARY_NOT_FOUND,
-    );
+    expect(periodSummaryService.getByPeriod(targetP)).toBeNull();
   });
 
   it('a transfer cascades the ending-balance change to later periods', () => {

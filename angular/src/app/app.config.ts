@@ -12,6 +12,8 @@ import { catchError, of } from 'rxjs';
 
 import { routes } from './app.routes';
 import { AppErrorHandler } from './core/errors/app-error-handler';
+import { Logger } from './core/logging/logger';
+import { logNavigation } from './core/logging/navigation-logging';
 import { ElectronService } from './core/services/electron.service';
 import { provideModals } from './shared/components/modal/modal.config';
 
@@ -21,7 +23,7 @@ function runDuePeriodicMovements() {
   if (!api.available) return;
   return api.runDuePeriodicMovements().pipe(
     catchError((e: unknown) => {
-      console.error('runDue failed at startup', e);
+      new Logger('Startup').error('Could not create the due periodic movements', e);
       return of(0);
     }),
   );
@@ -36,6 +38,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideSpartanHlm(),
     provideModals(),
+    provideAppInitializer(logNavigation),
     provideAppInitializer(runDuePeriodicMovements),
   ],
 };

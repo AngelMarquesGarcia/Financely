@@ -1,5 +1,6 @@
 import { Channels } from './channels';
-import { handle } from './ipc-utils';
+import { found, handle } from './ipc-utils';
+import { AppErrorCode } from '@shared/error-codes';
 import { movementService } from '../services/movement.service';
 import { filterSummaryService } from '../services/filter-summary.service';
 import { MovementT, MovementFilter } from '@shared/types';
@@ -24,7 +25,9 @@ export function registerMovementHandlers(): void {
     movementService.getAll(filter),
   );
 
-  handle(Channels.MOVEMENT_GET_BY_ID, (_event, id: number) => movementService.getById(id));
+  handle(Channels.MOVEMENT_GET_BY_ID, (_event, id: number) =>
+    found(movementService.getById(id), AppErrorCode.MOVEMENT_NOT_FOUND, id),
+  );
 
   handle(Channels.MOVEMENT_UPDATE, (_event, movement: MovementT) => {
     movementService.update(Movement.from(movement));

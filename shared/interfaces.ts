@@ -38,7 +38,7 @@ export interface Movements {
     isAnomalous: boolean,
   ): Promise<IpcResult<number | bigint>>;
   getAll(filter?: MovementFilter): Promise<IpcResult<MovementT[]>>;
-  getById(id: number): Promise<IpcResult<MovementT | undefined>>;
+  getById(id: number): Promise<IpcResult<MovementT>>;
   update(movement: MovementT): Promise<IpcResult<boolean>>;
   delete(id: number): Promise<IpcResult<boolean>>;
   /** Bulk delete. Returns the number of rows removed. Atomic (single transaction). */
@@ -61,7 +61,7 @@ export interface PeriodicMovements {
     tagIds: number[],
   ): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<PeriodicMovementT[]>>;
-  getById(id: number): Promise<IpcResult<PeriodicMovementT | undefined>>;
+  getById(id: number): Promise<IpcResult<PeriodicMovementT>>;
   getTagsForPeriodicMovement(id: number): Promise<IpcResult<TagT[]>>;
   update(template: PeriodicMovementT, tagIds: number[]): Promise<IpcResult<boolean>>;
   /** Hard-deletes a template; rejects if it has generated instances (deactivate instead). */
@@ -96,7 +96,7 @@ export interface CompoundMovements {
     newChildren: NewCompoundChild[],
   ): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<CompoundMovementT[]>>;
-  getById(id: number): Promise<IpcResult<CompoundMovementT | undefined>>;
+  getById(id: number): Promise<IpcResult<CompoundMovementT>>;
   getChildren(id: number): Promise<IpcResult<MovementT[]>>;
   addMember(compoundId: number, movementId: number): Promise<IpcResult<void>>;
   createMember(compoundId: number, child: NewCompoundChild): Promise<IpcResult<number | bigint>>;
@@ -114,7 +114,7 @@ export interface Categories {
     envelopeId?: number | null,
   ): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<CategoryT[]>>;
-  getById(id: number): Promise<IpcResult<CategoryT | undefined>>;
+  getById(id: number): Promise<IpcResult<CategoryT>>;
   update(category: CategoryT): Promise<IpcResult<boolean>>;
   delete(id: number): Promise<IpcResult<boolean>>;
   setDefault(id: number): Promise<IpcResult<void>>;
@@ -127,7 +127,7 @@ export interface Accounts {
     startingBalance?: number,
   ): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<AccountT[]>>;
-  getById(id: number): Promise<IpcResult<AccountT | undefined>>;
+  getById(id: number): Promise<IpcResult<AccountT>>;
   update(account: AccountT): Promise<IpcResult<boolean>>;
   delete(id: number): Promise<IpcResult<boolean>>;
   setDefault(id: number): Promise<IpcResult<void>>;
@@ -145,7 +145,7 @@ export interface Envelopes {
     overflowsTo?: number | null,
   ): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<EnvelopeT[]>>;
-  getById(id: number): Promise<IpcResult<EnvelopeT | undefined>>;
+  getById(id: number): Promise<IpcResult<EnvelopeT>>;
   update(envelope: EnvelopeT): Promise<IpcResult<boolean>>;
   delete(id: number): Promise<IpcResult<boolean>>;
   setDefault(id: number): Promise<IpcResult<void>>;
@@ -167,7 +167,7 @@ export interface Transfers {
 export interface Tags {
   create(type: string, name: string, color: string): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<TagT[]>>;
-  getById(id: number): Promise<IpcResult<TagT | undefined>>;
+  getById(id: number): Promise<IpcResult<TagT>>;
   update(tag: TagT): Promise<IpcResult<boolean>>;
   delete(id: number): Promise<IpcResult<boolean>>;
   addToMovement(tagId: number, movementId: number): Promise<IpcResult<void>>;
@@ -216,7 +216,7 @@ export interface PeriodSummaries {
     envelopeId: number | null,
     year: number,
     month: number,
-  ): Promise<IpcResult<PeriodSummaryT | undefined>>;
+  ): Promise<IpcResult<PeriodSummaryT | null>>;
   update(summary: PeriodSummaryT): Promise<IpcResult<boolean>>;
   delete(
     accountId: number,
@@ -230,6 +230,9 @@ export interface PeriodSummaries {
 export type DevFailure =
   | 'app-error'
   | 'app-error-as-error'
+  | 'app-error-shape'
+  | 'app-error-with-message'
+  | 'app-error-with-cause'
   | 'constraint'
   | 'unexpected'
   | 'unexpected-async'

@@ -23,15 +23,6 @@ settings" in `overlays.md`; settle which one it is when the settings page is des
 See the end of `style-guide.md`: navigation layout. The light-paper contrast issue is kept in
 `known-issues.md`, with the alternative colours.
 
-### Logging design
-
-Error handling is done; how the app logs is next. To define: what each level means and what's
-logged at each (e.g. handled errors at `debug`); each output's level (console, file) in dev and
-packaged; whether the file is written in dev; the format (level before process, padded columns);
-retention; the renderer's `log` API (`debug`/`warn`, not just `error`); source-mapped main-process
-stacks (a loader written by `esbuild.config.mjs` that enables source maps before the bundle loads);
-and no personal data (movement names, amounts) in the log.
-
 ### Splitting `ElectronService`
 
 Today one service wraps every backend call. Proposal: one thin service per backend area, mirroring
@@ -87,6 +78,10 @@ Define which pages the app has and what each holds, to know which components are
 - Navbar: replaces the dashboard's temporary month stepper; account and filter selectors.
 - Import the user's Excel data (CSVs in the July stash on `main`; never imported).
 - Optional `start:sandbox` npm script that runs the app against a throwaway database.
+- Low priority, a side goal rather than a step: once the logging has been used for a while, review
+  the error classification in `functional/logging.md`: each code's kind, and whether `content`
+  errors (severity `warning`) should be logged at `warn` instead of `info`. A single throw can
+  override the severity in the meantime.
 
 ## Carried over from the July change history
 

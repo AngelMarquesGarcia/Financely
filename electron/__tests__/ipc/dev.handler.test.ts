@@ -9,8 +9,16 @@ const listeners = new Map<string, Listener>();
 jest.mock('electron', () => ({
   ipcMain: { handle: (channel: string, fn: Listener) => listeners.set(channel, fn) },
 }));
-const logError = jest.fn();
-jest.mock('electron-log/main', () => ({ __esModule: true, default: { error: logError } }));
+// The wrapper's Logger: the level of every failure it logs.
+const failureLevels: string[] = [];
+jest.mock('../../logging', () => ({
+  Logger: class {
+    log(level: string) {
+      failureLevels.push(level);
+    }
+    debug() {}
+  },
+}));
 
 import { registerDevHandlers } from '../../ipc/dev.handler';
 import { Channels } from '../../ipc/channels';
@@ -18,19 +26,22 @@ import { Channels } from '../../ipc/channels';
 registerDevHandlers();
 const fail = (kind: DevFailure) => listeners.get(Channels.DEV_FAIL)!({ sender: {} }, kind);
 
-/** The dev:fail cases the /test/errors page relies on reach the renderer as intended. */
+/** The dev:fail cases the /test/logging-and-errors page relies on reach the renderer as intended. */
 describe('dev:fail', () => {
-  beforeEach(() => logError.mockClear());
+  beforeEach(() => (failureLevels.length = 0));
 
   it.each([
-    ['app-error', AppErrorCode.ACCOUNT_NAME_REQUIRED, 'warning', false],
-    ['app-error-as-error', AppErrorCode.ACCOUNT_NAME_REQUIRED, 'error', false],
-    ['constraint', AppErrorCode.CONSTRAINT_VIOLATION, 'warning', false],
-    ['unexpected', AppErrorCode.UNKNOWN, 'error', true],
-    ['unexpected-async', AppErrorCode.UNKNOWN, 'error', true],
-  ] as const)('%s → %s (%s), logged: %s', async (kind, code, severity, logged) => {
+    ['app-error', AppErrorCode.PERIODIC_NAME_DUPLICATE, 'warning', 'info'],
+    ['app-error-as-error', AppErrorCode.PERIODIC_NAME_DUPLICATE, 'error', 'error'],
+    ['app-error-shape', AppErrorCode.ACCOUNT_NAME_REQUIRED, 'error', 'error'],
+    ['app-error-with-message', AppErrorCode.INTEGRITY_CHECK_FAILED, 'error', 'error'],
+    ['app-error-with-cause', AppErrorCode.BACKUP_FAILED, 'error', 'error'],
+    ['constraint', AppErrorCode.CONSTRAINT_VIOLATION, 'warning', 'info'],
+    ['unexpected', AppErrorCode.UNKNOWN, 'error', 'error'],
+    ['unexpected-async', AppErrorCode.UNKNOWN, 'error', 'error'],
+  ] as const)('%s → %s (%s), logged at %s', async (kind, code, severity, level) => {
     expect(await fail(kind)).toEqual({ ok: false, code, severity });
-    expect(logError).toHaveBeenCalledTimes(logged ? 1 : 0);
+    expect(failureLevels).toEqual([level]);
   });
 
   it('outside-request: the call itself succeeds; the error is thrown afterwards', async () => {

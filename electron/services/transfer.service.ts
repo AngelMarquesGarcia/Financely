@@ -1,4 +1,4 @@
-import { PeriodSummaryT, TransferT } from '@shared/types';
+import { TransferT } from '@shared/types';
 import { Transfer, Period } from '@shared/domain';
 import { transferRepository } from '../repository/transfer-repository.service';
 import { envelopeRepository } from '../repository/envelope-repository.service';
@@ -78,12 +78,8 @@ export class TransferService {
     const envelopeId = period.envelopeId;
     if (envelopeId == null) return;
 
-    let summary: PeriodSummaryT;
-    try {
-      summary = periodSummaryService.getByPeriod(period);
-    } catch {
-      return; // no summary yet → nothing to redirect
-    }
+    const summary = periodSummaryService.getByPeriod(period);
+    if (summary == null) return; // no summary yet → nothing to redirect
     if (summary.maxSavingsCents == null) return; // uncapped envelope
 
     const threshold = summary.maxSavingsCents + (summary.budgetCents ?? 0);

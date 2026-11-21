@@ -46,7 +46,12 @@ Full flow in [`error-handling.md`](error-handling.md). Every handler is register
   `ERROR_SEVERITY` unless the throw set one.
 - A raw `better-sqlite3` constraint failure (e.g. a duplicate `name` the service itself didn't
   pre-check, or a foreign key pointing at a row that doesn't exist) becomes `CONSTRAINT_VIOLATION`;
-  anything else unexpected becomes `UNKNOWN` (logged in the main process).
+  anything else unexpected becomes `UNKNOWN`. Every failure is logged in the main process
+  (`logging.md`).
+- **Not found:** a get-by-id call (`movement:getById`, `account:getById`…) fails with that entity's
+  `*_NOT_FOUND` when the id doesn't exist: the renderer only knows ids the backend gave it, so a
+  missing one means its data is stale (`logging.md`, _Not found_). A backend check on its own data
+  that fails is `INTEGRITY_CHECK_FAILED`, which any call can return.
 - A new code needs a severity in `ERROR_SEVERITY` and a text in the frontend's `ErrorTextService`;
   both are Records over every code, so a missing one doesn't compile.
 - Below, each method's **Errors** list is only the codes explicitly thrown by that call path; a
@@ -122,7 +127,8 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 
 `movement:getById`
 
-- **Returns:** `Promise<MovementT | undefined>` — `undefined` if not found (no throw).
+- **Returns:** `Promise<MovementT>`.
+- **Errors:** `MOVEMENT_NOT_FOUND`.
 - **Use when:** Loading a single movement for a detail view or edit form.
 
 ### `update(movement)`
@@ -240,7 +246,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 
 ### `getById(id)`
 
-`periodic:getById` — `Promise<PeriodicMovementT | undefined>`.
+`periodic:getById` — `Promise<PeriodicMovementT>`. **Errors:** `PERIODIC_NOT_FOUND`.
 
 ### `getTagsForPeriodicMovement(id)`
 
@@ -416,7 +422,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 
 ### `getById(id)`
 
-`compound:getById` — `Promise<CompoundMovementT | undefined>`.
+`compound:getById` — `Promise<CompoundMovementT>`. **Errors:** `COMPOUND_NOT_FOUND`.
 
 ### `getChildren(id)`
 
@@ -493,7 +499,7 @@ Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../share
 
 ### `getById(id)`
 
-`category:getById` — `Promise<CategoryT | undefined>`.
+`category:getById` — `Promise<CategoryT>`. **Errors:** `CATEGORY_NOT_FOUND`.
 
 ### `update(category)`
 
@@ -538,7 +544,7 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 
 ### `getById(id)`
 
-`account:getById` — `Promise<AccountT | undefined>`.
+`account:getById` — `Promise<AccountT>`. **Errors:** `ACCOUNT_NOT_FOUND`.
 
 ### `update(account)`
 
@@ -593,7 +599,7 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 
 ### `getById(id)`
 
-`envelope:getById` — `Promise<EnvelopeT | undefined>`.
+`envelope:getById` — `Promise<EnvelopeT>`. **Errors:** `ENVELOPE_NOT_FOUND`.
 
 ### `update(envelope)`
 
@@ -623,7 +629,7 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
   - `ENVELOPE_DELETE_DEFAULT` — can't delete an account's default envelope.
-  - `ENVELOPE_NO_ACCOUNT` — envelope has no resolvable account (data-integrity edge case).
+  - `ENVELOPE_NOT_FOUND` — no envelope with that id.
   - `ENVELOPE_ACCOUNT_NO_DEFAULT` — the account has no default envelope to reassign into (should not occur normally).
 
 ### `setDefault(id)`
@@ -648,7 +654,7 @@ Optional free "context" label, many-per-movement. See [`TagT`](../shared/types.t
 
 ### `getById(id)`
 
-`tag:getById` — `Promise<TagT | undefined>`.
+`tag:getById` — `Promise<TagT>`. **Errors:** `TAG_NOT_FOUND`.
 
 ### `update(tag)`
 
@@ -721,9 +727,10 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 - **Parameters:** `period: PeriodT` — `{ accountId, envelopeId, year, month }`.
 - **Returns:** `Promise<number | bigint>`.
 - **Errors:**
-  - `INCORRECT_PARAMETERS` — a summary for this period already exists, **or** the period has no
-    movements and no transfers to summarize (nothing to build).
-  - `ACCOUNT_NOT_FOUND`, `ENVELOPE_NOT_FOUND` — bad ids.
+  - `ACCOUNT_NOT_FOUND` — the period's account doesn't exist.
+  - `ENVELOPE_NOT_FOUND` — the period's envelope doesn't exist, or belongs to another account.
+  - `PERIODSUMMARY_ALREADY_EXISTS` — a summary for this period already exists.
+  - `PERIODSUMMARY_PERIOD_EMPTY` — the period has no movements and no transfers to summarize.
 
 ### `upsert(summary)`
 
@@ -759,10 +766,11 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 
 `periodSummary:getByPeriod`
 
-- **Returns:** `Promise<PeriodSummaryT>` — cleaned on read if dirty.
+- **Returns:** `Promise<PeriodSummaryT | null>` — cleaned on read if dirty; `null` when the period
+  has no summary (no activity, or it's an orphan that just self-deleted while cleaning).
 - **Use when:** A specific month view for an account or envelope (`envelopeId: null` = account-level rollup).
-- **Errors:** `PERIODSUMMARY_NOT_FOUND` — no summary exists for this period (no activity, or it's an
-  orphan that just self-deleted while cleaning).
+- **Errors:** `ACCOUNT_NOT_FOUND`, `ENVELOPE_NOT_FOUND` — the period's account or envelope doesn't
+  exist (the envelope also when it belongs to another account).
 
 ### `update(summary)`
 
@@ -900,11 +908,15 @@ installed app the call has no handler.
 
 `dev:fail`
 
-- **What it does:** Fails on purpose, so every path in `error-handling.md` can be tried by hand (the
-  `/test/errors` page). `kind` (`DevFailure`): `app-error` and `app-error-as-error` (an `AppError`,
-  with its default severity or overridden to `error`), `constraint` (a simulated SQLite UNIQUE error),
+- **What it does:** Fails on purpose, so every path in `error-handling.md` and `logging.md` can be
+  tried by hand (the `/test/logging-and-errors` page). `kind` (`DevFailure`): `app-error` and
+  `app-error-as-error` (a `content` `AppError`, with its default severity `warning` or overridden to
+  `error`), `app-error-shape` (a `shape` one, severity `error`), `app-error-with-message`
+  (`INTEGRITY_CHECK_FAILED` with a message), `app-error-with-cause` (`BACKUP_FAILED` with a caught
+  error as its cause), `constraint` (a simulated SQLite UNIQUE error),
   `unexpected` and `unexpected-async` (a plain `Error`, sync or after an await), `outside-request`
   and `outside-request-rejection` (the call succeeds; an error is thrown, or a promise rejected,
   afterwards in the main process).
 - **Returns:** `Promise<void>` for the `outside-request` kinds; every other kind fails.
-- **Errors:** `ACCOUNT_NAME_REQUIRED`, `CONSTRAINT_VIOLATION` or `UNKNOWN`, depending on `kind`.
+- **Errors:** `PERIODIC_NAME_DUPLICATE`, `ACCOUNT_NAME_REQUIRED`, `INTEGRITY_CHECK_FAILED`,
+  `BACKUP_FAILED`, `CONSTRAINT_VIOLATION` or `UNKNOWN`, depending on `kind`.

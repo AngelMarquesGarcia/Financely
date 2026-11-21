@@ -15,12 +15,24 @@ import { registerDevHandlers } from './ipc/dev.handler';
 import { periodSummaryService } from './services/period-summary.service';
 import { PATHS } from './config/paths';
 import { getStartURL } from './config/environment';
-import { setupLogging } from './logging';
+import { initLogging, Logger, logsAt, PROJECT_ROOT, readLogConfig } from './logging';
 
 import { app, BrowserWindow, dialog } from 'electron';
-import log from 'electron-log/main';
 
-setupLogging();
+initLogging(
+  readLogConfig(process.argv, app.isPackaged, {
+    userData: app.getPath('userData'),
+    projectRoot: PROJECT_ROOT,
+  }),
+);
+const log = new Logger('app');
+// Every SQL statement at debug (its text: values are bound with ?, so they aren't in it). Only when
+// some output writes debug, so a packaged app doesn't build entries nobody sees.
+if (logsAt('debug')) {
+  const sqlLog = new Logger('sql');
+  // One line per statement: the schema's CREATE TABLEs span many.
+  DatabaseService.onStatement = (sql) => sqlLog.debug(sql.replace(/\s+/g, ' ').trim());
+}
 
 app.commandLine.appendSwitch('remote-debugging-port', '9223');
 
@@ -46,7 +58,7 @@ const createWindow = () => {
  * logged and shown in a native error box, and the app quits.
  */
 function failStartup(error: unknown): void {
-  log.error('Startup failed:', error);
+  log.error('Startup failed', error);
   const detail = error instanceof Error ? error.message : String(error);
   dialog.showErrorBox('Financely could not start', detail);
   app.quit();

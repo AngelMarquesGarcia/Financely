@@ -36,13 +36,13 @@ export const AppErrorCode = {
   CATEGORY_NAME_REQUIRED: 'CATEGORY_NAME_REQUIRED',
   CATEGORY_DELETE_DEFAULT: 'CATEGORY_DELETE_DEFAULT',
   CATEGORY_NO_DEFAULT: 'CATEGORY_NO_DEFAULT',
+  CATEGORY_NOT_FOUND: 'CATEGORY_NOT_FOUND',
   ACCOUNT_NAME_REQUIRED: 'ACCOUNT_NAME_REQUIRED',
   ACCOUNT_DELETE_DEFAULT: 'ACCOUNT_DELETE_DEFAULT',
   ENVELOPE_NAME_REQUIRED: 'ENVELOPE_NAME_REQUIRED',
   ENVELOPE_ACCOUNT_REQUIRED: 'ENVELOPE_ACCOUNT_REQUIRED',
   ENVELOPE_UPDATE_DEFAULT: 'ENVELOPE_UPDATE_DEFAULT',
   ENVELOPE_DELETE_DEFAULT: 'ENVELOPE_DELETE_DEFAULT',
-  ENVELOPE_NO_ACCOUNT: 'ENVELOPE_NO_ACCOUNT',
   ENVELOPE_ACCOUNT_NO_DEFAULT: 'ENVELOPE_ACCOUNT_NO_DEFAULT',
   ENVELOPE_NOT_FOUND: 'ENVELOPE_NOT_FOUND',
   ENVELOPE_BUDGET_NEGATIVE: 'ENVELOPE_BUDGET_NEGATIVE',
@@ -56,10 +56,11 @@ export const AppErrorCode = {
   ACCOUNT_NOT_FOUND: 'ACCOUNT_NOT_FOUND',
   PERIODSUMMARY_NOT_FOUND: 'PERIODSUMMARY_NOT_FOUND',
   MOVEMENT_NOT_FOUND: 'MOVEMENT_NOT_FOUND',
-  INCORRECT_PARAMETERS: 'INCORRECT_PARAMETERS',
-  ENVELOPE_ORPHAN_DEFAULT: 'ENVELOPE_ORPHAN_DEFAULT',
+  PERIODSUMMARY_ALREADY_EXISTS: 'PERIODSUMMARY_ALREADY_EXISTS',
+  PERIODSUMMARY_PERIOD_EMPTY: 'PERIODSUMMARY_PERIOD_EMPTY',
   TAG_TYPE_REQUIRED: 'TAG_TYPE_REQUIRED',
   TAG_NAME_REQUIRED: 'TAG_NAME_REQUIRED',
+  TAG_NOT_FOUND: 'TAG_NOT_FOUND',
   // Import / export / backup
   EXPORT_CONTAINS_TENTATIVE: 'EXPORT_CONTAINS_TENTATIVE',
   IMPORT_ACCOUNT_HAS_TENTATIVE: 'IMPORT_ACCOUNT_HAS_TENTATIVE',
@@ -67,114 +68,128 @@ export const AppErrorCode = {
   BACKUP_FAILED: 'BACKUP_FAILED',
   RESTORE_INVALID_FILE: 'RESTORE_INVALID_FILE',
   CONSTRAINT_VIOLATION: 'CONSTRAINT_VIOLATION',
+  INTEGRITY_CHECK_FAILED: 'INTEGRITY_CHECK_FAILED',
   UNKNOWN: 'UNKNOWN',
 } as const;
 
 export type AppErrorCode = (typeof AppErrorCode)[keyof typeof AppErrorCode];
 
 /**
- * How serious a failure is, which also picks how it's shown by default (the notification type).
- * `warning`: the user can fix it by changing what they did (a missing field, a domain rule, an item
- * that no longer exists). `error`: the backend failed. See docs/functional/error-handling.md.
+ * How serious a failure is, which also picks how it's shown by default (the notification type) and
+ * the level the backend logs it at (SEVERITY_LOG_LEVEL in logging.ts). `warning`: the user did
+ * something the data refuses and can fix it (a duplicate name, pending tentatives, a bad file).
+ * `error`: the code is wrong, the frontend's (a request it shouldn't have sent) or the backend's (a
+ * failure). See the kinds in docs/functional/logging.md (_Error kinds_).
  */
 export type ErrorSeverity = 'warning' | 'error';
 
 /**
  * Default severity of each code; a throw can override it. A Record over every code, so adding a code
- * without a severity doesn't compile.
+ * without a severity doesn't compile. Each code's kind (content → warning; shape, failure → error)
+ * is in docs/functional/logging.md (_Kind of each code_).
  */
 export const ERROR_SEVERITY: Record<AppErrorCode, ErrorSeverity> = {
-  MOVEMENT_NAME_REQUIRED: 'warning',
-  MOVEMENT_AMOUNT_INVALID: 'warning',
-  MOVEMENT_DATE_INVALID: 'warning',
-  MOVEMENT_CATEGORY_REQUIRED: 'warning',
-  MOVEMENT_ENVELOPE_REQUIRED: 'warning',
-  MOVEMENT_ID_INVALID: 'warning',
+  MOVEMENT_NAME_REQUIRED: 'error',
+  MOVEMENT_AMOUNT_INVALID: 'error',
+  MOVEMENT_DATE_INVALID: 'error',
+  MOVEMENT_CATEGORY_REQUIRED: 'error',
+  MOVEMENT_ENVELOPE_REQUIRED: 'error',
+  MOVEMENT_ID_INVALID: 'error',
   MOVEMENT_PREVIOUS_MONTH_TENTATIVE: 'warning',
-  MOVEMENT_NOT_TENTATIVE: 'warning',
-  MOVEMENT_SPLIT_SUM_MISMATCH: 'warning',
-  MOVEMENT_SPLIT_AMOUNT_INVALID: 'warning',
-  MOVEMENT_SPLIT_ENVELOPE_INVALID: 'warning',
-  PERIODIC_NAME_REQUIRED: 'warning',
+  MOVEMENT_NOT_TENTATIVE: 'error',
+  MOVEMENT_SPLIT_SUM_MISMATCH: 'error',
+  MOVEMENT_SPLIT_AMOUNT_INVALID: 'error',
+  MOVEMENT_SPLIT_ENVELOPE_INVALID: 'error',
+  PERIODIC_NAME_REQUIRED: 'error',
   PERIODIC_NAME_DUPLICATE: 'warning',
-  PERIODIC_AMOUNT_INVALID: 'warning',
-  PERIODIC_DAY_INVALID: 'warning',
-  PERIODIC_ACCOUNT_REQUIRED: 'warning',
-  PERIODIC_CATEGORY_REQUIRED: 'warning',
-  PERIODIC_ENVELOPE_REQUIRED: 'warning',
-  PERIODIC_NOT_FOUND: 'warning',
+  PERIODIC_AMOUNT_INVALID: 'error',
+  PERIODIC_DAY_INVALID: 'error',
+  PERIODIC_ACCOUNT_REQUIRED: 'error',
+  PERIODIC_CATEGORY_REQUIRED: 'error',
+  PERIODIC_ENVELOPE_REQUIRED: 'error',
+  PERIODIC_NOT_FOUND: 'error',
   PERIODIC_DELETE_HAS_INSTANCES: 'warning',
-  PERIODIC_DATE_FUTURE: 'warning',
-  PERIODIC_ALREADY_INSTANTIATED: 'warning',
-  COMPOUND_NAME_REQUIRED: 'warning',
-  COMPOUND_NOT_FOUND: 'warning',
-  COMPOUND_TOO_FEW_CHILDREN: 'warning',
-  COMPOUND_CROSS_ACCOUNT: 'warning',
-  COMPOUND_CHILD_SPLIT: 'warning',
-  COMPOUND_CHILD_PERIODIC: 'warning',
-  COMPOUND_CHILD_TENTATIVE: 'warning',
-  COMPOUND_CHILD_ALREADY_PARENTED: 'warning',
-  COMPOUND_CHILD_NOT_MEMBER: 'warning',
-  COMPOUND_CANCELABLE_MULTI_ENVELOPE: 'warning',
-  COMPOUND_OWNER_MONTH_INVALID: 'warning',
-  COMPOUND_ANOMALY_CHILD_CONFLICT: 'warning',
-  CATEGORY_NAME_REQUIRED: 'warning',
-  CATEGORY_DELETE_DEFAULT: 'warning',
-  CATEGORY_NO_DEFAULT: 'warning',
-  ACCOUNT_NAME_REQUIRED: 'warning',
-  ACCOUNT_DELETE_DEFAULT: 'warning',
-  ENVELOPE_NAME_REQUIRED: 'warning',
-  ENVELOPE_ACCOUNT_REQUIRED: 'warning',
-  ENVELOPE_UPDATE_DEFAULT: 'warning',
-  ENVELOPE_DELETE_DEFAULT: 'warning',
-  ENVELOPE_NO_ACCOUNT: 'warning',
-  ENVELOPE_ACCOUNT_NO_DEFAULT: 'warning',
-  ENVELOPE_NOT_FOUND: 'warning',
-  ENVELOPE_BUDGET_NEGATIVE: 'warning',
-  ENVELOPE_MAXSAVINGS_NEGATIVE: 'warning',
-  ENVELOPE_OVERFLOWS_TO_SELF: 'warning',
-  TRANSFER_SAME_ENVELOPE: 'warning',
-  TRANSFER_AMOUNT_INVALID: 'warning',
-  TRANSFER_CROSS_ACCOUNT: 'warning',
-  TRANSFER_DATE_INVALID: 'warning',
-  TRANSFER_NOT_FOUND: 'warning',
-  ACCOUNT_NOT_FOUND: 'warning',
-  PERIODSUMMARY_NOT_FOUND: 'warning',
-  MOVEMENT_NOT_FOUND: 'warning',
-  INCORRECT_PARAMETERS: 'warning',
-  ENVELOPE_ORPHAN_DEFAULT: 'warning',
-  TAG_TYPE_REQUIRED: 'warning',
-  TAG_NAME_REQUIRED: 'warning',
+  PERIODIC_DATE_FUTURE: 'error',
+  PERIODIC_ALREADY_INSTANTIATED: 'error',
+  COMPOUND_NAME_REQUIRED: 'error',
+  COMPOUND_NOT_FOUND: 'error',
+  COMPOUND_TOO_FEW_CHILDREN: 'error',
+  COMPOUND_CROSS_ACCOUNT: 'error',
+  COMPOUND_CHILD_SPLIT: 'error',
+  COMPOUND_CHILD_PERIODIC: 'error',
+  COMPOUND_CHILD_TENTATIVE: 'error',
+  COMPOUND_CHILD_ALREADY_PARENTED: 'error',
+  COMPOUND_CHILD_NOT_MEMBER: 'error',
+  COMPOUND_CANCELABLE_MULTI_ENVELOPE: 'error',
+  COMPOUND_OWNER_MONTH_INVALID: 'error',
+  COMPOUND_ANOMALY_CHILD_CONFLICT: 'error',
+  CATEGORY_NAME_REQUIRED: 'error',
+  CATEGORY_DELETE_DEFAULT: 'error',
+  CATEGORY_NO_DEFAULT: 'error',
+  CATEGORY_NOT_FOUND: 'error',
+  ACCOUNT_NAME_REQUIRED: 'error',
+  ACCOUNT_DELETE_DEFAULT: 'error',
+  ENVELOPE_NAME_REQUIRED: 'error',
+  ENVELOPE_ACCOUNT_REQUIRED: 'error',
+  ENVELOPE_UPDATE_DEFAULT: 'error',
+  ENVELOPE_DELETE_DEFAULT: 'error',
+  ENVELOPE_ACCOUNT_NO_DEFAULT: 'error',
+  ENVELOPE_NOT_FOUND: 'error',
+  ENVELOPE_BUDGET_NEGATIVE: 'error',
+  ENVELOPE_MAXSAVINGS_NEGATIVE: 'error',
+  ENVELOPE_OVERFLOWS_TO_SELF: 'error',
+  TRANSFER_SAME_ENVELOPE: 'error',
+  TRANSFER_AMOUNT_INVALID: 'error',
+  TRANSFER_CROSS_ACCOUNT: 'error',
+  TRANSFER_DATE_INVALID: 'error',
+  TRANSFER_NOT_FOUND: 'error',
+  ACCOUNT_NOT_FOUND: 'error',
+  PERIODSUMMARY_NOT_FOUND: 'error',
+  MOVEMENT_NOT_FOUND: 'error',
+  PERIODSUMMARY_ALREADY_EXISTS: 'error',
+  PERIODSUMMARY_PERIOD_EMPTY: 'error',
+  TAG_TYPE_REQUIRED: 'error',
+  TAG_NAME_REQUIRED: 'error',
+  TAG_NOT_FOUND: 'error',
   EXPORT_CONTAINS_TENTATIVE: 'warning',
   IMPORT_ACCOUNT_HAS_TENTATIVE: 'warning',
   IMPORT_MISSING_COLUMNS: 'warning',
   BACKUP_FAILED: 'error',
   RESTORE_INVALID_FILE: 'warning',
   CONSTRAINT_VIOLATION: 'warning',
+  INTEGRITY_CHECK_FAILED: 'error',
   UNKNOWN: 'error',
 };
 
-/**
- * Codes the backend already logs itself, with the original cause: UNKNOWN (the ipc wrapper) and
- * BACKUP_FAILED (the backup handler). They're backend-owned failures, the 500s. When one goes
- * unhandled in the renderer, the global handler prints it to DevTools but doesn't forward it, so it
- * isn't logged twice.
- */
-export const LOGGED_BY_BACKEND: ReadonlySet<AppErrorCode> = new Set<AppErrorCode>([
-  AppErrorCode.UNKNOWN,
-  AppErrorCode.BACKUP_FAILED,
-]);
+export interface AppErrorOptions {
+  /** Overrides the code's default severity (ERROR_SEVERITY) for this throw. */
+  severity?: ErrorSeverity;
+  /** The error we caught and turned into this code (the standard Error option). Logged with it. */
+  cause?: unknown;
+  /**
+   * What our own check found, for the log: ids and counts only, no personal data. Goes after the
+   * code in Error.message. Generic codes (INTEGRITY_CHECK_FAILED) always carry one.
+   */
+  message?: string;
+}
 
 /**
- * The error services throw for anything expected. Its message is the code. The backend sends the
- * code and severity to the renderer, which rebuilds the same AppError (ElectronService).
+ * The error services throw for anything expected. Its message is the code (plus the message
+ * option, if any). Only code and severity cross to the renderer, which rebuilds the AppError from
+ * them (ElectronService); cause and message stay in the main process, in its log.
  */
 export class AppError extends Error {
+  readonly severity: ErrorSeverity;
+
   constructor(
     public readonly code: AppErrorCode,
-    public readonly severity: ErrorSeverity = ERROR_SEVERITY[code],
+    options: AppErrorOptions = {},
   ) {
-    super(code);
+    super(
+      options.message ? `${code}: ${options.message}` : code,
+      options.cause !== undefined ? { cause: options.cause } : undefined,
+    );
     this.name = 'AppError';
+    this.severity = options.severity ?? ERROR_SEVERITY[code];
   }
 }

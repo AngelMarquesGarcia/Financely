@@ -23,6 +23,7 @@ use them) and `tracking/` (what was done and what's left).
 | `CompoundMovement-spec.md`   | Spec for compound movements: concept, use cases, decisions, implementation (Spanish)                                                         |
 | `communication-flow.md`      | Step by step (and as a sequence diagram), what happens when the renderer calls the backend                                                   |
 | `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                           |
+| `logging.md`                 | How the app logs: outputs, flags, format, levels, error kinds, which errors get recorded, the loggers                                        |
 | `overlays.md`                | Overlays: components, terminology, rules and decisions                                                                                       |
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                              |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                        |
@@ -71,7 +72,8 @@ angular/
 ├── src/
 │   ├── app/
 │   │   ├── core/                                 # App-wide singletons
-│   │   │   ├── errors/                           # Global ErrorHandler and the renderer logger
+│   │   │   ├── errors/                           # Global ErrorHandler
+│   │   │   ├── logging/                          # The renderer Logger, navigation logging
 │   │   │   ├── notifications/                    # NotificationService: alert/confirm/prompt dialogs, toasts, popups
 │   │   │   ├── services/
 │   │   │   │   ├── electron.service.ts           # RxJS wrapper over the IPC API
@@ -193,10 +195,11 @@ electron/
 │   ├── environment.ts
 │   └── paths.ts
 ├── constants.ts                          # Table name constants (tables object)
-├── logging.ts                            # electron-log setup: console, file, renderer forwarding
+├── logging.ts                            # Logging: flags (readLogConfig), electron-log setup, the main Logger
+├── log-format.ts                         # How stacks and errors (with causes) are written to the log
 ├── main.ts                               # Entry point of the main process
 ├── preload.ts                            # Bridges IPC to the renderer (contextBridge)
-├── esbuild.config.mjs                    # Bundles main + preload → dist/main/
+├── esbuild.config.mjs                    # Bundles main (app.js, plus a main.js loader that enables source maps) + preload → dist/main/
 ├── tsconfig.json                         # noEmit: true (type-check only)
 ├── tsconfig.test.json                    # tsconfig for Jest
 └── package.json
@@ -424,7 +427,7 @@ Three distinct test runners cover three layers. Each lives where its code lives.
 - **Setup**: `angular/src/vitest.setup.ts` initializes Angular's `TestBed` with the dynamic browser platform and pulls in `@testing-library/jest-dom` matchers.
 - **Convention**: tests are **co-located** alongside their source file, e.g. `app.component.spec.ts` next to `app.component.ts`.
 - **Shared fixtures / mocks**: `angular/src/testing/` (`fixtures.ts`).
-- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), utils and chart data, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
+- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
 
 Run them with:
 

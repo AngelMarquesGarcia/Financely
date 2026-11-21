@@ -174,8 +174,11 @@ describe('NotificationService', () => {
   describe('notifyError', () => {
     it("toasts an AppError with its severity and its code's text", () => {
       const toast = vi.spyOn(service, 'toast');
-      service.notifyError(new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED));
-      expect(toast).toHaveBeenCalledWith('warning', 'Account name cannot be empty.');
+      service.notifyError(new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE));
+      expect(toast).toHaveBeenCalledWith(
+        'warning',
+        'A periodic movement with this name already exists.',
+      );
     });
 
     it('toasts anything else as an error with the generic text', () => {

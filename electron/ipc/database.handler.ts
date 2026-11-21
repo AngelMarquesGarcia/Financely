@@ -1,6 +1,5 @@
 import { dialog, BrowserWindow } from 'electron';
 import { Channels } from './channels';
-import log from 'electron-log/main';
 import { handle } from './ipc-utils';
 import { DatabaseService } from '../repository/database.service';
 import { periodSummaryService } from '../services/period-summary.service';
@@ -28,8 +27,8 @@ export function registerDatabaseHandlers(): void {
     try {
       await DatabaseService.getInstance().backup(savePath);
     } catch (e) {
-      log.error('Backup failed:', e); // the AppError below doesn't carry the cause
-      throw new AppError(AppErrorCode.BACKUP_FAILED);
+      // Logged by the ipc wrapper, with `e` as its cause.
+      throw new AppError(AppErrorCode.BACKUP_FAILED, { cause: e });
     }
     return savePath;
   });

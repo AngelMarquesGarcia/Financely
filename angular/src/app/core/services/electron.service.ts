@@ -72,7 +72,7 @@ export class ElectronService {
     return this.call(window.periodicMovements.skipCurrentMonth(id));
   }
 
-  /** DEV ONLY: a backend call that fails on purpose (the /test/errors page). */
+  /** DEV ONLY: a backend call that fails on purpose (the /test/logging-and-errors page). */
   devFail(kind: DevFailure) {
     return this.call(window.dev.fail(kind));
   }
@@ -81,5 +81,5 @@ export class ElectronService {
 /** Envelope → its data, or throws the AppError the backend described. */
 export function unwrap<T>(result: IpcResult<T>): T {
   if (result.ok) return result.data;
-  throw new AppError(result.code, result.severity);
+  throw new AppError(result.code, { severity: result.severity });
 }

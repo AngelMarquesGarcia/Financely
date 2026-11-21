@@ -819,3 +819,21 @@ Servicio para los overlays predefinidos (layout fijo, solo texto configurable), 
 - `CLAUDE.md` añade ATRA como referencia y la regla de revisar `next-steps.md` antes de cada commit.
 
 ---
+
+## 18/11/2026 – 19/11/2026
+
+### Logs
+
+- Se diseña e implementa el sistema de logs; queda descrito en [logging.md](../functional/logging.md). Sustituye al de los días anteriores, que solo registraba errores.
+- **Un log, escrito por el proceso principal** con `electron-log`, envuelto en `electron/logging.ts` (el único fichero que lo importa). Cuatro niveles (`error`, `warn`, `info`, `debug`) y una guía de qué va en cada uno. Formato `[hora] [proceso] [nivel] (ámbito) texto`, con las columnas alineadas.
+- **Umbrales y flags:** en desarrollo la consola escribe desde `debug`; empaquetada, desde `info`, más el fichero. `--log-console=<nivel>`, `--log-file[=<nivel>]` y `--log-detail` los cambian. En desarrollo el fichero va a `logs/` en la raíz del proyecto (ignorado por git). `readLogConfig` es una función pura, con tests.
+- **Una clase `Logger` por proceso**, con un ámbito por clase o módulo (`new Logger('ipc')`), como los prefijos de ATRA o el `LoggerFactory` de Spring. Contrato común en `shared/logging.ts`. El del renderer (`core/logging/logger.ts`) escribe siempre en DevTools y envía al log principal los `error` y `warn` por defecto, nunca un `AppError` (ya lo registró el backend).
+- **El envoltorio `handle()` registra todos los fallos**, con el canal, el tiempo y el error con su pila y su causa, al nivel de su gravedad; las llamadas correctas, en `debug`. También en `debug`: cada sentencia SQL (opción `verbose` de better-sqlite3) y cada navegación.
+- **`AppError` acepta opciones:** `{ severity, cause, message }`. `cause` es un error capturado (la copia de seguridad ya no registra la causa por su cuenta); `message` dice qué encontró una comprobación. Ninguno sale del proceso principal. El log imprime la cadena de causas (`describeError`).
+- **Gravedad según de quién es el error:** se clasifica cada código por tipo (`content`: lo hizo el usuario; `shape`: el frontend envió algo que no debía; `failure`: falló el backend) y por su equivalente HTTP. `ERROR_SEVERITY` se mantiene: `content` es `warning`; `shape` y `failure`, `error`. Criterio nuevo: cada código representa una regla del dominio; los genéricos llevan un mensaje que diga cuál.
+- **No encontrado:** un id que no existe significa siempre datos desactualizados. Si el id venía del llamante, `*_NOT_FOUND`; si el backend lo leyó de sus propios datos, `INTEGRITY_CHECK_FAILED`. Los getters devuelven `null`; los handlers de `getById` lo convierten en `*_NOT_FOUND` (nuevos `CATEGORY_NOT_FOUND` y `TAG_NOT_FOUND`).
+- **Códigos:** `INCORRECT_PARAMETERS` se divide en `PERIODSUMMARY_ALREADY_EXISTS`, `PERIODSUMMARY_PERIOD_EMPTY` e `INTEGRITY_CHECK_FAILED`. `envelopes.account_id` pasa a `NOT NULL` y desaparecen `ENVELOPE_NO_ACCOUNT` y `ENVELOPE_ORPHAN_DEFAULT`. `periodSummary:getByPeriod` devuelve `null` en vez de lanzar. Se quita `LOGGED_BY_BACKEND`; `RELEVANT_FRONTEND_ERRORS` pasa a `NOTIFIABLE_FRONTEND_ERRORS`, y se añade `IGNORED_FRONTEND_ERRORS`.
+- La página `/test/errors` pasa a `/test/logging-and-errors`, con casos nuevos de errores (mensaje, causa, tipos) y del logger.
+- Tests nuevos: flags, formato de línea, impresión de errores con causa, el `Logger` del renderer, `checkPeriod`.
+
+---

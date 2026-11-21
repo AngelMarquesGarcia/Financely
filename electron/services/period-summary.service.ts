@@ -12,9 +12,30 @@ import { AppError, AppErrorCode } from '@shared/error-codes';
 
 export class PeriodSummaryService {
   create(period: Period): number | bigint {
-    if (this.checkExists(period)) throw new AppError(AppErrorCode.INCORRECT_PARAMETERS);
+    if (this.checkExists(period)) throw new AppError(AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS);
     const summary = this.calculatePeriodSummary(period);
     return periodSummaryRepository.insert(summary);
+  }
+
+  /**
+   * A period from a request: its account must exist, and its envelope (if any) must exist in that
+   * account (docs/functional/logging.md, Not found). Called by the handlers, at the request's entry;
+   * after it, a missing account or envelope is the backend's own problem (INTEGRITY_CHECK_FAILED).
+   * Not called on internal paths: periods built from movements aren't requests.
+   */
+  checkPeriod(period: Period): void {
+    if (accountService.getById(period.accountId) == undefined) {
+      throw new AppError(AppErrorCode.ACCOUNT_NOT_FOUND, {
+        message: `account ${period.accountId}`,
+      });
+    }
+    if (period.envelopeId == null) return;
+    const envelope = envelopeService.getById(period.envelopeId);
+    if (envelope == undefined || envelope.accountId !== period.accountId) {
+      throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND, {
+        message: `envelope ${period.envelopeId} in account ${period.accountId}`,
+      });
+    }
   }
 
   checkExists(period: Period): boolean {
@@ -55,13 +76,12 @@ export class PeriodSummaryService {
     for (const period of periods.values()) this.periodTouched(period);
   }
 
-  getByPeriod(period: Period): PeriodSummaryT {
+  /** The period's summary, cleaned; null if it has none (or cleaning deleted it: no activity left). */
+  getByPeriod(period: Period): PeriodSummaryT | null {
     const periodSummary = periodSummaryRepository.getByPeriod(period);
-    if (periodSummary == undefined) throw new AppError(AppErrorCode.PERIODSUMMARY_NOT_FOUND);
+    if (periodSummary == undefined) return null;
     if (periodSummary.dirtyState != 'CLEAN') {
-      const result = this.cleanPeriodSummary(Period.fromPeriodSummary(periodSummary));
-      if (result == undefined) throw new AppError(AppErrorCode.PERIODSUMMARY_NOT_FOUND);
-      return result;
+      return this.cleanPeriodSummary(Period.fromPeriodSummary(periodSummary)) ?? null;
     }
     return periodSummary;
   }
@@ -73,11 +93,7 @@ export class PeriodSummaryService {
   getLatestPeriodSummary(envelopeId: number): PeriodSummaryT | undefined {
     const latest = periodSummaryRepository.getLatest(envelopeId);
     if (latest == undefined) return undefined;
-    try {
-      return this.getByPeriod(Period.fromPeriodSummary(latest));
-    } catch {
-      return undefined;
-    }
+    return this.getByPeriod(Period.fromPeriodSummary(latest)) ?? undefined;
   }
 
   recalculateFromMovement(updatedMovementId: number): void {
@@ -128,7 +144,12 @@ export class PeriodSummaryService {
 
   markDirty(period: Period, rechain = true): void {
     const periodSum = periodSummaryRepository.getByPeriod(period);
-    if (periodSum == undefined) throw new AppError(AppErrorCode.PERIODSUMMARY_NOT_FOUND);
+    // Every caller checks first: a missing summary here is our bug, not a request's.
+    if (periodSum == undefined) {
+      throw new AppError(AppErrorCode.INTEGRITY_CHECK_FAILED, {
+        message: `markDirty: no summary for ${describePeriod(period)}`,
+      });
+    }
     periodSum.dirtyState = 'MODIFIED';
     periodSummaryRepository.update(periodSum);
     // Every later month's ending balance depends on this one — mark them all DIRTY (gap-safe). Skipped
@@ -218,8 +239,10 @@ export class PeriodSummaryService {
     const hasTransfers = inCents + outCents > 0;
 
     // A summary exists only if the period has at least one movement or transfer.
+    // Thrown as a signal that cleaning catches to delete the summary (bug 1 in
+    // docs/functional/period-summaries.md; left for the rework).
     if (movements.length === 0 && !hasTransfers) {
-      throw new AppError(AppErrorCode.INCORRECT_PARAMETERS);
+      throw new AppError(AppErrorCode.PERIODSUMMARY_PERIOD_EMPTY);
     }
 
     const result = this.buildSummary(period, movements);
@@ -254,11 +277,11 @@ export class PeriodSummaryService {
   private startingBalanceFor(period: Period): number {
     if (period.envelopeId != undefined) {
       const envelope = envelopeService.getById(period.envelopeId);
-      if (envelope == undefined) throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND);
+      if (envelope == undefined) throw missing('envelope', period.envelopeId, 'startingBalanceFor');
       return envelope.startingBalance;
     }
     const account = accountService.getById(period.accountId);
-    if (account == undefined) throw new AppError(AppErrorCode.ACCOUNT_NOT_FOUND);
+    if (account == undefined) throw missing('account', period.accountId, 'startingBalanceFor');
     return account.startingBalance;
   }
 
@@ -269,17 +292,22 @@ export class PeriodSummaryService {
    */
   private buildSummary(period: Period, movements: MovementT[]): PeriodSummaryT {
     const account = accountService.getById(period.accountId);
-    if (account == undefined) throw new AppError(AppErrorCode.ACCOUNT_NOT_FOUND);
+    if (account == undefined) throw missing('account', period.accountId, 'buildSummary');
 
     let envelopeName: string | null = null;
     if (period.envelopeId != null) {
       const envelope = envelopeService.getById(period.envelopeId);
-      if (envelope == undefined) throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND);
+      if (envelope == undefined) throw missing('envelope', period.envelopeId, 'buildSummary');
       envelopeName = envelope.name;
     }
 
+    // The movements come from a query filtered by the period's account: a mismatch is our bug.
     movements.forEach((m) => {
-      if (m.accountId != period.accountId) throw new AppError(AppErrorCode.INCORRECT_PARAMETERS);
+      if (m.accountId != period.accountId) {
+        throw new AppError(AppErrorCode.INTEGRITY_CHECK_FAILED, {
+          message: `movement ${m.id} is in account ${m.accountId}, the period is ${describePeriod(period)}`,
+        });
+      }
     });
 
     const sum = computeBasicSummary(movements, period.envelopeId);
@@ -345,3 +373,15 @@ export class PeriodSummaryService {
 }
 
 export const periodSummaryService = new PeriodSummaryService();
+
+/** A period for a log message: ids and the month only. */
+function describePeriod(period: Period): string {
+  return `account ${period.accountId}, envelope ${period.envelopeId ?? 'none'}, ${period.year}-${period.month + 1}`;
+}
+
+/** An account or envelope the summary code looked up itself (after the request was checked). */
+function missing(what: 'account' | 'envelope', id: number, where: string): AppError {
+  return new AppError(AppErrorCode.INTEGRITY_CHECK_FAILED, {
+    message: `${what} ${id} not found in PeriodSummaryService.${where}`,
+  });
+}

@@ -32,6 +32,7 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.CATEGORY_NAME_REQUIRED]: 'Category name cannot be empty.',
   [AppErrorCode.CATEGORY_DELETE_DEFAULT]: 'Cannot delete the default category.',
   [AppErrorCode.CATEGORY_NO_DEFAULT]: 'Set a default category before deleting any category.',
+  [AppErrorCode.CATEGORY_NOT_FOUND]: 'Category not found.',
   [AppErrorCode.ACCOUNT_NAME_REQUIRED]: 'Account name cannot be empty.',
   [AppErrorCode.ACCOUNT_DELETE_DEFAULT]: 'Cannot delete the default account.',
   [AppErrorCode.ENVELOPE_NAME_REQUIRED]: 'Envelope name cannot be empty.',
@@ -39,14 +40,12 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.ENVELOPE_UPDATE_DEFAULT]:
     'Only the budget and savings cap of the default envelope can be changed. Use "Set as default" to change which envelope is the default.',
   [AppErrorCode.ENVELOPE_DELETE_DEFAULT]: 'Cannot delete the default envelope.',
-  [AppErrorCode.ENVELOPE_NO_ACCOUNT]: 'Cannot delete an envelope with no account.',
   [AppErrorCode.ENVELOPE_ACCOUNT_NO_DEFAULT]:
     'Set a default envelope for this account before deleting.',
   [AppErrorCode.ENVELOPE_NOT_FOUND]: 'Envelope not found.',
   [AppErrorCode.ENVELOPE_BUDGET_NEGATIVE]: 'Budget cannot be negative.',
   [AppErrorCode.ENVELOPE_MAXSAVINGS_NEGATIVE]: 'Max savings cannot be negative.',
   [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: 'An envelope cannot overflow into itself.',
-  [AppErrorCode.ENVELOPE_ORPHAN_DEFAULT]: 'Cannot set default on an envelope with no account.',
   [AppErrorCode.TRANSFER_SAME_ENVELOPE]: 'A transfer must be between two different envelopes.',
   [AppErrorCode.TRANSFER_AMOUNT_INVALID]:
     'Transfer amount must be a positive whole number of cents.',
@@ -57,9 +56,12 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.ACCOUNT_NOT_FOUND]: 'Account not found.',
   [AppErrorCode.MOVEMENT_NOT_FOUND]: 'Movement not found.',
   [AppErrorCode.PERIODSUMMARY_NOT_FOUND]: 'Monthly summary not found.',
-  [AppErrorCode.INCORRECT_PARAMETERS]: 'The request had invalid data.',
+  [AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS]: 'This month already has a summary.',
+  [AppErrorCode.PERIODSUMMARY_PERIOD_EMPTY]:
+    'This month has no movements or transfers to summarise.',
   [AppErrorCode.TAG_TYPE_REQUIRED]: 'Tag type cannot be empty.',
   [AppErrorCode.TAG_NAME_REQUIRED]: 'Tag name cannot be empty.',
+  [AppErrorCode.TAG_NOT_FOUND]: 'Tag not found.',
   [AppErrorCode.COMPOUND_NAME_REQUIRED]: 'Compound name cannot be empty.',
   [AppErrorCode.COMPOUND_NOT_FOUND]: 'Compound movement not found.',
   [AppErrorCode.COMPOUND_TOO_FEW_CHILDREN]: 'A compound needs at least two movements.',
@@ -88,6 +90,8 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.BACKUP_FAILED]: 'The database backup could not be completed.',
   [AppErrorCode.RESTORE_INVALID_FILE]: "That file isn't a valid Financely backup.",
   [AppErrorCode.CONSTRAINT_VIOLATION]: 'This item already exists or violates a uniqueness rule.',
+  [AppErrorCode.INTEGRITY_CHECK_FAILED]:
+    'Something went wrong: the data is in an unexpected state.',
   [AppErrorCode.UNKNOWN]: 'Something went wrong.',
 };
 

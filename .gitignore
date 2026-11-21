@@ -58,3 +58,6 @@ test-results/
 
 # Personal exported data — keep out of version control (the `resources/` samples stay tracked)
 resources/personal/
+
+# The dev log file (launched with --log-file); the packaged app writes to <userData>/logs/
+/logs/

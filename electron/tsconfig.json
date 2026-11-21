@@ -10,7 +10,7 @@
     "module": "node16",
     "target": "es2015",
     "types": ["node"],
-    "lib": ["es2017"]
+    "lib": ["es2017", "es2022.error"]
   },
   "include": [
     "main.ts",

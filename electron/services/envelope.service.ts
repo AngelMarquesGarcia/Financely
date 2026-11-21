@@ -16,7 +16,7 @@ function changesLockedField(stored: EnvelopeT, next: EnvelopeT): boolean {
   if (!stored.isDefault) return false;
   return (
     next.name !== stored.name ||
-    (next.accountId ?? null) !== (stored.accountId ?? null) ||
+    next.accountId !== stored.accountId ||
     next.startingBalance !== stored.startingBalance ||
     (next.overflowsTo ?? null) !== (stored.overflowsTo ?? null)
   );
@@ -89,8 +89,8 @@ export class EnvelopeService {
       throw new AppError(AppErrorCode.ENVELOPE_DELETE_DEFAULT);
     }
     const accountId = envelopeRepository.getAccountId(id);
-    if (accountId == null) {
-      throw new AppError(AppErrorCode.ENVELOPE_NO_ACCOUNT);
+    if (accountId == undefined) {
+      throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND, { message: `id ${id}` });
     }
     const defaultId = envelopeRepository.getDefaultForAccount(accountId);
     if (defaultId == null) {

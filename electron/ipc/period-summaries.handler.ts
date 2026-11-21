@@ -5,9 +5,11 @@ import { PeriodT, PeriodSummaryT } from '@shared/types';
 import { Period, PeriodSummary } from '@shared/domain';
 
 export function registerPeriodSummaryHandlers(): void {
-  handle(Channels.PERIOD_SUMMARY_CREATE, (_event, period: PeriodT) =>
-    periodSummaryService.create(Period.from(period)),
-  );
+  handle(Channels.PERIOD_SUMMARY_CREATE, (_event, period: PeriodT) => {
+    const p = Period.from(period);
+    periodSummaryService.checkPeriod(p);
+    return periodSummaryService.create(p);
+  });
 
   handle(Channels.PERIOD_SUMMARY_UPSERT, (_event, summary: PeriodSummaryT) =>
     periodSummaryService.upsert(summary),
@@ -19,9 +21,13 @@ export function registerPeriodSummaryHandlers(): void {
     periodSummaryService.getLatestPeriodSummary(envelopeId),
   );
 
-  handle(Channels.PERIOD_SUMMARY_GET_BY_PERIOD, (_event, period: PeriodT) =>
-    periodSummaryService.getByPeriod(Period.from(period)),
-  );
+  // null when the month has no summary: not stale data (a period names an account and an envelope,
+  // which are checked), just a month without activity.
+  handle(Channels.PERIOD_SUMMARY_GET_BY_PERIOD, (_event, period: PeriodT) => {
+    const p = Period.from(period);
+    periodSummaryService.checkPeriod(p);
+    return periodSummaryService.getByPeriod(p);
+  });
 
   handle(Channels.PERIOD_SUMMARY_UPDATE, (_event, summary: PeriodSummaryT) =>
     periodSummaryService.update(PeriodSummary.from(summary)),

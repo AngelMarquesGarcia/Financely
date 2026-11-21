@@ -1,5 +1,6 @@
 import { Channels } from './channels';
-import { handle } from './ipc-utils';
+import { found, handle } from './ipc-utils';
+import { AppErrorCode } from '@shared/error-codes';
 import { periodicMovementService } from '../services/periodic-movement.service';
 import { PeriodicMovementT } from '@shared/types';
 
@@ -15,7 +16,9 @@ export function registerPeriodicMovementHandlers(): void {
 
   handle(Channels.PERIODIC_GET_ALL, (_event) => periodicMovementService.getAll());
 
-  handle(Channels.PERIODIC_GET_BY_ID, (_event, id: number) => periodicMovementService.getById(id));
+  handle(Channels.PERIODIC_GET_BY_ID, (_event, id: number) =>
+    found(periodicMovementService.getById(id), AppErrorCode.PERIODIC_NOT_FOUND, id),
+  );
 
   handle(Channels.PERIODIC_GET_TAGS, (_event, id: number) =>
     periodicMovementService.getTagsForPeriodicMovement(id),

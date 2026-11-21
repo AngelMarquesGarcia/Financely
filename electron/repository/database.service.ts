@@ -46,8 +46,17 @@ export class DatabaseService {
     tables.periodSummaries,
   ];
 
+  /**
+   * Called with the SQL of every statement run (better-sqlite3's `verbose` option); main.ts sets it
+   * to log them at debug. Read on each call, since the connection opens at module load, before
+   * main.ts runs. Keeps this layer free of the logger.
+   */
+  static onStatement: ((sql: string) => void) | null = null;
+
   private constructor() {
-    this.db = new Database(path.join(app.getPath('userData'), 'electron_database.db'));
+    this.db = new Database(path.join(app.getPath('userData'), 'electron_database.db'), {
+      verbose: (sql) => DatabaseService.onStatement?.(String(sql)),
+    });
   }
 
   static getInstance(): DatabaseService {

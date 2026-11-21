@@ -3,6 +3,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import type { DevFailure } from '@shared/interfaces';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { ElectronService } from '../../../core/services/electron.service';
+import { Logger } from '../../../core/logging/logger';
 
 interface ErrorCase {
   label: string;
@@ -12,15 +13,17 @@ interface ErrorCase {
 }
 
 /**
- * Dev-only page (route /test/errors): a button for every path an error can take
- * (docs/functional/error-handling.md), each with what should happen. Backend cases go through the
- * dev-only `dev:fail` channel (electron/ipc/dev.handler.ts), so they need the Electron app.
+ * Dev-only page (route /test/logging-and-errors): a button for every path an error can take
+ * (docs/functional/error-handling.md) and every way to use the logger (docs/functional/logging.md),
+ * each with what should happen. Backend cases go through the dev-only `dev:fail` channel
+ * (electron/ipc/dev.handler.ts), so they need the Electron app.
  *
- * Where to look: DevTools console for the renderer; the terminal that launched the app (or the log
- * file, with --log-file) for the main process, where forwarded renderer errors appear as [renderer].
+ * Where to look: DevTools console for the renderer (tick _Verbose_ to see debug); the terminal that
+ * launched the app (or the log file, with --log-file) for the main process, where entries sent from
+ * the renderer appear as [renderer].
  */
 @Component({
-  selector: 'app-errors-test',
+  selector: 'app-logging-and-errors-test',
   imports: [HlmButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -29,8 +32,9 @@ interface ErrorCase {
         <span class="type-label">Financely · dev only · test</span>
         <h1 class="type-title">Errors &amp; logging</h1>
         <p class="type-caption">
-          Renderer logs: DevTools console. Main-process logs: the terminal that launched the app
-          (forwarded renderer errors show as [renderer]). Paths: docs/functional/error-handling.md.
+          Renderer logs: DevTools console (tick Verbose for debug). Main log: the terminal that
+          launched the app, or the file with --log-file (entries sent from the renderer show as
+          [renderer]). Docs: functional/error-handling.md, functional/logging.md.
         </p>
         @if (!api.available) {
           <p class="type-caption text-destructive">
@@ -55,35 +59,53 @@ interface ErrorCase {
     </main>
   `,
 })
-export class ErrorsTestComponent {
+export class LoggingAndErrorsTestComponent {
   protected readonly api = inject(ElectronService);
   private readonly notify = inject(NotificationService);
+  private readonly log = new Logger('LoggingTest');
 
   protected readonly groups: { title: string; cases: ErrorCase[] }[] = [
     {
       title: 'Backend error during a request · unhandled (no error callback)',
       cases: [
         {
-          label: 'AppError',
+          label: 'AppError · user error (content)',
           expect:
-            'Warning toast with its text. DevTools: the AppError. Terminal: the same, as [renderer].',
+            'Warning toast, PERIODIC_NAME_DUPLICATE. Terminal: [main] [info] (ipc) dev:fail failed · the AppError and where it was thrown. DevTools: (ErrorHandler) Unhandled at info, not sent.',
           run: () => this.unhandled('app-error'),
         },
         {
           label: 'AppError · severity overridden',
-          expect: 'Same AppError, but an error toast: the backend sent severity "error".',
+          expect:
+            'Same code, but an error toast and logged at [error]: the throw set severity "error".',
           run: () => this.unhandled('app-error-as-error'),
         },
         {
-          label: 'Constraint error (simulated)',
+          label: 'AppError · frontend bug (shape)',
+          expect: 'Error toast, ACCOUNT_NAME_REQUIRED. Terminal: at [error].',
+          run: () => this.unhandled('app-error-shape'),
+        },
+        {
+          label: 'AppError · with a message',
           expect:
-            'Warning toast, CONSTRAINT_VIOLATION. Logged like an AppError (renderer, forwarded).',
+            'Error toast, INTEGRITY_CHECK_FAILED. Terminal: [error] "INTEGRITY_CHECK_FAILED: test: envelope 7…" (the message stays in the main process).',
+          run: () => this.unhandled('app-error-with-message'),
+        },
+        {
+          label: 'AppError · with a cause',
+          expect:
+            'Error toast, BACKUP_FAILED. Terminal: [error] AppError: BACKUP_FAILED … ← Error: Test: EACCES… (the caught error, in one entry).',
+          run: () => this.unhandled('app-error-with-cause'),
+        },
+        {
+          label: 'Constraint error (simulated)',
+          expect: "Warning toast, CONSTRAINT_VIOLATION. Terminal: [info] with SQLite's message.",
           run: () => this.unhandled('constraint'),
         },
         {
           label: 'Unexpected error · UNKNOWN',
           expect:
-            'Error toast. Terminal: the original error and stack, under [ipc dev:fail]. DevTools: the AppError, not forwarded (logged once in the terminal).',
+            'Error toast. Terminal: [error] (ipc) dev:fail failed · the original error and where. DevTools: the AppError at error, not sent (logged once, by the backend).',
           run: () => this.unhandled('unexpected'),
         },
         {
@@ -105,11 +127,11 @@ export class ErrorsTestComponent {
         {
           label: 'AppError · notifyError',
           expect:
-            'Warning toast (the caller calls notifyError). DevTools: console.warn, as recommended. Terminal: nothing.',
+            "Warning toast (the caller calls notifyError). DevTools: (LoggingTest) Handled at warn, as recommended. Terminal: only the backend's [info] entry.",
           run: () =>
             this.api.devFail('app-error').subscribe({
               error: (e: unknown) => {
-                console.warn('Handled:', e);
+                this.log.warn('Handled', e);
                 this.notify.notifyError(e);
               },
             }),
@@ -120,7 +142,7 @@ export class ErrorsTestComponent {
           run: () =>
             this.api.devFail('app-error').subscribe({
               error: (e: unknown) => {
-                console.warn('Handled:', e);
+                this.log.warn('Handled', e);
                 this.notify.notifyError(e, {
                   as: 'popup',
                   type: 'error',
@@ -132,10 +154,11 @@ export class ErrorsTestComponent {
         },
         {
           label: 'AppError · handled silently',
-          expect: 'Nothing shown. DevTools: console.warn only.',
+          expect:
+            "Nothing shown. DevTools: (LoggingTest) Handled silently at warn. Terminal: only the backend's entry.",
           run: () =>
             this.api.devFail('app-error').subscribe({
-              error: (e: unknown) => console.warn('Handled silently:', e),
+              error: (e: unknown) => this.log.warn('Handled silently', e),
             }),
         },
       ],
@@ -162,7 +185,7 @@ export class ErrorsTestComponent {
         {
           label: 'Thrown in a click handler',
           expect:
-            'Dev build: "Dev:" error toast; production: nothing shown. DevTools: the error. Terminal: its stack, as [renderer].',
+            'Dev build: "Dev:" error toast; production: nothing shown. DevTools: (ErrorHandler) Unhandled and the error. Terminal: [renderer] [error] (ErrorHandler) Unhandled · the error and its first frame.',
           run: () => {
             throw new Error('Test: frontend error in a click handler');
           },
@@ -188,15 +211,62 @@ export class ErrorsTestComponent {
         {
           label: 'Caught with try/catch',
           expect:
-            'Info toast from the catch block. DevTools: console.error, as recommended. Terminal: nothing.',
+            'Info toast from the catch block. DevTools: (LoggingTest) Handled, as recommended. Terminal: [renderer] [error] (a frontend error is sent).',
           run: () => {
             try {
               throw new Error('Test: caught frontend error');
             } catch (e) {
-              console.error('Handled:', e);
+              this.log.error('Handled', e);
               this.notify.toastInfo('Caught it; nothing reached the global handler');
             }
           },
+        },
+      ],
+    },
+    {
+      title: 'Logger (renderer)',
+      cases: [
+        {
+          label: 'Each level',
+          expect:
+            'DevTools: four entries prefixed (LoggingTest), debug only with Verbose ticked. Terminal: only error and warn, as [renderer].',
+          run: () => {
+            this.log.error('Test: an error entry', new Error('Test: logged error'));
+            this.log.warn('Test: a warn entry');
+            this.log.info('Test: an info entry');
+            this.log.debug('Test: a debug entry');
+          },
+        },
+        {
+          label: 'info with send: true',
+          expect: 'DevTools: the entry. Terminal: [renderer] [info] (LoggingTest) Test: sent info.',
+          run: () => this.log.info('Test: sent info', undefined, { send: true }),
+        },
+        {
+          label: 'error with send: false',
+          expect: 'DevTools: the error. Terminal: nothing.',
+          run: () => this.log.error('Test: kept in DevTools', new Error('x'), { send: false }),
+        },
+        {
+          label: 'detailed',
+          expect:
+            'Terminal: the error with every frame, even without --log-detail (the file is always detailed).',
+          run: () =>
+            this.log.error('Test: detailed', new Error('Test: every frame'), { detailed: true }),
+        },
+        {
+          label: 'A handled AppError',
+          expect:
+            "DevTools: the AppError at warn. Terminal: only the backend's entry (an AppError isn't sent).",
+          run: () =>
+            this.api.devFail('app-error').subscribe({
+              error: (e: unknown) => this.log.warn('Test: handled', e),
+            }),
+        },
+        {
+          label: 'Another scope',
+          expect: 'DevTools and terminal: prefixed (OtherScope).',
+          run: () => new Logger('OtherScope').warn('Test: from another scope'),
         },
       ],
     },

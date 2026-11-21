@@ -19,10 +19,10 @@ export const routes: Routes = [
             ),
         },
         {
-          path: 'test/errors',
+          path: 'test/logging-and-errors',
           loadComponent: () =>
-            import('./features/test/errors/errors-test.component').then(
-              (m) => m.ErrorsTestComponent,
+            import('./features/test/logging-and-errors/logging-and-errors-test.component').then(
+              (m) => m.LoggingAndErrorsTestComponent,
             ),
         },
       ]

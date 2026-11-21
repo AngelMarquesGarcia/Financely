@@ -1,5 +1,6 @@
 import { Channels } from './channels';
-import { handle } from './ipc-utils';
+import { found, handle } from './ipc-utils';
+import { AppErrorCode } from '@shared/error-codes';
 import { compoundMovementService } from '../services/compound-movement.service';
 import { CompoundMovementT, NewCompoundChild, NewCompoundFields } from '@shared/types';
 
@@ -18,7 +19,9 @@ export function registerCompoundMovementHandlers(): void {
 
   handle(Channels.COMPOUND_GET_ALL, (_event) => compoundMovementService.getAll());
 
-  handle(Channels.COMPOUND_GET_BY_ID, (_event, id: number) => compoundMovementService.getById(id));
+  handle(Channels.COMPOUND_GET_BY_ID, (_event, id: number) =>
+    found(compoundMovementService.getById(id), AppErrorCode.COMPOUND_NOT_FOUND, id),
+  );
 
   handle(Channels.COMPOUND_GET_CHILDREN, (_event, id: number) =>
     compoundMovementService.getChildren(id),

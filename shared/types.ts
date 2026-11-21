@@ -132,7 +132,7 @@ export type AccountStats = {
 export type EnvelopeT = {
   id: number;
   name: string;
-  accountId: number | null;
+  accountId: number;
   isDefault: boolean;
   startingBalance: number;
   budgetCents: number | null;

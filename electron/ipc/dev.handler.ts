@@ -5,23 +5,39 @@ import type { DevFailure } from '@shared/interfaces';
 
 /**
  * DEV ONLY (main.ts registers it only when the app isn't packaged). A call that fails on purpose, so
- * every path in docs/functional/error-handling.md can be tried by hand from the /test/errors page.
+ * every path in docs/functional/error-handling.md and logging.md can be tried by hand from the
+ * /test/logging-and-errors page. The ipc wrapper logs every failure (at its severity's level).
  */
 export function registerDevHandlers(): void {
   handle(Channels.DEV_FAIL, async (_event, kind: DevFailure) => {
     switch (kind) {
-      // Expected: keeps its code and its default severity (warning). Not logged here.
+      // The user's doing (content): default severity warning, logged at info.
       case 'app-error':
-        throw new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED);
-      // Expected, with the severity overridden for this case.
+        throw new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE);
+      // The same code, with the severity overridden for this throw: logged at error.
       case 'app-error-as-error':
-        throw new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED, 'error');
+        throw new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE, { severity: 'error' });
+      // A request the frontend shouldn't have sent (shape): severity error, logged at error.
+      case 'app-error-shape':
+        throw new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED);
+      // A generic code with what the check found, in the log only.
+      case 'app-error-with-message':
+        throw new AppError(AppErrorCode.INTEGRITY_CHECK_FAILED, {
+          message: 'test: envelope 7 of movement 12 not found',
+        });
+      // A caught error turned into a code: the log shows both, the cause after ←.
+      case 'app-error-with-cause':
+        try {
+          throw new Error('Test: EACCES: permission denied');
+        } catch (e) {
+          throw new AppError(AppErrorCode.BACKUP_FAILED, { cause: e });
+        }
       // Simulated: what better-sqlite3 throws on a UNIQUE violation. Becomes CONSTRAINT_VIOLATION.
       case 'constraint':
         throw Object.assign(new Error('UNIQUE constraint failed: test.name'), {
           code: 'SQLITE_CONSTRAINT_UNIQUE',
         });
-      // A bug: logged by the wrapper with the channel, sent as UNKNOWN.
+      // A bug: logged by the wrapper at error with the original error, sent as UNKNOWN.
       case 'unexpected':
         throw new Error('Test: unexpected backend error');
       // The same, from an async handler after an await.

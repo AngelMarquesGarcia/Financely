@@ -1,5 +1,6 @@
 import { Channels } from './channels';
-import { handle } from './ipc-utils';
+import { found, handle } from './ipc-utils';
+import { AppErrorCode } from '@shared/error-codes';
 import { envelopeService } from '../services/envelope.service';
 import { EnvelopeT } from '@shared/types';
 import { Envelope } from '@shared/domain';
@@ -30,7 +31,9 @@ export function registerEnvelopeHandlers(): void {
 
   handle(Channels.ENVELOPE_GET_ALL, () => envelopeService.getAll());
 
-  handle(Channels.ENVELOPE_GET_BY_ID, (_event, id: number) => envelopeService.getById(id));
+  handle(Channels.ENVELOPE_GET_BY_ID, (_event, id: number) =>
+    found(envelopeService.getById(id), AppErrorCode.ENVELOPE_NOT_FOUND, id),
+  );
 
   handle(Channels.ENVELOPE_UPDATE, (_event, envelope: EnvelopeT) =>
     envelopeService.update(Envelope.from(envelope)),
