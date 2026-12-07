@@ -1,6 +1,6 @@
 import { Channels } from './channels';
-import { found, handle, validId, validIds } from './ipc-utils';
-import { AppErrorCode } from '@shared/error-codes';
+import { handle, validId, validIds } from './ipc-utils';
+import { existing } from '../services/checks';
 import { tagService } from '../services/tag.service';
 import { TagT } from '@shared/types';
 import { Tag } from '@shared/domain';
@@ -13,7 +13,7 @@ export function registerTagHandlers(): void {
   handle(Channels.TAG_GET_ALL, () => tagService.getAll());
 
   handle(Channels.TAG_GET_BY_ID, (_event, id: number) =>
-    found(tagService.getById(validId(id, 'Tag')), AppErrorCode.TAG_NOT_FOUND, id),
+    existing(tagService.getById(validId(id, 'Tag')), 'Tag', id),
   );
 
   handle(Channels.TAG_UPDATE, (_event, tag: TagT) => {

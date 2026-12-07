@@ -68,9 +68,6 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS]: 'This month already has a summary.',
   [AppErrorCode.PERIODSUMMARY_PERIOD_EMPTY]:
     'This month has no movements or transfers to summarise.',
-  [AppErrorCode.TAG_TYPE_REQUIRED]: 'Tag type cannot be empty.',
-  [AppErrorCode.TAG_NAME_REQUIRED]: 'Tag name cannot be empty.',
-  [AppErrorCode.TAG_NOT_FOUND]: 'Tag not found.',
   [AppErrorCode.COMPOUND_NAME_REQUIRED]: 'Compound name cannot be empty.',
   [AppErrorCode.COMPOUND_NOT_FOUND]: 'Compound movement not found.',
   [AppErrorCode.COMPOUND_TOO_FEW_CHILDREN]: 'A compound needs at least two movements.',

@@ -19,6 +19,14 @@ export class TagRepository {
     return this.db.prepare(`SELECT * FROM ${tables.tags} WHERE id = ?`).get(id) as TagT | undefined;
   }
 
+  /** The tag with this type and name, if any (the pair is unique). */
+  getIdByTypeAndName(type: string, name: string): number | undefined {
+    const row = this.db
+      .prepare(`SELECT id FROM ${tables.tags} WHERE type = ? AND name = ?`)
+      .get(type, name) as { id: number } | undefined;
+    return row?.id;
+  }
+
   updateTag(tag: TagT): boolean {
     return (
       this.db

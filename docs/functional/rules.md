@@ -396,9 +396,9 @@ that matches no row).
 | `PERIODSUMMARY_NOT_FOUND`           | `NOT_FOUND` (PeriodSummary)                                                                                                             |
 | `PERIODSUMMARY_ALREADY_EXISTS`      | `DUPLICATE` (PeriodSummary: accountId, envelopeId, year, month)                                                                         |
 | `PERIODSUMMARY_PERIOD_EMPTY`        | Gone (_Deprecated_)                                                                                                                     |
-| `TAG_TYPE_REQUIRED`                 | `FIELD_REQUIRED` (Tag.type)                                                                                                             |
-| `TAG_NAME_REQUIRED`                 | `FIELD_REQUIRED` (Tag.name)                                                                                                             |
-| `TAG_NOT_FOUND`                     | `NOT_FOUND` (Tag)                                                                                                                       |
+| `TAG_TYPE_REQUIRED`                 | `FIELD_REQUIRED` (Tag.type). Switched 2026-12-07                                                                                        |
+| `TAG_NAME_REQUIRED`                 | `FIELD_REQUIRED` (Tag.name). Switched 2026-12-07                                                                                        |
+| `TAG_NOT_FOUND`                     | `NOT_FOUND` (Tag). Switched 2026-12-07                                                                                                  |
 
 **Unchanged:** `MOVEMENT_NOT_TENTATIVE`, `PERIODIC_DELETE_HAS_INSTANCES`,
 `PERIODIC_ALREADY_INSTANTIATED`, `COMPOUND_TOO_FEW_CHILDREN`, `COMPOUND_CHILD_SPLIT`,

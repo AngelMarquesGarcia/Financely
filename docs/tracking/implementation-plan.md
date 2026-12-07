@@ -136,7 +136,10 @@ the templates for its codes. Order, simplest first:
       service); `envelopeId`, while it's stored, must name an envelope (`REFERENCE_INVALID`);
       `NOT_FOUND` on get, update and delete; index `movements(category_id)`. The colour has no rule
       (`rules.md`: optional, any text).
-- [ ] **Tag**: `color` NOT EMPTY (new); unique `(type, name)`.
+- [x] **Tag** (2026-12-07): `type`, `name` and `color` NOT EMPTY (named `CHECK`s); unique
+      `(type, name)` (`DUPLICATE` from the service, with both values); `NOT_FOUND` on get, update,
+      delete, and for the tag and the movement when linking; indexes `movement_tags(tag_id)` and
+      `periodic_movement_tags(tag_id)`.
 - [ ] **Envelope**: name unique per account (today unique app-wide: becomes `UNIQUE(account_id,
 name)`); `ENVELOPE_DEFAULT_CAN_OVERFLOW` (`setDefault` clears both); `ENVELOPE_OVERFLOWS_TO_SELF`;
       `overflowsTo` in the same account (gap); account FINAL (gap). `ENVELOPE_IN_USE` waits for 2.3.

@@ -18,6 +18,7 @@ import { DatabaseService } from '../../repository/database.service';
 import { resetTestDb } from '../helpers/reset-db';
 import { tagService } from '../../services/tag.service';
 import { AppErrorCode } from '@shared/error-codes';
+import { refusal, run } from '../helpers/refusal';
 
 describe('TagService', () => {
   beforeAll(() => {
@@ -28,12 +29,44 @@ describe('TagService', () => {
     resetTestDb();
   });
 
-  it('create throws TAG_TYPE_REQUIRED for empty type', () => {
-    expect(() => tagService.create('', 'label', '#fff')).toThrow(AppErrorCode.TAG_TYPE_REQUIRED);
+  it('create throws FIELD_REQUIRED for an empty type, name or colour', () => {
+    expect(() => tagService.create('', 'label', '#fff')).toThrow('FIELD_REQUIRED Tag.type');
+    expect(() => tagService.create('expense', ' ', '#fff')).toThrow('FIELD_REQUIRED Tag.name');
+    expect(() => tagService.create('expense', 'label', '')).toThrow('FIELD_REQUIRED Tag.color');
   });
 
-  it('create throws TAG_NAME_REQUIRED for empty name', () => {
-    expect(() => tagService.create('expense', '', '#fff')).toThrow(AppErrorCode.TAG_NAME_REQUIRED);
+  it('create throws DUPLICATE for a type and name in use, with both values', () => {
+    expect(() => tagService.create('frequency', 'Recurring', '#fff')).toThrow(
+      'DUPLICATE Tag.type="frequency", Tag.name="Recurring"',
+    );
+    expect(tagService.create('priority', 'Recurring', '#fff')).toBeGreaterThan(0);
+  });
+
+  it('update, delete and the movement links throw NOT_FOUND for what does not exist', () => {
+    expect(() => tagService.update({ id: 9999, type: 't', name: 'n', color: '#fff' })).toThrow(
+      'NOT_FOUND Tag.id=9999',
+    );
+    expect(() => tagService.delete(9999)).toThrow('NOT_FOUND Tag.id=9999');
+    const tagId = tagService.getAll()[0].id;
+    expect(() => tagService.addToMovement(tagId, 9999)).toThrow('NOT_FOUND Movement.id=9999');
+    expect(() => tagService.removeFromMovement(9999, 1)).toThrow('NOT_FOUND Tag.id=9999');
+  });
+
+  it('the database refuses an empty type, name or colour, and a duplicate pair', () => {
+    const id = tagService.getAll().find((t) => t.name === 'One-time')!.id;
+    for (const field of ['type', 'name', 'color']) {
+      expect(refusal(() => run(`UPDATE tags SET ${field} = ' ' WHERE id = ?`, id))).toEqual({
+        code: AppErrorCode.FIELD_REQUIRED,
+        details: [{ entity: 'Tag', field }],
+      });
+    }
+    expect(refusal(() => run(`UPDATE tags SET name = 'Recurring' WHERE id = ?`, id))).toEqual({
+      code: AppErrorCode.DUPLICATE,
+      details: [
+        { entity: 'Tag', field: 'type' },
+        { entity: 'Tag', field: 'name' },
+      ],
+    });
   });
 
   it('create returns a positive id on success', () => {
@@ -41,17 +74,13 @@ describe('TagService', () => {
     expect(Number(id)).toBeGreaterThan(0);
   });
 
-  it('update throws TAG_TYPE_REQUIRED for blank type', () => {
+  it('update throws FIELD_REQUIRED for a blank type or name', () => {
     const id = Number(tagService.create('income', 'Salary', '#00ff00'));
     expect(() => tagService.update({ id, type: '  ', name: 'Salary', color: '#00ff00' })).toThrow(
-      AppErrorCode.TAG_TYPE_REQUIRED,
+      'FIELD_REQUIRED Tag.type',
     );
-  });
-
-  it('update throws TAG_NAME_REQUIRED for blank name', () => {
-    const id = Number(tagService.create('income', 'Salary2', '#00ff00'));
     expect(() => tagService.update({ id, type: 'income', name: '', color: '#00ff00' })).toThrow(
-      AppErrorCode.TAG_NAME_REQUIRED,
+      'FIELD_REQUIRED Tag.name',
     );
   });
 

@@ -14,9 +14,9 @@ export const AccountSchema = `
 
 export const TagSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  type TEXT NOT NULL,
-  name TEXT NOT NULL,
-  color TEXT NOT NULL,
+  type TEXT NOT NULL CONSTRAINT "FIELD_REQUIRED:Tag.type" CHECK (trim(type) <> ''),
+  name TEXT NOT NULL CONSTRAINT "FIELD_REQUIRED:Tag.name" CHECK (trim(name) <> ''),
+  color TEXT NOT NULL CONSTRAINT "FIELD_REQUIRED:Tag.color" CHECK (trim(color) <> ''),
   UNIQUE(type, name)
 `;
 

@@ -899,3 +899,9 @@ Primer paso de 1.5 (una entidad cada vez).
 - El nombre no puede estar vacío (también un `CHECK` con nombre) ni repetido (`DUPLICATE` desde el servicio, con el valor). Mientras exista `envelopeId`, debe apuntar a un sobre (`REFERENCE_INVALID`).
 - `NOT_FOUND` al leer, actualizar o borrar una categoría que no existe. Desaparecen `CATEGORY_NAME_REQUIRED` y `CATEGORY_NOT_FOUND`.
 - Índice nuevo `movements(category_id)`: la comprobación de la clave foránea al borrar una categoría y el paso de sus movimientos a la predeterminada.
+
+### Reglas: etiquetas
+
+- Tipo, nombre y color no pueden estar vacíos (el color es nuevo), también con `CHECK` con nombre. El par tipo y nombre no puede repetirse (`DUPLICATE` desde el servicio, con los dos valores).
+- `NOT_FOUND` al leer, actualizar o borrar una etiqueta que no existe, y al enlazar o desenlazar una etiqueta o un movimiento que no existen. Desaparecen `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED` y `TAG_NOT_FOUND`.
+- Índices nuevos `movement_tags(tag_id)` y `periodic_movement_tags(tag_id)`: los borrados en cascada al borrar una etiqueta.

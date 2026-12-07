@@ -193,10 +193,12 @@ describe('validId, validIds (ids the renderer sends)', () => {
 
 describe('found (get-by-id channels)', () => {
   it('returns the item', () => {
-    expect(found({ id: 1 }, AppErrorCode.TAG_NOT_FOUND, 1)).toEqual({ id: 1 });
+    expect(found({ id: 1 }, AppErrorCode.COMPOUND_NOT_FOUND, 1)).toEqual({ id: 1 });
   });
 
   it.each([undefined, null])('throws the code for %s', (missing) => {
-    expect(() => found(missing, AppErrorCode.TAG_NOT_FOUND, 7)).toThrow('TAG_NOT_FOUND: id 7');
+    expect(() => found(missing, AppErrorCode.COMPOUND_NOT_FOUND, 7)).toThrow(
+      'COMPOUND_NOT_FOUND: id 7',
+    );
   });
 });

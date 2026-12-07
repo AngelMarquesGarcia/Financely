@@ -683,7 +683,8 @@ Optional free "context" label, many-per-movement. See [`TagT`](../shared/types.t
 
 `tag:create` — `Promise<number | bigint>`.
 
-- **Errors:** `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED`. A duplicate `(type, name)` pair surfaces as `DUPLICATE`.
+- **Errors:** `FIELD_REQUIRED` (an empty type, name or colour), `DUPLICATE` (the `(type, name)`
+  pair is in use; the details carry both values).
 
 ### `getAll()`
 
@@ -691,13 +692,13 @@ Optional free "context" label, many-per-movement. See [`TagT`](../shared/types.t
 
 ### `getById(id)`
 
-`tag:getById` — `Promise<TagT>`. **Errors:** `TAG_NOT_FOUND`.
+`tag:getById` — `Promise<TagT>`. **Errors:** `NOT_FOUND`.
 
 ### `update(tag)`
 
 `tag:update` — `Promise<boolean>`.
 
-- **Errors:** `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED`.
+- **Errors:** `NOT_FOUND`, then as `create`.
 
 ### `delete(id)`
 
@@ -705,11 +706,12 @@ Optional free "context" label, many-per-movement. See [`TagT`](../shared/types.t
 
 ### `addToMovement(tagId, movementId)`
 
-`tag:addToMovement` — `Promise<void>`. Idempotent N:M link insert.
+`tag:addToMovement` — `Promise<void>`. Idempotent N:M link insert. **Errors:** `NOT_FOUND` (the tag
+or the movement).
 
 ### `removeFromMovement(tagId, movementId)`
 
-`tag:removeFromMovement` — `Promise<void>`.
+`tag:removeFromMovement` — `Promise<void>`. **Errors:** `NOT_FOUND` (the tag or the movement).
 
 ### `getForMovement(movementId)`
 

@@ -132,6 +132,15 @@ export class DatabaseService {
       .run();
     //#endregion
 
+    // A tag's links: the cascades when the tag is deleted.
+    this.db
+      .prepare(`CREATE INDEX IF NOT EXISTS idx_movement_tags_tag ON ${tables.movementTags}(tag_id)`)
+      .run();
+    this.db
+      .prepare(
+        `CREATE INDEX IF NOT EXISTS idx_periodic_movement_tags_tag ON ${tables.periodicMovementTags}(tag_id)`,
+      )
+      .run();
     // A category's movements: the foreign key check when it's deleted, and moving them to the default.
     this.db
       .prepare(
