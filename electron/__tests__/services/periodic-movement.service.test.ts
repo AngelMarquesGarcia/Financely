@@ -22,8 +22,8 @@ import { movementRepository } from '../../repository/movement-repository.service
 import { tagRepository } from '../../repository/tag-repository.service';
 import { PeriodicMovement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
-import { accountService } from '../../services/account.service';
 import { refusal, run } from '../helpers/refusal';
+import { createAccount } from '../helpers/create';
 
 function ids() {
   const db = DatabaseService.getInstance().db;
@@ -126,7 +126,7 @@ describe('PeriodicMovementService', () => {
 
   it("rejects another account's envelope, a blank name and an empty split", () => {
     const { accountId } = ids();
-    const other = Number(accountService.create('Bank B'));
+    const other = Number(createAccount('Bank B'));
     const foreign = (
       DatabaseService.getInstance()
         .db.prepare('SELECT id FROM envelopes WHERE account_id = ?')
@@ -149,7 +149,7 @@ describe('PeriodicMovementService', () => {
   it('update checks the account (FINAL), the start month and the cursor', () => {
     const id = Number(periodicMovementService.create(baseFields(), []));
     const t = periodicMovementService.getById(id)!;
-    const other = Number(accountService.create('Bank B'));
+    const other = Number(createAccount('Bank B'));
     expect(() => periodicMovementService.update({ ...t, accountId: other })).toThrow(
       `FIELD_FINAL PeriodicMovement.accountId=${other}`,
     );
@@ -539,7 +539,7 @@ describe('PeriodicMovement — the database (raw writes)', () => {
 
   it("refuses a change of account, and another account's envelope", () => {
     const id = template();
-    const other = Number(accountService.create('Bank B'));
+    const other = Number(createAccount('Bank B'));
     expect(
       refusal(() => run('UPDATE periodic_movements SET account_id = ? WHERE id = ?', other, id)),
     ).toEqual(coded(AppErrorCode.FIELD_FINAL, 'PeriodicMovement', 'accountId'));

@@ -9,7 +9,9 @@ export const AccountSchema = `
     CONSTRAINT "FIELD_REQUIRED:Account.name" CHECK (trim(name) <> ''),
   description TEXT,
   starting_balance INTEGER NOT NULL DEFAULT 0
-    CONSTRAINT "FIELD_INVALID:Account.startingBalance" CHECK (typeof(starting_balance) = 'integer')
+    CONSTRAINT "FIELD_INVALID:Account.startingBalance" CHECK (typeof(starting_balance) = 'integer'),
+  creation_date TEXT NOT NULL
+    CONSTRAINT "FIELD_INVALID:Account.creationDate" CHECK (date(creation_date) IS creation_date)
 `;
 
 export const TagSchema = `
@@ -36,6 +38,8 @@ export const EnvelopeSchema = `
   max_savings_cents INTEGER CONSTRAINT "FIELD_INVALID:Envelope.maxSavingsCents"
     CHECK (max_savings_cents IS NULL OR (typeof(max_savings_cents) = 'integer' AND max_savings_cents >= 0)),
   overflows_to INTEGER REFERENCES envelopes(id) ON DELETE SET NULL,
+  creation_date TEXT NOT NULL
+    CONSTRAINT "FIELD_INVALID:Envelope.creationDate" CHECK (date(creation_date) IS creation_date),
   CONSTRAINT "ENVELOPE_DEFAULT_CAN_OVERFLOW:Envelope"
     CHECK (is_default = 0 OR (max_savings_cents IS NULL AND overflows_to IS NULL)),
   UNIQUE (account_id, name)

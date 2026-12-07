@@ -1,21 +1,28 @@
 import { AccountT, AccountStats } from '@shared/types';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
+import { dateToISO, isoToDate } from './date-utils';
 
 export class AccountRepository {
   private readonly db = DatabaseService.getInstance().db;
 
   /** `isDefault` comes from the `defaults` row (docs/functional/rules-enforcement.md, _Defaults_). */
   private readonly selectCols = `id, name, description,
-    id = (SELECT account_id FROM ${tables.defaults}) as isDefault, starting_balance as startingBalance`;
+    id = (SELECT account_id FROM ${tables.defaults}) as isDefault, starting_balance as startingBalance,
+    creation_date as creationDate`;
 
   insertAccount(account: Omit<AccountT, 'id' | 'isDefault'>): number | bigint {
     return this.db
       .prepare(
-        `INSERT INTO ${tables.accounts} (name, description, starting_balance)
-         VALUES (:name, :description, :startingBalance)`,
+        `INSERT INTO ${tables.accounts} (name, description, starting_balance, creation_date)
+         VALUES (:name, :description, :startingBalance, :creationDate)`,
       )
-      .run({ ...account, description: account.description ?? null }).lastInsertRowid;
+      .run({
+        name: account.name,
+        description: account.description ?? null,
+        startingBalance: account.startingBalance,
+        creationDate: dateToISO(account.creationDate),
+      }).lastInsertRowid;
   }
 
   getAllAccounts(): AccountT[] {
@@ -51,11 +58,35 @@ export class AccountRepository {
       this.db
         .prepare(
           `UPDATE ${tables.accounts}
-           SET name = :name, description = :description, starting_balance = :startingBalance
+           SET name = :name, description = :description, starting_balance = :startingBalance,
+               creation_date = :creationDate
            WHERE id = :id`,
         )
-        .run({ ...account, description: account.description ?? null }).changes > 0
+        .run({
+          id: account.id,
+          name: account.name,
+          description: account.description ?? null,
+          startingBalance: account.startingBalance,
+          creationDate: dateToISO(account.creationDate),
+        }).changes > 0
     );
+  }
+
+  /** The account's earliest-created envelope: its creation date can't move past it. */
+  earliestEnvelope(id: number): { id: number; creationDate: string } | undefined {
+    return this.db
+      .prepare(
+        `SELECT id, creation_date as creationDate FROM ${tables.envelopes}
+         WHERE account_id = ? ORDER BY creation_date LIMIT 1`,
+      )
+      .get(id) as { id: number; creationDate: string } | undefined;
+  }
+
+  /** Moves its creation date (the service checks it can). */
+  setCreationDate(id: number, creationDate: string): void {
+    this.db
+      .prepare(`UPDATE ${tables.accounts} SET creation_date = ? WHERE id = ?`)
+      .run(creationDate, id);
   }
 
   deleteAccount(id: number): boolean {
@@ -102,6 +133,7 @@ type RawAccount = {
   description: string | null;
   isDefault: number;
   startingBalance: number;
+  creationDate: string;
 };
 function toAccount(r: RawAccount): AccountT {
   return {
@@ -110,6 +142,7 @@ function toAccount(r: RawAccount): AccountT {
     description: r.description ?? undefined,
     isDefault: r.isDefault === 1,
     startingBalance: r.startingBalance,
+    creationDate: isoToDate(r.creationDate),
   };
 }
 

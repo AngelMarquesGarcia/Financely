@@ -401,6 +401,9 @@ export class MovementRepository {
       `INSERT INTO ${tables.movementEnvelopes} (movement_id, envelope_id, amount_cents) VALUES (?, ?, ?)`,
     );
     return this.db.transaction((m: MovementT) => {
+      // The allocations go first and come back after the row: a trigger checking the row against
+      // its envelopes (DATE_BEFORE_START) sees the new ones, never the old.
+      delAlloc.run(m.id);
       const changed =
         updateMov.run({
           id: m.id,
@@ -415,7 +418,6 @@ export class MovementRepository {
           isAnomalous: m.isAnomalous ? 1 : 0,
         }).changes > 0;
       // Re-write the allocation regardless (the split may change while the movement row does not).
-      delAlloc.run(m.id);
       for (const [envelopeId, amount] of m.envelopeIdMap) insertAlloc.run(m.id, envelopeId, amount);
       if (changed) this.recheckAllocations(m.id, m.quantityCents);
       return changed;

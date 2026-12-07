@@ -12,10 +12,10 @@ ideas are in `known-issues.md`.
      end (with the `defaults` table and error details), then the rest, and the indexes. Done
      2026-12-07 (phase 1 of the plan), except the `PERIODSUMMARY_*` codes, which switch with the
      period summaries rework.
-  2. Changes to the shape of the data, each with its own enforcement, possibly one commit each:
-     creation dates (`DATE_BEFORE_START`), starting balances on the envelopes (account create with
-     its envelopes), maybe the envelope merge. No period summary changes: what they need is recorded
-     for the rework.
+  2. Changes to the shape of the data, each with its own enforcement, one commit each: creation
+     dates (`DATE_BEFORE_START`, done 2026-12-07), starting balances on the envelopes (account create
+     with its envelopes), the envelope merge, removing `Category.envelopeId`. No period summary
+     changes: what they need is recorded for the rework.
   3. Reassess: the merge if not done, or whatever is here (maybe the period summaries rework).
 - **Not this iteration:** the period summaries rework. The dashboard (apply the themes, redesign its
   components, build their expanded versions), then more pages.

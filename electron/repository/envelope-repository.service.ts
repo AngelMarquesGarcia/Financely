@@ -1,19 +1,28 @@
 import { EnvelopeT } from '@shared/types';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
+import { dateToISO, firstInstanceSql, isoToDate } from './date-utils';
 
 export class EnvelopeRepository {
   private readonly db = DatabaseService.getInstance().db;
 
-  private readonly selectCols = `id, name, account_id as accountId, is_default as isDefault, starting_balance as startingBalance, budget_cents as budgetCents, max_savings_cents as maxSavingsCents, overflows_to as overflowsTo`;
+  private readonly selectCols = `id, name, account_id as accountId, is_default as isDefault, starting_balance as startingBalance, budget_cents as budgetCents, max_savings_cents as maxSavingsCents, overflows_to as overflowsTo, creation_date as creationDate`;
 
   insertEnvelope(envelope: Omit<EnvelopeT, 'id' | 'isDefault'>): number | bigint {
     return this.db
       .prepare(
-        `INSERT INTO ${tables.envelopes} (name, account_id, starting_balance, budget_cents, max_savings_cents, overflows_to)
-         VALUES (:name, :accountId, :startingBalance, :budgetCents, :maxSavingsCents, :overflowsTo)`,
+        `INSERT INTO ${tables.envelopes} (name, account_id, starting_balance, budget_cents, max_savings_cents, overflows_to, creation_date)
+         VALUES (:name, :accountId, :startingBalance, :budgetCents, :maxSavingsCents, :overflowsTo, :creationDate)`,
       )
-      .run(envelope).lastInsertRowid;
+      .run({
+        name: envelope.name,
+        accountId: envelope.accountId,
+        startingBalance: envelope.startingBalance,
+        budgetCents: envelope.budgetCents,
+        maxSavingsCents: envelope.maxSavingsCents,
+        overflowsTo: envelope.overflowsTo,
+        creationDate: dateToISO(envelope.creationDate),
+      }).lastInsertRowid;
   }
 
   getAllEnvelopes(): EnvelopeT[] {
@@ -37,7 +46,7 @@ export class EnvelopeRepository {
           `UPDATE ${tables.envelopes}
            SET name = :name, account_id = :accountId, starting_balance = :startingBalance,
                budget_cents = :budgetCents, max_savings_cents = :maxSavingsCents,
-               overflows_to = :overflowsTo
+               overflows_to = :overflowsTo, creation_date = :creationDate
            WHERE id = :id`,
         )
         .run({
@@ -48,6 +57,7 @@ export class EnvelopeRepository {
           budgetCents: envelope.budgetCents,
           maxSavingsCents: envelope.maxSavingsCents,
           overflowsTo: envelope.overflowsTo,
+          creationDate: dateToISO(envelope.creationDate),
         }).changes > 0
     );
   }
@@ -141,6 +151,37 @@ export class EnvelopeRepository {
       .run({ fromId, toId });
   }
 
+  /**
+   * The earliest thing dated in the envelope (DATE_BEFORE_START: its creation date can't move past
+   * it): a movement allocated to it, a transfer from or to it, a periodic movement's first instance.
+   */
+  earliestUse(id: number): { entity: string; field: string; date: string } | undefined {
+    return this.db
+      .prepare(
+        `SELECT entity, field, date FROM (
+           SELECT 'Movement' AS entity, 'date' AS field, MIN(m.date) AS date
+             FROM ${tables.movementEnvelopes} a JOIN ${tables.movements} m ON m.id = a.movement_id
+             WHERE a.envelope_id = :id
+           UNION ALL
+           SELECT 'Transfer', 'date', MIN(date) FROM ${tables.transfers}
+             WHERE from_envelope_id = :id OR to_envelope_id = :id
+           UNION ALL
+           SELECT 'PeriodicMovement', 'startMonth', MIN(${firstInstanceSql('p')})
+             FROM ${tables.periodicMovementEnvelopes} a
+             JOIN ${tables.periodicMovements} p ON p.id = a.periodic_movement_id
+             WHERE a.envelope_id = :id)
+         WHERE date IS NOT NULL ORDER BY date LIMIT 1`,
+      )
+      .get({ id }) as { entity: string; field: string; date: string } | undefined;
+  }
+
+  /** Moves its creation date (the caller checks it can). */
+  setCreationDate(id: number, creationDate: string): void {
+    this.db
+      .prepare(`UPDATE ${tables.envelopes} SET creation_date = ? WHERE id = ?`)
+      .run(creationDate, id);
+  }
+
   /** undefined if the envelope doesn't exist. */
   getAccountId(id: number): number | undefined {
     const row = this.db
@@ -159,6 +200,7 @@ type RawEnvelope = {
   budgetCents: number | null;
   maxSavingsCents: number | null;
   overflowsTo: number | null;
+  creationDate: string;
 };
 function toEnvelope(r: RawEnvelope): EnvelopeT {
   return {
@@ -170,6 +212,7 @@ function toEnvelope(r: RawEnvelope): EnvelopeT {
     budgetCents: r.budgetCents,
     maxSavingsCents: r.maxSavingsCents,
     overflowsTo: r.overflowsTo,
+    creationDate: isoToDate(r.creationDate),
   };
 }
 

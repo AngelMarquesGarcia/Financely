@@ -2,7 +2,13 @@ import type { AccountT, PeriodSummaryT, PeriodicMovementT } from '@shared/types'
 import { ENVELOPES } from '../../../testing/fixtures';
 import { buildStatCards, endingBalanceAt, upcomingPeriodics } from './dashboard-data';
 
-const ACCOUNT: AccountT = { id: 1, name: 'Main', isDefault: true, startingBalance: 10000 };
+const ACCOUNT: AccountT = {
+  id: 1,
+  name: 'Main',
+  isDefault: true,
+  startingBalance: 10000,
+  creationDate: new Date(2026, 0, 1),
+};
 
 function summary(over: Partial<PeriodSummaryT>): PeriodSummaryT {
   return {

@@ -122,8 +122,10 @@ export interface Categories {
 }
 
 export interface Accounts {
+  /** Creates it with its default envelope (same name, same creation date). */
   create(
     name: string,
+    creationDate: Date,
     description?: string,
     startingBalance?: number,
   ): Promise<IpcResult<number | bigint>>;
@@ -140,6 +142,7 @@ export interface Envelopes {
   create(
     name: string,
     accountId: number,
+    creationDate: Date,
     startingBalance?: number,
     budgetCents?: number | null,
     maxSavingsCents?: number | null,

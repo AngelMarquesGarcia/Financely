@@ -1,4 +1,5 @@
 import { AppError, AppErrorCode, type ErrorDetailValue } from '@shared/error-codes';
+import { dateToISO } from '../repository/date-utils';
 
 /**
  * The checks services run on an entity's fields before writing it (docs/functional/rules.md, _Rules
@@ -143,4 +144,37 @@ export function referenceInvalid(
 /** UNIQUE: another row already has the value. DUPLICATE. */
 export function duplicate(entity: string, field: string, value: ErrorDetailValue): AppError {
   return new AppError(AppErrorCode.DUPLICATE, { details: [{ entity, field, value }] });
+}
+
+/**
+ * DATE_BEFORE_START: the dated value (`entity.field`) is before the start it can't precede
+ * (`parent.parentField`, a creation date). Dates as `YYYY-MM-DD`.
+ */
+export function dateBeforeStart(
+  entity: string,
+  field: string,
+  date: string,
+  parent: string,
+  start: string,
+  parentField = 'creationDate',
+): AppError {
+  return new AppError(AppErrorCode.DATE_BEFORE_START, {
+    details: [
+      { entity, field, value: date },
+      { entity: parent, field: parentField, value: start },
+    ],
+  });
+}
+
+/** DATE_BEFORE_START unless `date` (`entity.field`) is on or after `start` (`parent`'s creation date). */
+export function checkNotBeforeStart(
+  date: Date | string,
+  entity: string,
+  field: string,
+  parent: string,
+  start: Date | string,
+): void {
+  const day = typeof date === 'string' ? date : dateToISO(date);
+  const startDay = typeof start === 'string' ? start : dateToISO(start);
+  if (day < startDay) throw dateBeforeStart(entity, field, day, parent, startDay);
 }

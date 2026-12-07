@@ -207,12 +207,23 @@ Each checked with `EXPLAIN QUERY PLAN` on the query it's for; dropped if SQLite 
 Each with its own enforcement, one commit each. No period summary changes beyond what's listed
 (the rest is recorded for the rework in `period-summaries.md`).
 
-### 2.1 Creation dates
+### 2.1 Creation dates ✔ (2026-12-07)
 
 - `creation_date` on accounts and envelopes (NOT NULL, a valid date); an envelope's not before its
   account's. Types, `from()`, repositories, API (create and update take it), seed.
 - `DATE_BEFORE_START`: service checks and triggers on movements, transfers, and on the creation
   date moving past the earliest dated row (`rules.md`, Account and Envelope).
+
+**Done 2026-12-07, as built** (decisions of 2026-12-07): `creationDate` required on account and
+envelope create, editable on update (earlier always; later only up to what's dated in it). A new
+rule: a periodic movement's first instance isn't before its account's or envelopes' creation dates
+(`PeriodicMovement.startMonth`). Import moves the account and the envelopes it uses back to their
+earliest imported movement, in its transaction. The bootstrap rows are dated today; the seed moves
+them to 2026-04-01 (its first day); the tests' `resetTestDb` moves everything to 2000-01-01, and
+`helpers/create.ts` creates accounts and envelopes dated then. An account is only checked against its
+envelopes (they bound the rest). Movement and periodic updates now delete the allocations before
+writing the row. The overflow redirect is dated no earlier than either envelope (`known-issues.md`).
+No new index (`rules-enforcement.md`, _Creation dates_).
 
 ### 2.2 Starting balances on the envelopes
 

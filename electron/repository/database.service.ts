@@ -19,6 +19,7 @@ import {
   TransferSchema,
 } from './schema';
 import { tables } from '../constants';
+import { firstInstanceSql } from './date-utils';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 
 export class DatabaseService {
@@ -464,6 +465,8 @@ export class DatabaseService {
       );
     }
 
+    this.createStartDateTriggers(trigger);
+
     // Defaults. The foreign keys refuse the same deletes; these give the code.
     trigger(
       'guard_delete_defaults',
@@ -499,6 +502,136 @@ export class DatabaseService {
   }
 
   /**
+   * DATE_BEFORE_START (docs/functional/rules.md): nothing is dated before the creation date of its
+   * account or of its envelopes; an envelope isn't created before its account. An account's
+   * creation date is only bounded by its envelopes': they bound everything dated in them (every
+   * movement, transfer and periodic movement has at least one envelope). Moving a creation date
+   * earlier is always allowed (except an envelope's, past its account's).
+   */
+  private createStartDateTriggers(trigger: (name: string, body: string) => void): void {
+    const account = (id: string) =>
+      `(SELECT creation_date FROM ${tables.accounts} WHERE id = ${id})`;
+    const envelope = (id: string) =>
+      `(SELECT creation_date FROM ${tables.envelopes} WHERE id = ${id})`;
+    // A trigger runs before the CHECKs: an invalid value is left to its FIELD_INVALID.
+    const valid = (column: string) => `date(${column}) IS ${column}`;
+
+    // Envelope: not before its account's; not moved past anything dated in it.
+    const envelopeBeforeAccount = `
+       WHEN ${valid('NEW.creation_date')} AND NEW.creation_date < ${account('NEW.account_id')}
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:Envelope.creationDate'); END`;
+    trigger(
+      'envelope_before_account_insert',
+      `BEFORE INSERT ON ${tables.envelopes} ${envelopeBeforeAccount}`,
+    );
+    trigger(
+      'envelope_before_account_update',
+      `BEFORE UPDATE OF creation_date ON ${tables.envelopes} ${envelopeBeforeAccount}`,
+    );
+    trigger(
+      'envelope_creation_after_use',
+      `BEFORE UPDATE OF creation_date ON ${tables.envelopes}
+       WHEN ${valid('NEW.creation_date')} AND NEW.creation_date > OLD.creation_date AND (
+         EXISTS (SELECT 1 FROM ${tables.movementEnvelopes} a
+           JOIN ${tables.movements} m ON m.id = a.movement_id
+           WHERE a.envelope_id = NEW.id AND m.date < NEW.creation_date)
+         OR EXISTS (SELECT 1 FROM ${tables.transfers}
+           WHERE (from_envelope_id = NEW.id OR to_envelope_id = NEW.id)
+             AND date < NEW.creation_date)
+         OR EXISTS (SELECT 1 FROM ${tables.periodicMovementEnvelopes} a
+           JOIN ${tables.periodicMovements} p ON p.id = a.periodic_movement_id
+           WHERE a.envelope_id = NEW.id AND ${firstInstanceSql('p')} < NEW.creation_date))
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:Envelope.creationDate'); END`,
+    );
+    // Account: not moved past its envelopes' (and so past anything dated in them).
+    trigger(
+      'account_creation_after_envelopes',
+      `BEFORE UPDATE OF creation_date ON ${tables.accounts}
+       WHEN ${valid('NEW.creation_date')} AND EXISTS (SELECT 1 FROM ${tables.envelopes}
+         WHERE account_id = NEW.id AND creation_date < NEW.creation_date)
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:Account.creationDate'); END`,
+    );
+
+    // Movement: not before its account's, nor its envelopes' (its allocations).
+    trigger(
+      'movement_before_start_insert',
+      `BEFORE INSERT ON ${tables.movements}
+       WHEN ${valid('NEW.date')} AND NEW.date < ${account('NEW.account_id')}
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:Movement.date'); END`,
+    );
+    trigger(
+      'movement_before_start_update',
+      `BEFORE UPDATE OF date, account_id ON ${tables.movements}
+       WHEN ${valid('NEW.date')} AND (NEW.date < ${account('NEW.account_id')}
+         OR EXISTS (SELECT 1 FROM ${tables.movementEnvelopes} a
+           JOIN ${tables.envelopes} e ON e.id = a.envelope_id
+           WHERE a.movement_id = NEW.id AND e.creation_date > NEW.date))
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:Movement.date'); END`,
+    );
+    const allocationBeforeStart = `
+       WHEN (SELECT date FROM ${tables.movements} WHERE id = NEW.movement_id)
+         < ${envelope('NEW.envelope_id')}
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:Movement.date'); END`;
+    trigger(
+      'movement_envelope_before_start_insert',
+      `BEFORE INSERT ON ${tables.movementEnvelopes} ${allocationBeforeStart}`,
+    );
+    trigger(
+      'movement_envelope_before_start_update',
+      `BEFORE UPDATE OF envelope_id, movement_id ON ${tables.movementEnvelopes}
+       ${allocationBeforeStart}`,
+    );
+
+    // Transfer: not before either envelope's. Updated only by the merge (repointing an envelope).
+    const transferBeforeStart = `
+       WHEN ${valid('NEW.date')} AND (NEW.date < ${envelope('NEW.from_envelope_id')}
+         OR NEW.date < ${envelope('NEW.to_envelope_id')})
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:Transfer.date'); END`;
+    trigger(
+      'transfer_before_start_insert',
+      `BEFORE INSERT ON ${tables.transfers} ${transferBeforeStart}`,
+    );
+    trigger(
+      'transfer_before_start_update',
+      `BEFORE UPDATE OF from_envelope_id, to_envelope_id, date ON ${tables.transfers}
+       ${transferBeforeStart}`,
+    );
+
+    // Periodic movement: its first instance not before its account's, nor its envelopes' (so
+    // generating it never meets the movement's triggers above). A year before 1970 is its CHECK's.
+    trigger(
+      'periodic_movement_before_start_insert',
+      `BEFORE INSERT ON ${tables.periodicMovements}
+       WHEN NEW.start_year >= 1970 AND ${firstInstanceSql('NEW')} < ${account('NEW.account_id')}
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:PeriodicMovement.startMonth'); END`,
+    );
+    trigger(
+      'periodic_movement_before_start_update',
+      `BEFORE UPDATE OF start_year, start_month, day_of_month, account_id
+         ON ${tables.periodicMovements}
+       WHEN NEW.start_year >= 1970 AND (${firstInstanceSql('NEW')} < ${account('NEW.account_id')}
+         OR EXISTS (SELECT 1 FROM ${tables.periodicMovementEnvelopes} a
+           JOIN ${tables.envelopes} e ON e.id = a.envelope_id
+           WHERE a.periodic_movement_id = NEW.id AND e.creation_date > ${firstInstanceSql('NEW')}))
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:PeriodicMovement.startMonth'); END`,
+    );
+    const periodicAllocationBeforeStart = `
+       WHEN (SELECT ${firstInstanceSql('p')} FROM ${tables.periodicMovements} p
+           WHERE p.id = NEW.periodic_movement_id)
+         < ${envelope('NEW.envelope_id')}
+       BEGIN SELECT RAISE(ABORT, 'DATE_BEFORE_START:PeriodicMovement.startMonth'); END`;
+    trigger(
+      'periodic_movement_envelope_before_start_insert',
+      `BEFORE INSERT ON ${tables.periodicMovementEnvelopes} ${periodicAllocationBeforeStart}`,
+    );
+    trigger(
+      'periodic_movement_envelope_before_start_update',
+      `BEFORE UPDATE OF envelope_id, periodic_movement_id ON ${tables.periodicMovementEnvelopes}
+       ${periodicAllocationBeforeStart}`,
+    );
+  }
+
+  /**
    * The rows the app needs on an empty database: the default account with its default envelope
    * (`Unassigned`), the default category (`Uncategorized`: the reassign-on-delete target and the
    * import fallback), and the `defaults` row naming them. One transaction: the account's foreign key
@@ -517,12 +650,17 @@ export class DatabaseService {
       let accountId = idOf(tables.accounts, 'Default');
       if (accountId === undefined) {
         accountId = Number(
-          this.db.prepare(`INSERT INTO ${tables.accounts} (name) VALUES ('Default')`).run()
-            .lastInsertRowid,
+          this.db
+            .prepare(
+              `INSERT INTO ${tables.accounts} (name, creation_date)
+               VALUES ('Default', date('now', 'localtime'))`,
+            )
+            .run().lastInsertRowid,
         );
         this.db
           .prepare(
-            `INSERT INTO ${tables.envelopes} (name, account_id, is_default) VALUES ('Unassigned', ?, 1)`,
+            `INSERT INTO ${tables.envelopes} (name, account_id, is_default, creation_date)
+             VALUES ('Unassigned', ?, 1, date('now', 'localtime'))`,
           )
           .run(accountId);
       }
@@ -684,11 +822,22 @@ export class DatabaseService {
       this.db.prepare(`SELECT account_id AS id FROM ${tables.defaults}`).get() as { id: number }
     ).id;
 
+    // The data starts in April 2026: the default account (created today on a fresh database) and
+    // its envelopes start then. Moving a creation date earlier is always allowed, the account first.
+    const seedStart = '2026-04-01';
+    this.db
+      .prepare(`UPDATE ${tables.accounts} SET creation_date = min(creation_date, ?) WHERE id = ?`)
+      .run(seedStart, defaultAccountId);
+    this.db
+      .prepare(
+        `UPDATE ${tables.envelopes} SET creation_date = min(creation_date, ?) WHERE account_id = ?`,
+      )
+      .run(seedStart, defaultAccountId);
     const insertEnv = this.db.prepare(
-      `INSERT OR IGNORE INTO ${tables.envelopes} (name, account_id) VALUES (?, ?)`,
+      `INSERT OR IGNORE INTO ${tables.envelopes} (name, account_id, creation_date) VALUES (?, ?, ?)`,
     );
-    insertEnv.run('Monthly Expenses', defaultAccountId);
-    insertEnv.run('Savings', defaultAccountId);
+    insertEnv.run('Monthly Expenses', defaultAccountId, seedStart);
+    insertEnv.run('Savings', defaultAccountId, seedStart);
 
     const catId = (name: string) =>
       (

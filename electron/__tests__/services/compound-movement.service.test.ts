@@ -19,11 +19,11 @@ import { resetTestDb } from '../helpers/reset-db';
 import { defaultAccountId } from '../helpers/default-account';
 import { compoundMovementService } from '../../services/compound-movement.service';
 import { movementService } from '../../services/movement.service';
-import { accountService } from '../../services/account.service';
 import { NewCompoundChild, NewCompoundFields } from '@shared/types';
 import { Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
 import { refusal, run } from '../helpers/refusal';
+import { createAccount } from '../helpers/create';
 
 const one = (envelopeId: number, amount: number) => new Map([[envelopeId, amount]]);
 
@@ -135,7 +135,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
     const db = DatabaseService.getInstance().db;
     const { env1, catId } = refs();
     const a = mov('OnDefault', APR, env1);
-    const accB = Number(accountService.create('Bank B'));
+    const accB = Number(createAccount('Bank B'));
     const envB = Number(
       (
         db.prepare('SELECT id FROM envelopes WHERE account_id = ? LIMIT 1').get(accB) as {
@@ -236,7 +236,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
   it('takes the account from the new children when every child is new', () => {
     const db = DatabaseService.getInstance().db;
     const { catId } = refs();
-    const accB = Number(accountService.create('Bank B'));
+    const accB = Number(createAccount('Bank B'));
     const envB = (
       db.prepare('SELECT id FROM envelopes WHERE account_id = ? LIMIT 1').get(accB) as {
         id: number;
@@ -521,7 +521,7 @@ describe('CompoundMovementService — update & delete', () => {
       compoundMovementService.create(fields(), [mov('A', APR, env1), mov('B', APR, env1)]),
     );
     const c = compoundMovementService.getById(id)!;
-    const other = Number(accountService.create('Bank B'));
+    const other = Number(createAccount('Bank B'));
     expect(() => compoundMovementService.update({ ...c, accountId: other })).toThrow(
       `FIELD_FINAL CompoundMovement.accountId=${other}`,
     );
@@ -617,7 +617,7 @@ describe('CompoundMovement — the database (raw writes)', () => {
 
   it('refuses a change of account', () => {
     const id = compound(defaultAccountId());
-    const other = Number(accountService.create('Bank B'));
+    const other = Number(createAccount('Bank B'));
     expect(
       refusal(() => run('UPDATE compound_movements SET account_id = ? WHERE id = ?', other, id)),
     ).toEqual(coded(AppErrorCode.FIELD_FINAL, 'CompoundMovement', 'accountId'));
@@ -671,7 +671,7 @@ describe('CompoundMovement — the database (raw writes)', () => {
     );
     setParent(child, null);
 
-    const foreign = compound(Number(accountService.create('Bank B')));
+    const foreign = compound(Number(createAccount('Bank B')));
     expect(refusal(() => setParent(child, foreign))).toEqual(
       coded(AppErrorCode.REFERENCE_CROSS_ACCOUNT, 'Movement', 'parentId'),
     );
@@ -724,8 +724,10 @@ describe('CompoundMovement — the database (raw writes)', () => {
     const { env1 } = refs();
     const db = DatabaseService.getInstance().db;
     const envelope = Number(
-      run(`INSERT INTO envelopes (name, account_id) VALUES ('Doomed', ?)`, defaultAccountId())
-        .lastInsertRowid,
+      run(
+        `INSERT INTO envelopes (name, account_id, creation_date) VALUES ('Doomed', ?, '2000-01-01')`,
+        defaultAccountId(),
+      ).lastInsertRowid,
     );
     const parent = compound(defaultAccountId(), 1);
     setParent(movement([envelope]), parent);

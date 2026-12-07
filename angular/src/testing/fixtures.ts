@@ -10,6 +10,7 @@ export const ENVELOPES: EnvelopeT[] = [
     budgetCents: null,
     maxSavingsCents: null,
     overflowsTo: null,
+    creationDate: new Date(2026, 0, 1),
   },
   {
     id: 2,
@@ -20,6 +21,7 @@ export const ENVELOPES: EnvelopeT[] = [
     budgetCents: 30000,
     maxSavingsCents: null,
     overflowsTo: null,
+    creationDate: new Date(2026, 0, 1),
   },
 ];
 

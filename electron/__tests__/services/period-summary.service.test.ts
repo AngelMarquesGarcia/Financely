@@ -22,10 +22,10 @@ import { envelopeRepository } from '../../repository/envelope-repository.service
 import { movementService } from '../../services/movement.service';
 import { compoundMovementService } from '../../services/compound-movement.service';
 import { envelopeService } from '../../services/envelope.service';
-import { accountService } from '../../services/account.service';
 import { transferService } from '../../services/transfer.service';
 import { Period, PeriodSummary, Envelope, Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import { createAccount, createEnvelope, EARLY } from '../helpers/create';
 
 // Seeded movements (see database.service.ts#initDatabase) land in April (month 3) and
 // May (month 4) of 2026, all under the default account. After migrate() the
@@ -134,7 +134,7 @@ describe('PeriodSummaryService', () => {
     expect(() => periodSummaryService.checkPeriod(new Period(acc, 999999, 2026, 3))).toThrow(
       'NOT_FOUND Envelope.id=999999',
     );
-    const other = Number(accountService.create('Other Account'));
+    const other = Number(createAccount('Other Account'));
     const otherEnvelope = envelopeService.getAll().find((e) => e.accountId === other)!;
     expect(() =>
       periodSummaryService.checkPeriod(new Period(acc, otherEnvelope.id, 2026, 3)),
@@ -165,7 +165,7 @@ describe('PeriodSummaryService', () => {
   // ── budget + savings-cap snapshot ──────────────────────────────────────────
   it('stamps budgetCents and maxSavingsCents from the envelope on create', () => {
     const accId = defaultAccountId();
-    const envId = Number(envelopeService.create('Groceries', accId, 0, 30000, 60000));
+    const envId = Number(createEnvelope('Groceries', accId, 0, 30000, 60000));
     movementService.create(
       defaultAccountId(),
       'Shop',
@@ -185,7 +185,7 @@ describe('PeriodSummaryService', () => {
 
   it('preserves the snapshots on recalc even when the envelope changes', () => {
     const accId = defaultAccountId();
-    const envId = Number(envelopeService.create('Groceries', accId, 0, 30000, 60000));
+    const envId = Number(createEnvelope('Groceries', accId, 0, 30000, 60000));
     movementService.create(
       defaultAccountId(),
       'Shop',
@@ -210,6 +210,7 @@ describe('PeriodSummaryService', () => {
         budgetCents: 99000,
         maxSavingsCents: 120000,
         overflowsTo: null,
+        creationDate: EARLY,
       }),
     );
     periodSummaryService.recalculateForPeriod(period);
@@ -221,7 +222,7 @@ describe('PeriodSummaryService', () => {
 
   it('re-stamps current/future summaries on envelope edit but freezes past months', () => {
     const accId = defaultAccountId();
-    const envId = Number(envelopeService.create('Groceries', accId, 0, 30000, 60000));
+    const envId = Number(createEnvelope('Groceries', accId, 0, 30000, 60000));
 
     const now = new Date();
     const pastDate = new Date(now.getFullYear(), now.getMonth() - 1, 5);
@@ -264,6 +265,7 @@ describe('PeriodSummaryService', () => {
         budgetCents: 45000,
         maxSavingsCents: 90000,
         overflowsTo: null,
+        creationDate: EARLY,
       }),
     );
 
@@ -289,7 +291,7 @@ describe('PeriodSummaryService', () => {
 
   it('anchors the first period ending balance on the envelope startingBalance', () => {
     const accId = defaultAccountId();
-    const envId = Number(envelopeService.create('Anchored Envelope', accId, 50000));
+    const envId = Number(createEnvelope('Anchored Envelope', accId, 50000));
     movementService.create(
       defaultAccountId(),
       'Deposit',
@@ -510,8 +512,8 @@ describe('PeriodSummaryService', () => {
   // ── split movements (CU3) ──────────────────────────────────────────────────
   it('a split movement contributes its partial amount to each envelope summary', () => {
     const accId = defaultAccountId();
-    const envA = Number(envelopeService.create('SplitA', accId));
-    const envB = Number(envelopeService.create('SplitB', accId));
+    const envA = Number(createEnvelope('SplitA', accId));
+    const envB = Number(createEnvelope('SplitB', accId));
     movementService.create(
       defaultAccountId(),
       'Paycheck',
@@ -540,8 +542,8 @@ describe('PeriodSummaryService', () => {
   // The exact read the Envelopes page performs (getLatestPeriodSummary → endingBalanceCents).
   it('getLatestPeriodSummary reflects a split share on create and on edit', () => {
     const accId = defaultAccountId();
-    const envA = Number(envelopeService.create('LatestSplitA', accId));
-    const envB = Number(envelopeService.create('LatestSplitB', accId));
+    const envA = Number(createEnvelope('LatestSplitA', accId));
+    const envB = Number(createEnvelope('LatestSplitB', accId));
     const id = Number(
       movementService.create(
         defaultAccountId(),
@@ -578,7 +580,7 @@ describe('PeriodSummaryService', () => {
 
   // Uses a fresh account so its default envelope starts clean (balance 0, no seeded activity).
   function freshDefault(accountName: string): { acc: number; def: number } {
-    const acc = Number(accountService.create(accountName));
+    const acc = Number(createAccount(accountName));
     const def = envelopeService.getAll().find((e) => e.accountId === acc && e.isDefault)!.id;
     return { acc, def };
   }
@@ -621,8 +623,8 @@ describe('PeriodSummaryService', () => {
 
   it('refreshes the default envelope balance when a split envelope is deleted', () => {
     const { acc, def } = freshDefault('DelAcc');
-    const a = Number(envelopeService.create('DA', acc));
-    const b = Number(envelopeService.create('DB', acc));
+    const a = Number(createEnvelope('DA', acc));
+    const b = Number(createEnvelope('DB', acc));
     const cat = firstCategoryId();
     movementService.create(
       acc,
@@ -892,7 +894,7 @@ describe('PeriodSummaryService', () => {
 
   it('counts a split movement once, at its full amount, in the account summary', () => {
     const { acc, def } = freshDefault('AcctSplit');
-    const other = Number(envelopeService.create('AcctSplitB', acc));
+    const other = Number(createEnvelope('AcctSplitB', acc));
     const cat = firstCategoryId();
     movementService.create(
       acc,
@@ -925,7 +927,7 @@ describe('PeriodSummaryService', () => {
 
   it('keeps account-level netTransfers at zero and balance real when envelopes transfer', () => {
     const { acc, def } = freshDefault('AcctXfer');
-    const other = Number(envelopeService.create('AcctXferB', acc));
+    const other = Number(createEnvelope('AcctXferB', acc));
     const cat = firstCategoryId();
     movementService.create(
       acc,
@@ -1023,9 +1025,9 @@ describe('PeriodSummaryService — compound re-attribution (Phase 2)', () => {
 
   /** A fresh account with two empty envelopes (no seed noise), so aggregates are exactly assertable. */
   function fresh(name: string): { acc: number; env1: number; env2: number } {
-    const acc = Number(accountService.create(name));
+    const acc = Number(createAccount(name));
     const env1 = envelopeService.getAll().find((e) => e.accountId === acc && e.isDefault)!.id;
-    const env2 = Number(envelopeService.create(`${name}-2`, acc));
+    const env2 = Number(createEnvelope(`${name}-2`, acc));
     return { acc, env1, env2 };
   }
 

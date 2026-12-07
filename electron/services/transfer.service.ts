@@ -5,7 +5,8 @@ import { envelopeRepository } from '../repository/envelope-repository.service';
 import { envelopeService } from './envelope.service';
 import { periodSummaryService } from './period-summary.service';
 import { AppError, AppErrorCode } from '@shared/error-codes';
-import { checkDate, checkInteger, existing, referenceInvalid } from './checks';
+import { dateToISO, isoToDate } from '../repository/date-utils';
+import { checkDate, checkInteger, checkNotBeforeStart, existing, referenceInvalid } from './checks';
 
 /**
  * A new transfer's rules (docs/functional/rules.md, Transfer); there's no update, every field is
@@ -40,6 +41,8 @@ function checkFields(
   }
   checkInteger(quantityCents, 'Transfer', 'quantityCents', { cents: true, min: 1 });
   checkDate(date, 'Transfer', 'date');
+  checkNotBeforeStart(date as Date, 'Transfer', 'date', 'Envelope', from.creationDate);
+  checkNotBeforeStart(date as Date, 'Transfer', 'date', 'Envelope', to.creationDate);
   return { accountId: from.accountId };
 }
 
@@ -115,7 +118,17 @@ export class TransferService {
       envelope.overflowsTo ?? envelopeRepository.getDefaultForAccount(period.accountId);
     if (target == null || target === envelopeId) return; // nowhere to send / would self-loop
 
-    this.create(envelopeId, target, excess, new Date(period.year, period.month, 1), true);
+    // Dated the month's first day, or the later of the two envelopes' creation dates
+    // (DATE_BEFORE_START). A target created after this month can't take it: nothing is redirected.
+    const targetEnvelope = envelopeService.getById(target);
+    if (targetEnvelope == undefined) return;
+    const date = [
+      dateToISO(new Date(period.year, period.month, 1)),
+      dateToISO(envelope.creationDate),
+      dateToISO(targetEnvelope.creationDate),
+    ].sort()[2];
+    if (date > dateToISO(new Date(period.year, period.month + 1, 0))) return;
+    this.create(envelopeId, target, excess, isoToDate(date), true);
   }
 }
 

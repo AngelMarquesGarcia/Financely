@@ -28,6 +28,7 @@ import { envelopeService } from '../../services/envelope.service';
 import { resetTestDb } from '../helpers/reset-db';
 import { refusal, run } from '../helpers/refusal';
 import { tables } from '../../constants';
+import { createAccount, createEnvelope } from '../helpers/create';
 
 const service = () => DatabaseService.getInstance();
 const db = () => service().db;
@@ -45,11 +46,12 @@ const defaults = () =>
 function insertAccount(name: string): { accountId: number; envelopeId: number } {
   return service().transaction(() => {
     const accountId = Number(
-      run(`INSERT INTO ${tables.accounts} (name) VALUES (?)`, name).lastInsertRowid,
+      run(`INSERT INTO ${tables.accounts} (name, creation_date) VALUES (?, '2000-01-01')`, name)
+        .lastInsertRowid,
     );
     const envelopeId = Number(
       run(
-        `INSERT INTO ${tables.envelopes} (name, account_id, is_default) VALUES (?, ?, 1)`,
+        `INSERT INTO ${tables.envelopes} (name, account_id, is_default, creation_date) VALUES (?, ?, 1, '2000-01-01')`,
         `${name} default`,
         accountId,
       ).lastInsertRowid,
@@ -64,8 +66,10 @@ describe('the default envelope (default_for and the deferred foreign key)', () =
   it("default_for is the account's id on the default and null on the rest, and can't be written", () => {
     const { accountId, envelopeId } = insertAccount('A');
     const other = Number(
-      run(`INSERT INTO ${tables.envelopes} (name, account_id) VALUES ('A other', ?)`, accountId)
-        .lastInsertRowid,
+      run(
+        `INSERT INTO ${tables.envelopes} (name, account_id, creation_date) VALUES ('A other', ?, '2000-01-01')`,
+        accountId,
+      ).lastInsertRowid,
     );
     const defaultFor = (id: number) =>
       get<{ d: number | null }>(`SELECT default_for AS d FROM ${tables.envelopes} WHERE id = ?`, id)
@@ -82,7 +86,7 @@ describe('the default envelope (default_for and the deferred foreign key)', () =
     expect(
       refusal(() =>
         run(
-          `INSERT INTO ${tables.envelopes} (name, account_id, is_default) VALUES ('A second', ?, 1)`,
+          `INSERT INTO ${tables.envelopes} (name, account_id, is_default, creation_date) VALUES ('A second', ?, 1, '2000-01-01')`,
           accountId,
         ),
       ),
@@ -93,7 +97,11 @@ describe('the default envelope (default_for and the deferred foreign key)', () =
   });
 
   it('at least one: an account without a default envelope is refused at the COMMIT', () => {
-    expect(refusal(() => run(`INSERT INTO ${tables.accounts} (name) VALUES ('Alone')`))).toEqual({
+    expect(
+      refusal(() =>
+        run(`INSERT INTO ${tables.accounts} (name, creation_date) VALUES ('Alone', '2000-01-01')`),
+      ),
+    ).toEqual({
       code: AppErrorCode.REFERENCE_INVALID,
       details: [],
     });
@@ -102,7 +110,7 @@ describe('the default envelope (default_for and the deferred foreign key)', () =
   it('creating an account: the account and its default envelope in one transaction', () => {
     const { accountId } = insertAccount('A');
     expect(accountService.getById(accountId)).toBeDefined();
-    expect(accountService.create('Through the service')).toBeGreaterThan(0);
+    expect(createAccount('Through the service')).toBeGreaterThan(0);
   });
 
   it("the default can't be deleted (DEFAULT_DELETE) or unset (refused at the COMMIT)", () => {
@@ -118,7 +126,7 @@ describe('the default envelope (default_for and the deferred foreign key)', () =
 
   it('setDefault: unsetting the old and setting the new in one transaction works', () => {
     const { accountId, envelopeId } = insertAccount('A');
-    const other = Number(envelopeService.create('A other', accountId));
+    const other = Number(createEnvelope('A other', accountId));
     service().transaction(() => envelopeService.setDefault(other));
     expect(envelopeService.getById(other)!.isDefault).toBe(true);
     expect(envelopeService.getById(envelopeId)!.isDefault).toBe(false);

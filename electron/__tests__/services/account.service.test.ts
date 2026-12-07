@@ -22,6 +22,7 @@ import { envelopeService } from '../../services/envelope.service';
 import { AppErrorCode } from '@shared/error-codes';
 import { Account } from '@shared/domain';
 import { refusal, run } from '../helpers/refusal';
+import { createAccount } from '../helpers/create';
 
 describe('AccountService', () => {
   beforeAll(() => {
@@ -33,20 +34,20 @@ describe('AccountService', () => {
   });
 
   it('create throws FIELD_REQUIRED for an empty name', () => {
-    expect(() => accountService.create('  ')).toThrow('FIELD_REQUIRED Account.name');
+    expect(() => createAccount('  ')).toThrow('FIELD_REQUIRED Account.name');
   });
 
   it('create throws DUPLICATE for a name in use, update allows keeping its own', () => {
-    const id = Number(accountService.create('Twice'));
-    expect(() => accountService.create('Twice')).toThrow('DUPLICATE Account.name="Twice"');
+    const id = Number(createAccount('Twice'));
+    expect(() => createAccount('Twice')).toThrow('DUPLICATE Account.name="Twice"');
     const account = Account.from(accountService.getById(id)!);
     expect(accountService.update(account)).toBe(true);
-    const other = Account.from({ ...account, id: Number(accountService.create('Other')) });
+    const other = Account.from({ ...account, id: Number(createAccount('Other')) });
     expect(() => accountService.update(other)).toThrow('DUPLICATE Account.name="Twice"');
   });
 
   it('create throws FIELD_INVALID for a starting balance that is not whole cents', () => {
-    expect(() => accountService.create('Bad', undefined, 1.5)).toThrow(
+    expect(() => createAccount('Bad', undefined, 1.5)).toThrow(
       'FIELD_INVALID Account.startingBalance=1.5 (a whole number of cents)',
     );
   });
@@ -58,7 +59,7 @@ describe('AccountService', () => {
   });
 
   it('the database refuses an empty name, a duplicate one and a starting balance in fractions', () => {
-    const id = Number(accountService.create('Raw'));
+    const id = Number(createAccount('Raw'));
     expect(refusal(() => run(`UPDATE accounts SET name = ' ' WHERE id = ?`, id))).toEqual({
       code: AppErrorCode.FIELD_REQUIRED,
       details: [{ entity: 'Account', field: 'name' }],
@@ -77,7 +78,7 @@ describe('AccountService', () => {
 
   it('create auto-creates a default envelope named after the account', () => {
     const name = 'Savings Account';
-    const accountId = Number(accountService.create(name));
+    const accountId = Number(createAccount(name));
 
     const envelopes = envelopeService.getAll();
     const created = envelopes.find((e) => e.accountId === accountId);
@@ -98,13 +99,13 @@ describe('AccountService', () => {
   });
 
   it('delete succeeds for a non-default account', () => {
-    const newId = Number(accountService.create('Temp Account'));
+    const newId = Number(createAccount('Temp Account'));
     expect(accountService.delete(newId)).toBe(true);
     expect(accountService.getAll().find((a) => a.id === newId)).toBeUndefined();
   });
 
   it('setDefault changes the default', () => {
-    const newId = Number(accountService.create('New Main'));
+    const newId = Number(createAccount('New Main'));
     accountService.setDefault(newId);
     const after = accountService.getAll();
     const defaults = after.filter((a) => a.isDefault);
@@ -118,7 +119,7 @@ describe('AccountService', () => {
       (db.prepare('SELECT id FROM categories LIMIT 1').get() as { id: number }).id,
     );
     const before = accountService.getStats();
-    const accountId = Number(accountService.create('Stats Account'));
+    const accountId = Number(createAccount('Stats Account'));
     const envelopeId = Number(
       (db.prepare('SELECT id FROM envelopes WHERE account_id = ?').get(accountId) as { id: number })
         .id,
@@ -157,7 +158,7 @@ describe('AccountService', () => {
     const catId = Number(
       (db.prepare('SELECT id FROM categories LIMIT 1').get() as { id: number }).id,
     );
-    const accountId = Number(accountService.create('Anom Stats Account'));
+    const accountId = Number(createAccount('Anom Stats Account'));
     const envelopeId = Number(
       (db.prepare('SELECT id FROM envelopes WHERE account_id = ?').get(accountId) as { id: number })
         .id,

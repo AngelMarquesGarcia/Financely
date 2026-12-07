@@ -106,6 +106,8 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   - `FIELD_INVALID` (Movement.quantityCents, envelopeIdMap) — not a whole number of cents, at least
     1; (Movement.date) not a valid `Date`; (Movement.isPositive, isAnomalous) not a boolean.
   - `SPLIT_SUM_MISMATCH` (Movement) — the allocations don't add up to `quantityCents`.
+  - `DATE_BEFORE_START` (Movement.date, then Account.creationDate or Envelope.creationDate) — the
+    date is before the account's creation date or one of its envelopes'.
   - `MOVEMENT_TENTATIVE_NOT_LAST` (Movement.date, and the tentative's id) — an earlier month of the
     account still has an unreviewed tentative movement (any earlier month, not just the previous
     one; this call is always "confirmed": tentatives come from periodic generation and import).
@@ -234,7 +236,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 `periodic:create`
 
 - **What it does:** Creates a template. Validates name/amount/day-of-month/references (the
-  envelopes in its account), rejects a duplicate name. `id`, `active` (forced `true`), `startYear`/`startMonth` (now), and the generation
+  envelopes in its account), rejects a duplicate name, and checks its first instance (this month,
+  on `dayOfMonth`, clamped) isn't before its account's or envelopes' creation dates. `id`, `active` (forced `true`), `startYear`/`startMonth` (now), and the generation
   cursor (`null`) are backend-managed — omit them from `template`.
 - **Parameters:** `template: Omit<PeriodicMovementT, 'id'|'active'|'lastCreatedYear'|'lastCreatedMonth'|'startYear'|'startMonth'>`, `tagIds: number[]`.
 - **Returns:** `Promise<number | bigint>` — new template id.
@@ -248,6 +251,10 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
   - `REFERENCE_CROSS_ACCOUNT` (PeriodicMovement.envelopeIdMap) — an envelope of another account.
   - `SPLIT_SUM_MISMATCH` (PeriodicMovement) — the shares don't add up to `quantityCents` (also
     re-checked on the written rows).
+  - `DATE_BEFORE_START` (PeriodicMovement.startMonth, the first instance's date; then
+    Account.creationDate or Envelope.creationDate) — the first instance would be dated before the
+    account or one of its envelopes was created (generating it would be refused). Create it on a
+    later day of the month, or move the creation date earlier.
 
 ### `getAll()`
 
@@ -272,7 +279,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **Returns:** `Promise<boolean>`.
 - **Errors:** Same as `create`, plus `NOT_FOUND` (PeriodicMovement) if `template.id` doesn't exist,
   `FIELD_FINAL` (PeriodicMovement.accountId), `FIELD_INVALID` / `FIELDS_INCOMPLETE` on the managed
-  fields.
+  fields; `DATE_BEFORE_START` checks the first instance of the new `startYear`, `startMonth` and
+  `dayOfMonth`.
 
 ### `delete(id)`
 
@@ -374,6 +382,8 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
     another account than the source (the transfer's account is the source's).
   - `FIELD_INVALID` (Transfer.quantityCents) — not a whole number of cents, at least 1.
   - `FIELD_INVALID` (Transfer.date) — not a valid `Date`.
+  - `DATE_BEFORE_START` (Transfer.date, Envelope.creationDate) — before either envelope's creation
+    date.
 - **Note:** a transfer is never edited (every field FINAL; the database refuses any update with
   `FIELD_FINAL`). To change one, delete it and create another.
 
@@ -557,15 +567,17 @@ exactly one). Errors: `NOT_FOUND` (no category with that id).
 
 The top-level money pool. See [`AccountT`](../shared/types.ts).
 
-### `create(name, description?, startingBalance?)`
+### `create(name, creationDate, description?, startingBalance?)`
 
 `account:create`
 
 - **What it does:** Creates the account **and** auto-creates its non-deletable default envelope
-  (named the same as the account), in one transaction.
+  (named the same as the account, created the same day), in one transaction. `creationDate`
+  (required, a `Date`) is the day the account starts: nothing in it can be dated before
+  (`DATE_BEFORE_START`).
 - **Returns:** `Promise<number | bigint>` — new account id.
-- **Errors:** `FIELD_REQUIRED` (empty name), `DUPLICATE` (a name in use), `FIELD_INVALID` (a
-  starting balance that isn't whole cents).
+- **Errors:** `FIELD_REQUIRED` (empty name, no creation date), `DUPLICATE` (a name in use),
+  `FIELD_INVALID` (a starting balance that isn't whole cents, an invalid creation date).
 
 ### `getAll()`
 
@@ -581,6 +593,8 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 
 - **Errors:** `NOT_FOUND`, then as `create`. (Renaming/editing the default account itself is allowed —
   only its _deletion_ is blocked; contrast with envelopes, where the default only accepts budget / savings-cap edits.)
+  `DATE_BEFORE_START` (Envelope.creationDate, Account.creationDate): the creation date moved past
+  one of its envelopes' (move those first). Moving it earlier is always allowed.
 
 ### `delete(id)`
 
@@ -611,16 +625,20 @@ exactly one). Errors: `NOT_FOUND` (no account with that id).
 
 A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 
-### `create(name, accountId, startingBalance?, budgetCents?, maxSavingsCents?, overflowsTo?)`
+### `create(name, accountId, creationDate, startingBalance?, budgetCents?, maxSavingsCents?, overflowsTo?)`
 
 `envelope:create`
 
+`creationDate` (required, a `Date`): the day it starts, not before its account's.
+
 - **Returns:** `Promise<number | bigint>` — new envelope id.
 - **Errors:**
-  - `FIELD_REQUIRED` — an empty `name`, or no `accountId`.
+  - `FIELD_REQUIRED` — an empty `name`, no `accountId`, or no `creationDate`.
   - `REFERENCE_INVALID` — an `accountId` or `overflowsTo` that names nothing.
   - `FIELD_INVALID` — `startingBalance` not whole cents; `budgetCents` or `maxSavingsCents` given and
-    negative or not whole cents.
+    negative or not whole cents; an invalid `creationDate`.
+  - `DATE_BEFORE_START` (Envelope.creationDate, Account.creationDate) — before its account's
+    creation date (the same day is fine).
   - `DUPLICATE` — the name is in use in that account (names are unique per account).
   - `REFERENCE_CROSS_ACCOUNT` — `overflowsTo` is an envelope of another account.
 
@@ -647,6 +665,10 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
   - As `create`, plus `ENVELOPE_OVERFLOWS_TO_SELF` (`overflowsTo === envelope.id`) and
     `ENVELOPE_DEFAULT_CAN_OVERFLOW` (the default envelope with a `maxSavingsCents` or an
     `overflowsTo`: it never overflows). The default's name, budget and starting balance can change.
+  - `DATE_BEFORE_START` — the creation date moved before its account's (Envelope.creationDate,
+    Account.creationDate), or past the earliest thing dated in it: a movement (Movement.date), a
+    transfer (Transfer.date) or a periodic movement's first instance (PeriodicMovement.startMonth),
+    then Envelope.creationDate.
 
 ### `delete(id)`
 
@@ -890,6 +912,9 @@ technical-reference.md.
   all-or-nothing transaction, oldest-first (keeps the reconcile-first guard chain sane). Auto-creates
   any `id: null` tags. Re-attaches `templateName`/`groupName` by name **only if they still exist** —
   membership invariants (D2/D6/D12) are _not_ re-validated for compound re-attachment on import.
+- **Creation dates:** if the account was created after the earliest imported movement, its creation
+  date moves back to that movement's date; each envelope the import uses moves back to the earliest
+  movement it gets. Part of the same transaction, before the movements are written.
 - **Returns:** `Promise<number>` — movements created.
 - **Errors:** `IMPORT_ACCOUNT_HAS_TENTATIVE` (re-checked at commit time too).
 

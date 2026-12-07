@@ -9,4 +9,8 @@ export function resetTestDb(): void {
   const db = DatabaseService.getInstance();
   db.dropAllTables();
   db.createExampleData();
+  // The seed starts in April 2026; the tests date their data from 2000 on (DATE_BEFORE_START).
+  // Moving creation dates earlier is always allowed, accounts first.
+  db.db.prepare(`UPDATE accounts SET creation_date = '2000-01-01'`).run();
+  db.db.prepare(`UPDATE envelopes SET creation_date = '2000-01-01'`).run();
 }

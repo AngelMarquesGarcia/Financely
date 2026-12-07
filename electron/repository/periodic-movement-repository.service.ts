@@ -167,6 +167,8 @@ export class PeriodicMovementRepository {
       `INSERT INTO ${tables.periodicMovementEnvelopes} (periodic_movement_id, envelope_id, amount_cents) VALUES (?, ?, ?)`,
     );
     return this.db.transaction((template: PeriodicMovementT) => {
+      // The allocations go first and come back after the row (as for a movement's update).
+      delAlloc.run(template.id);
       const changed =
         updateTemplate.run({
           id: template.id,
@@ -184,7 +186,6 @@ export class PeriodicMovementRepository {
           lastCreatedYear: template.lastCreatedYear ?? null,
           lastCreatedMonth: template.lastCreatedMonth ?? null,
         }).changes > 0;
-      delAlloc.run(template.id);
       for (const [envelopeId, amount] of template.envelopeIdMap) {
         insertAlloc.run(template.id, envelopeId, amount);
       }

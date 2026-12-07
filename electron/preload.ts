@@ -152,8 +152,13 @@ contextBridge.exposeInMainWorld('categories', {
 });
 
 contextBridge.exposeInMainWorld('accounts', {
-  create: (name: string, description?: string, startingBalance?: number) =>
-    ipcRenderer.invoke(Channels.ACCOUNT_CREATE, { name, description, startingBalance }),
+  create: (name: string, creationDate: Date, description?: string, startingBalance?: number) =>
+    ipcRenderer.invoke(Channels.ACCOUNT_CREATE, {
+      name,
+      creationDate,
+      description,
+      startingBalance,
+    }),
   getAll: () => ipcRenderer.invoke(Channels.ACCOUNT_GET_ALL),
   getById: (id: number) => ipcRenderer.invoke(Channels.ACCOUNT_GET_BY_ID, id),
   update: (account: AccountT) => ipcRenderer.invoke(Channels.ACCOUNT_UPDATE, account),
@@ -166,6 +171,7 @@ contextBridge.exposeInMainWorld('envelopes', {
   create: (
     name: string,
     accountId: number,
+    creationDate: Date,
     startingBalance?: number,
     budgetCents?: number | null,
     maxSavingsCents?: number | null,
@@ -174,6 +180,7 @@ contextBridge.exposeInMainWorld('envelopes', {
     ipcRenderer.invoke(Channels.ENVELOPE_CREATE, {
       name,
       accountId,
+      creationDate,
       startingBalance,
       budgetCents,
       maxSavingsCents,

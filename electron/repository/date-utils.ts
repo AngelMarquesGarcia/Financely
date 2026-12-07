@@ -14,3 +14,13 @@ export function dateToISO(d: Date | unknown): string {
 export function isoToDate(s: string): Date {
   return new Date(s + 'T00:00:00');
 }
+
+/**
+ * A periodic movement's first instance date (`YYYY-MM-DD`), as SQL over the row `alias`: its start
+ * month, on its day of month, clamped to the month's last day (as PeriodicMovement.expectedDate).
+ */
+export function firstInstanceSql(alias: string): string {
+  const monthStart = `printf('%04d-%02d-01', ${alias}.start_year, ${alias}.start_month + 1)`;
+  return `min(date(${monthStart}, '+' || (${alias}.day_of_month - 1) || ' days'),
+    date(${monthStart}, '+1 month', '-1 day'))`;
+}

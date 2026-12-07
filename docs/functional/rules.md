@@ -31,7 +31,7 @@ structure, not semantic meaning"; renamed 2026-11-25.)
 ## Rules by entity
 
 **Notation** besides the tags below: _optional_ means it can be null; **(proposed)** comes from the
-period summaries rework (creation dates, `period-summaries.md`); **(new)** was noticed while writing v2,
+period summaries rework (`period-summaries.md`); **(new)** was noticed while writing v2,
 to review; ~~struck out~~ is deprecated or to be removed. _On delete_ lines describe what happens, not
 rules. Booleans are NOT NULL and default to false in the database (decided 2026-11-28), so a write
 can leave them out; except `isPositive`, which gets no default, and `active`, which defaults to
@@ -42,7 +42,7 @@ true. In TypeScript the domain types keep them required and `from()` fills in th
 - `name`: NOT NULL, NOT EMPTY, UNIQUE.
 - `description`: optional.
 - `startingBalance`: NOT NULL, whole cents (any sign), FINAL.
-- `creationDate`: NOT NULL, a valid date.
+- `creationDate`: NOT NULL, a valid date (implemented 2026-12-07; required on create, editable).
 - `isDefault`: not stored; read from [Defaults](#defaults) (decided 2026-11-25, implemented 2026-12-07).
 
 **General:**
@@ -54,8 +54,11 @@ true. In TypeScript the domain types keep them required and `from()` fills in th
   `ACCOUNT_STARTING_BALANCE_MISMATCH`). Checked when the account is created together with its
   envelopes (decided 2026-11-28). Starting balances are FINAL, later envelopes start at 0, and a
   merge moves the starting balance along, so nothing else can break it.
-- `DATE_BEFORE_START(creationDate)`: the creation date can't move past its earliest movement or
-  transfer.
+- `DATE_BEFORE_START(creationDate)`: the creation date can't move past its envelopes' creation dates.
+  They bound everything dated in them (every movement, transfer and periodic movement has an
+  envelope), so it can't move past its earliest movement, transfer or periodic first instance either.
+  Moving it earlier is always allowed. Importing movements dated before it moves it back to the
+  earliest one (2026-12-07).
 - _On delete:_ everything it owns is deleted. (Today its movements block the delete:
   `known-issues.md`.)
 
@@ -94,8 +97,9 @@ One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-
   `ENVELOPE_DEFAULT_HAS_SAVINGS_CAP` and `ENVELOPE_DEFAULT_HAS_OVERFLOW_TARGET`, 2026-11-28).
 - `ENVELOPE_STARTING_BALANCE_NOT_ZERO(startingBalance)`: an envelope created on its own (not with
   its account) starts at 0, whatever its creation date. Checked on create only (FINAL after).
-- `DATE_BEFORE_START(creationDate)`: the creation date can't move past its earliest movement or
-  transfer.
+- `DATE_BEFORE_START(creationDate)`: the creation date can't move past its earliest movement,
+  transfer or periodic movement's first instance. Moving it earlier is allowed, down to its
+  account's. Importing movements dated before it moves it back to the earliest one it gets.
 - `ENVELOPE_IN_USE`: an envelope can't be deleted while any movement, periodic movement or
   transfer links to it (decided 2026-11-28: deleting it would rewrite the history). The database
   refuses it through the foreign keys. Delete stays offered to the frontend, for an envelope created
@@ -191,7 +195,10 @@ One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-
 - `additionalNotes`: optional.
 - `active`: NOT NULL, boolean.
 - `startYear`: NOT NULL, integer, `≥ 1970`.
-- `startMonth`: NOT NULL, `0–11`.
+- `startMonth`: NOT NULL, `0–11`, `DATE_BEFORE_START` (its first instance: the start month on its
+  `dayOfMonth`, clamped to the month's last day; not before its account's and envelopes' creation
+  dates, 2026-12-07). Otherwise the generation would create an instance the movement's own
+  `DATE_BEFORE_START` refuses.
 - `lastCreatedYear` (the cursor): optional, integer, `≥ 1970`.
 - `lastCreatedMonth` (the cursor): optional, `0–11`.
 - `tags`: any number, each → Tag.
@@ -275,20 +282,20 @@ in doubt, `frontend`. **\*** Accepted as that fault, but it depends on how the f
 
 ### Generic rules
 
-| Tag                                                                                                            | Code                      | Rule                                                                                                                           | Fault      |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| NOT NULL, NOT EMPTY                                                                                            | `FIELD_REQUIRED`          | A NOT NULL field must be set. A NOT EMPTY one must also hold something: text other than spaces, a list with at least one item. | `frontend` |
-| A type or range: whole cents, integer, boolean, a valid date, `> 0`, `≥ 0`, `0–11`, `1–31`, `≥ 1970`, one of … | `FIELD_INVALID`           | A value must be of its field's type and within its range.                                                                      | `frontend` |
-| `FIELDS_INCOMPLETE(a, b)`                                                                                      | `FIELDS_INCOMPLETE`       | Fields that go together must be all set or all null.                                                                           | `frontend` |
-| → Entity                                                                                                       | `REFERENCE_INVALID`       | A reference must name an existing entity.                                                                                      | `frontend` |
-| → Entity in its account                                                                                        | `REFERENCE_CROSS_ACCOUNT` | A reference must name an entity of the same account.                                                                           | `frontend` |
-| UNIQUE, `UNIQUE(a, b)`                                                                                         | `DUPLICATE`               | No two rows may share the value (or the combination). The scope is given when it's narrower than the app.                      | `user`     |
-| FINAL                                                                                                          | `FIELD_FINAL`             | Set at creation, never changed. `id` is FINAL everywhere and isn't listed.                                                     | `frontend` |
-| `DEFAULT_MISSING`                                                                                              | `DEFAULT_MISSING`         | Where there must be a default (one account, one category, one envelope per account), there must be exactly one.                | `backend`  |
-| `DEFAULT_DELETE`                                                                                               | `DEFAULT_DELETE`          | A default can't be deleted (another one has to become the default first).                                                      | `frontend` |
-| `SPLIT_SUM_MISMATCH(parts, total)`                                                                             | `SPLIT_SUM_MISMATCH`      | Something split in parts: the parts must add up to the total.                                                                  | `frontend` |
-| `DATE_BEFORE_START`                                                                                            | `DATE_BEFORE_START`       | Nothing may be dated before the creation date of the account or envelope it belongs to.                                        | `frontend` |
-| (none: every request)                                                                                          | `NOT_FOUND`               | The entity a request acts on (its id argument) must exist.                                                                     | `frontend` |
+| Tag                                                                                                            | Code                      | Rule                                                                                                                              | Fault      |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| NOT NULL, NOT EMPTY                                                                                            | `FIELD_REQUIRED`          | A NOT NULL field must be set. A NOT EMPTY one must also hold something: text other than spaces, a list with at least one item.    | `frontend` |
+| A type or range: whole cents, integer, boolean, a valid date, `> 0`, `≥ 0`, `0–11`, `1–31`, `≥ 1970`, one of … | `FIELD_INVALID`           | A value must be of its field's type and within its range.                                                                         | `frontend` |
+| `FIELDS_INCOMPLETE(a, b)`                                                                                      | `FIELDS_INCOMPLETE`       | Fields that go together must be all set or all null.                                                                              | `frontend` |
+| → Entity                                                                                                       | `REFERENCE_INVALID`       | A reference must name an existing entity.                                                                                         | `frontend` |
+| → Entity in its account                                                                                        | `REFERENCE_CROSS_ACCOUNT` | A reference must name an entity of the same account.                                                                              | `frontend` |
+| UNIQUE, `UNIQUE(a, b)`                                                                                         | `DUPLICATE`               | No two rows may share the value (or the combination). The scope is given when it's narrower than the app.                         | `user`     |
+| FINAL                                                                                                          | `FIELD_FINAL`             | Set at creation, never changed. `id` is FINAL everywhere and isn't listed.                                                        | `frontend` |
+| `DEFAULT_MISSING`                                                                                              | `DEFAULT_MISSING`         | Where there must be a default (one account, one category, one envelope per account), there must be exactly one.                   | `backend`  |
+| `DEFAULT_DELETE`                                                                                               | `DEFAULT_DELETE`          | A default can't be deleted (another one has to become the default first).                                                         | `frontend` |
+| `SPLIT_SUM_MISMATCH(parts, total)`                                                                             | `SPLIT_SUM_MISMATCH`      | Something split in parts: the parts must add up to the total.                                                                     | `frontend` |
+| `DATE_BEFORE_START`                                                                                            | `DATE_BEFORE_START`       | Nothing may be dated before the creation date of the account or envelope it belongs to (a periodic movement: its first instance). | `frontend` |
+| (none: every request)                                                                                          | `NOT_FOUND`               | The entity a request acts on (its id argument) must exist.                                                                        | `frontend` |
 
 ### Entity rules
 
@@ -408,8 +415,8 @@ that matches no row).
 `IMPORT_ACCOUNT_HAS_TENTATIVE`, `IMPORT_MISSING_COLUMNS`, `BACKUP_FAILED`, `RESTORE_INVALID_FILE`,
 `CONSTRAINT_VIOLATION`, `INTEGRITY_CHECK_FAILED`, `UNKNOWN`.
 
-**New in v3** (no code today): `FIELD_FINAL`, `FIELDS_INCOMPLETE`, `REFERENCE_INVALID` and
-`REFERENCE_CROSS_ACCOUNT` beyond the cases above, `DATE_BEFORE_START`,
+**New in v3** (no code before): `FIELD_FINAL`, `FIELDS_INCOMPLETE`, `REFERENCE_INVALID` and
+`REFERENCE_CROSS_ACCOUNT` beyond the cases above, `DATE_BEFORE_START` (added 2026-12-07),
 `ENVELOPE_STARTING_BALANCE_NOT_ZERO`, `ENVELOPE_DEFAULT_CAN_OVERFLOW`, `ENVELOPE_IN_USE`,
 `ENVELOPE_MERGE_INTO_SELF`,
 `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`.

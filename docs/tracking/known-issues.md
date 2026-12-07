@@ -43,6 +43,10 @@ already solved or built were removed.
 - **Auto-overflow is one-way.** Lowering or deleting the income that caused an auto-transfer doesn't
   reverse it; the surplus stays moved.
 - **`getAvailableBudget` returns 0 for an envelope without a budget.**
+- **An overflow target created after the month gets nothing** (2026-12-07). The redirect's transfer
+  can't be dated before either envelope's creation date (`DATE_BEFORE_START`), so it's dated the
+  later of the month's first day and both creation dates; when that falls after the month (the
+  target, often the default, was created later), the surplus stays where it is.
 - **Deleting an envelope deletes its transfers.** Its allocations move to the default, but
   `transfers.from_envelope_id` / `to_envelope_id` are `ON DELETE CASCADE`, so its transfers vanish
   and the other envelope's balance changes. Its starting balance is lost too. Fixed by the merge

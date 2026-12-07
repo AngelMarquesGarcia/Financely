@@ -207,10 +207,11 @@ export class Account implements AccountT {
     public readonly description: string | undefined,
     public readonly isDefault: boolean,
     public readonly startingBalance: number,
+    public readonly creationDate: Date,
   ) {}
 
   static from(d: AccountT): Account {
-    return new Account(d.id, d.name, d.description, d.isDefault, d.startingBalance);
+    return new Account(d.id, d.name, d.description, d.isDefault, d.startingBalance, d.creationDate);
   }
 }
 
@@ -240,6 +241,7 @@ export class Envelope implements EnvelopeT {
     public readonly budgetCents: number | null,
     public readonly maxSavingsCents: number | null,
     public readonly overflowsTo: number | null,
+    public readonly creationDate: Date,
   ) {}
 
   static from(d: EnvelopeT): Envelope {
@@ -252,6 +254,7 @@ export class Envelope implements EnvelopeT {
       d.budgetCents,
       d.maxSavingsCents,
       d.overflowsTo,
+      d.creationDate,
     );
   }
 }

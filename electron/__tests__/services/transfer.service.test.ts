@@ -20,11 +20,11 @@ import { transferService } from '../../services/transfer.service';
 import { transferRepository } from '../../repository/transfer-repository.service';
 import { movementService } from '../../services/movement.service';
 import { envelopeService } from '../../services/envelope.service';
-import { accountService } from '../../services/account.service';
 import { periodSummaryService } from '../../services/period-summary.service';
 import { Period, Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
 import { refusal, run } from '../helpers/refusal';
+import { createAccount, createEnvelope } from '../helpers/create';
 
 // Seed (see database.service.ts#initDatabase): default account with envelopes 'Unassigned'
 // (default), 'Monthly Expenses', 'Savings'. Savings receives 220000 salary in April (month 3)
@@ -108,7 +108,7 @@ describe('TransferService', () => {
 
   it('create rejects a cross-account transfer', () => {
     const from = envByName('Savings');
-    accountService.create('Other Bank');
+    createAccount('Other Bank');
     const otherEnv = envByName('Other Bank');
     expect(() => transferService.create(from.id, otherEnv.id, 5000, new Date(2026, 3, 10))).toThrow(
       `REFERENCE_CROSS_ACCOUNT Transfer.accountId=${from.accountId}, Envelope.accountId=${otherEnv.accountId}`,
@@ -153,7 +153,7 @@ describe('TransferService', () => {
     it("refuses an envelope from another account than the transfer's", () => {
       const acc = defaultAccountId();
       const a = envByName('Savings').id;
-      accountService.create('Other Bank');
+      createAccount('Other Bank');
       const other = envByName('Other Bank');
       expect(refusal(() => insert(a, other.id, acc, 100, '2026-04-10'))).toEqual({
         code: AppErrorCode.REFERENCE_CROSS_ACCOUNT,
@@ -226,7 +226,7 @@ describe('TransferService', () => {
   it('a transfer into a movement-less envelope creates its summary', () => {
     const acc = defaultAccountId();
     const savings = envByName('Savings').id;
-    const target = Number(envelopeService.create('Empty Target', acc));
+    const target = Number(createEnvelope('Empty Target', acc));
     const targetP = new Period(acc, target, 2026, 3);
     expect(periodSummaryService.checkExists(targetP)).toBe(false);
 
@@ -241,7 +241,7 @@ describe('TransferService', () => {
   it('deleting the only transfer in a movement-less period removes its summary', () => {
     const acc = defaultAccountId();
     const savings = envByName('Savings').id;
-    const target = Number(envelopeService.create('Empty Target', acc));
+    const target = Number(createEnvelope('Empty Target', acc));
     const targetP = new Period(acc, target, 2026, 3);
     const id = Number(transferService.create(savings, target, 30000, new Date(2026, 3, 20)));
     expect(periodSummaryService.checkExists(targetP)).toBe(true);
@@ -269,7 +269,7 @@ describe('TransferService', () => {
   it('redirects over-cap income to the default envelope on create', () => {
     const acc = defaultAccountId();
     const unassigned = envByName('Unassigned').id;
-    const capped = Number(envelopeService.create('Capped', acc, 0, 30000, 60000)); // threshold 90000
+    const capped = Number(createEnvelope('Capped', acc, 0, 30000, 60000)); // threshold 90000
     const cat = firstCategoryId();
 
     movementService.create(
@@ -299,7 +299,7 @@ describe('TransferService', () => {
 
   it('does not redirect when income stays within cap + budget', () => {
     const acc = defaultAccountId();
-    const capped = Number(envelopeService.create('Capped', acc, 0, 30000, 60000)); // threshold 90000
+    const capped = Number(createEnvelope('Capped', acc, 0, 30000, 60000)); // threshold 90000
     const cat = firstCategoryId();
     movementService.create(
       defaultAccountId(),
@@ -317,7 +317,7 @@ describe('TransferService', () => {
 
   it('does not redirect an uncapped envelope', () => {
     const acc = defaultAccountId();
-    const env = Number(envelopeService.create('Uncapped', acc, 0, 30000, null));
+    const env = Number(createEnvelope('Uncapped', acc, 0, 30000, null));
     const cat = firstCategoryId();
     movementService.create(
       defaultAccountId(),
@@ -335,8 +335,8 @@ describe('TransferService', () => {
 
   it('redirects to the envelope overflowsTo target when set', () => {
     const acc = defaultAccountId();
-    const sink = Number(envelopeService.create('Sink', acc));
-    const capped = Number(envelopeService.create('Capped', acc, 0, 30000, 60000, sink));
+    const sink = Number(createEnvelope('Sink', acc));
+    const capped = Number(createEnvelope('Capped', acc, 0, 30000, 60000, sink));
     const cat = firstCategoryId();
     movementService.create(
       defaultAccountId(),
@@ -358,7 +358,7 @@ describe('TransferService', () => {
 
   it('redirects when an income movement is edited upward over the threshold', () => {
     const acc = defaultAccountId();
-    const capped = Number(envelopeService.create('Capped', acc, 0, 30000, 60000)); // threshold 90000
+    const capped = Number(createEnvelope('Capped', acc, 0, 30000, 60000)); // threshold 90000
     const cat = firstCategoryId();
     const movId = Number(
       movementService.create(

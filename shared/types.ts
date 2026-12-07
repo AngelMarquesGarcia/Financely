@@ -115,6 +115,9 @@ export type AccountT = {
   description?: string;
   isDefault: boolean;
   startingBalance: number;
+  /** The day it starts: nothing of it is dated before (DATE_BEFORE_START). Moving it earlier is
+   *  always allowed. */
+  creationDate: Date;
 };
 
 /** Aggregate stats across all accounts. All amounts in integer cents. */
@@ -139,6 +142,9 @@ export type EnvelopeT = {
   maxSavingsCents: number | null;
   /** Envelope that over-cap savings are redirected to. null → resolve to the account default. */
   overflowsTo: number | null;
+  /** The day it starts: never before its account's, and nothing of it is dated before it
+   *  (DATE_BEFORE_START). */
+  creationDate: Date;
 };
 
 /** An internal transfer between two envelopes of the same account. Moves no real-world cash, so

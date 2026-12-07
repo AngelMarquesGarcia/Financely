@@ -18,7 +18,7 @@ import { tagRepository } from '../repository/tag-repository.service';
 import { accountRepository } from '../repository/account-repository.service';
 import { categoryRepository } from '../repository/category-repository.service';
 import { dateToISO } from '../repository/date-utils';
-import { checkAllocations, movementService } from './movement.service';
+import { checkAllocations, checkNotBeforeStarts, movementService } from './movement.service';
 
 /** Fields the caller supplies on create; the rest (id, active, start anchor, cursor) are managed. */
 type NewPeriodicTemplate = Omit<
@@ -77,6 +77,17 @@ function checkSchedule(t: PeriodicMovementT): void {
   );
 }
 
+/**
+ * DATE_BEFORE_START: its first instance (the start month, on its day of month, clamped) not before
+ * its account's or its envelopes' creation dates, so generating it is never refused.
+ */
+function checkFirstInstance(t: NewPeriodicTemplate, startYear: number, startMonth: number): void {
+  const lastDay = new Date(startYear, startMonth + 1, 0).getDate();
+  const first = new Date(startYear, startMonth, Math.min(t.dayOfMonth, lastDay));
+  const account = accountRepository.getAccountById(t.accountId)!;
+  checkNotBeforeStarts(first, ENTITY, 'startMonth', account, t.envelopeIdMap.keys());
+}
+
 /** UNIQUE name: another template (not `id`) with it is a DUPLICATE. */
 function checkNameFree(name: string, id: number | null): void {
   const byName = periodicMovementRepository.getByName(name);
@@ -89,6 +100,7 @@ export class PeriodicMovementService {
     const name = fields.name.trim();
     checkNameFree(name, null);
     const now = new Date();
+    checkFirstInstance(fields, now.getFullYear(), now.getMonth());
     const id = periodicMovementRepository.insert({
       ...fields,
       name,
@@ -124,6 +136,7 @@ export class PeriodicMovementService {
     checkFinal(stored.accountId, template.accountId, ENTITY, 'accountId');
     checkFields(template, template.id);
     checkSchedule(template);
+    checkFirstInstance(template, template.startYear, template.startMonth);
     const name = template.name.trim();
     checkNameFree(name, template.id);
     const ok = periodicMovementRepository.update({ ...template, name });

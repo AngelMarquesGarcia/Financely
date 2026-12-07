@@ -7,11 +7,27 @@ import { EnvelopeT } from '@shared/types';
 import { Envelope, Period } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import { accountRepository } from '../repository/account-repository.service';
-import { checkFinal, checkInteger, checkText, existing, referenceInvalid } from './checks';
+import { dateToISO } from '../repository/date-utils';
+import {
+  checkDate,
+  checkFinal,
+  checkInteger,
+  checkNotBeforeStart,
+  checkText,
+  dateBeforeStart,
+  existing,
+  referenceInvalid,
+} from './checks';
 
 type EnvelopeFields = Pick<
   EnvelopeT,
-  'name' | 'accountId' | 'startingBalance' | 'budgetCents' | 'maxSavingsCents' | 'overflowsTo'
+  | 'name'
+  | 'accountId'
+  | 'startingBalance'
+  | 'budgetCents'
+  | 'maxSavingsCents'
+  | 'overflowsTo'
+  | 'creationDate'
 >;
 
 /**
@@ -25,9 +41,12 @@ function checkFields(e: EnvelopeFields, id: number | null, isDefault: boolean): 
       details: [{ entity: 'Envelope', field: 'accountId' }],
     });
   }
-  if (accountRepository.getAccountById(e.accountId) === undefined) {
+  const account = accountRepository.getAccountById(e.accountId);
+  if (account === undefined) {
     throw referenceInvalid('Envelope', 'accountId', e.accountId, 'Account');
   }
+  checkDate(e.creationDate, 'Envelope', 'creationDate');
+  checkNotBeforeStart(e.creationDate, 'Envelope', 'creationDate', 'Account', account.creationDate);
   checkInteger(e.startingBalance, 'Envelope', 'startingBalance', { cents: true });
   checkInteger(e.budgetCents, 'Envelope', 'budgetCents', { cents: true, min: 0, optional: true });
   checkInteger(e.maxSavingsCents, 'Envelope', 'maxSavingsCents', {
@@ -83,24 +102,23 @@ export class EnvelopeService {
   create(
     name: string,
     accountId: number,
+    creationDate: Date,
     startingBalance = 0,
     budgetCents: number | null = null,
     maxSavingsCents: number | null = null,
     overflowsTo: number | null = null,
   ): number | bigint {
-    checkFields(
-      { name, accountId, startingBalance, budgetCents, maxSavingsCents, overflowsTo },
-      null,
-      false,
-    );
-    return envelopeRepository.insertEnvelope({
+    const fields = {
       name,
       accountId,
       startingBalance,
       budgetCents,
       maxSavingsCents,
       overflowsTo,
-    });
+      creationDate,
+    };
+    checkFields(fields, null, false);
+    return envelopeRepository.insertEnvelope(fields);
   }
 
   getAll(): EnvelopeT[] {
@@ -126,6 +144,12 @@ export class EnvelopeService {
       });
     }
     checkFields(envelope, envelope.id, stored.isDefault);
+    // DATE_BEFORE_START: not past anything dated in it. Earlier is allowed (not past its account's).
+    const start = dateToISO(envelope.creationDate);
+    const earliest = envelopeRepository.earliestUse(envelope.id);
+    if (earliest !== undefined && earliest.date < start) {
+      throw dateBeforeStart(earliest.entity, earliest.field, earliest.date, 'Envelope', start);
+    }
     const updated = envelopeRepository.updateEnvelope(envelope);
     if (updated) {
       // Re-stamp the budget + savings-cap snapshots on the current + future summaries; past months stay frozen.

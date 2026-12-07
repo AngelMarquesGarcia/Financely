@@ -222,6 +222,7 @@ export class ImportExportService {
     const ordered = [...drafts].sort((a, b) => toDate(a.date).getTime() - toDate(b.date).getTime());
 
     return db.transaction(() => {
+      this.moveStartsBack(ordered, targetAccountId);
       const touchedCompounds = new Set<number>();
       let count = 0;
 
@@ -289,6 +290,32 @@ export class ImportExportService {
 
       return count;
     })();
+  }
+
+  /**
+   * DATE_BEFORE_START: an account or envelope created after the earliest imported movement dated in
+   * it gets that date as its creation date (moving it earlier is always allowed), before the
+   * movements are written. The account first: an envelope can't start before its account.
+   */
+  private moveStartsBack(ordered: MovementDraftT[], accountId: number): void {
+    if (ordered.length === 0) return;
+    const account = accountRepository.getAccountById(accountId);
+    const earliest = dateToISO(toDate(ordered[0].date));
+    if (account != undefined && earliest < dateToISO(account.creationDate)) {
+      accountRepository.setCreationDate(accountId, earliest);
+    }
+    const firstUse = new Map<number, string>();
+    for (const d of ordered) {
+      for (const e of d.envelopes) {
+        if (!firstUse.has(e.id)) firstUse.set(e.id, dateToISO(toDate(d.date)));
+      }
+    }
+    for (const [envelopeId, date] of firstUse) {
+      const envelope = envelopeRepository.getEnvelopeById(envelopeId);
+      if (envelope != undefined && date < dateToISO(envelope.creationDate)) {
+        envelopeRepository.setCreationDate(envelopeId, date);
+      }
+    }
   }
 
   /** Symmetric to the export guard: refuse to import into an account that still holds unreviewed

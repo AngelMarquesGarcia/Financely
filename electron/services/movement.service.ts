@@ -1,7 +1,7 @@
 import { movementRepository } from '../repository/movement-repository.service';
 import { accountRepository } from '../repository/account-repository.service';
 import { compoundMovementRepository } from '../repository/compound-movement-repository.service';
-import { MovementT, MovementFilter } from '@shared/types';
+import { AccountT, MovementT, MovementFilter } from '@shared/types';
 import { Movement, Period } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import { categoryRepository } from '../repository/category-repository.service';
@@ -14,6 +14,7 @@ import {
   checkDate,
   checkFinal,
   checkInteger,
+  checkNotBeforeStart,
   checkText,
   existing,
   referenceInvalid,
@@ -38,7 +39,8 @@ type MovementFields = Pick<
  */
 function checkFields(m: MovementFields, id: number | null): void {
   checkInteger(m.accountId, 'Movement', 'accountId');
-  if (accountRepository.getAccountById(m.accountId) == undefined) {
+  const account = accountRepository.getAccountById(m.accountId);
+  if (account == undefined) {
     throw referenceInvalid('Movement', 'accountId', m.accountId, 'Account');
   }
   checkText(m.name, 'Movement', 'name');
@@ -52,6 +54,25 @@ function checkFields(m: MovementFields, id: number | null): void {
   checkBoolean(m.isTentative, 'Movement', 'isTentative');
   checkBoolean(m.isAnomalous, 'Movement', 'isAnomalous');
   checkAllocations(m.envelopeIdMap, m.accountId, m.quantityCents, id);
+  checkNotBeforeStarts(m.date, 'Movement', 'date', account, m.envelopeIdMap.keys());
+}
+
+/**
+ * DATE_BEFORE_START: a movement's date, or a periodic movement's first instance, not before its
+ * account's creation date nor any of its envelopes'.
+ */
+export function checkNotBeforeStarts(
+  date: Date,
+  entity: string,
+  field: string,
+  account: AccountT,
+  envelopeIds: Iterable<number>,
+): void {
+  checkNotBeforeStart(date, entity, field, 'Account', account.creationDate);
+  for (const envelopeId of envelopeIds) {
+    const envelope = envelopeRepository.getEnvelopeById(envelopeId);
+    if (envelope) checkNotBeforeStart(date, entity, field, 'Envelope', envelope.creationDate);
+  }
 }
 
 /**

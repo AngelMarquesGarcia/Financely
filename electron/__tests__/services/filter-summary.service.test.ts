@@ -19,8 +19,8 @@ import { resetTestDb } from '../helpers/reset-db';
 import { filterSummaryService } from '../../services/filter-summary.service';
 import { movementService } from '../../services/movement.service';
 import { envelopeService } from '../../services/envelope.service';
-import { accountService } from '../../services/account.service';
 import { tagService } from '../../services/tag.service';
+import { createAccount, createEnvelope } from '../helpers/create';
 
 function firstCategoryId(): number {
   const db = DatabaseService.getInstance().db;
@@ -28,7 +28,7 @@ function firstCategoryId(): number {
 }
 
 function freshDefault(name: string): { acc: number; def: number } {
-  const acc = Number(accountService.create(name));
+  const acc = Number(createAccount(name));
   const def = envelopeService.getAll().find((e) => e.accountId === acc && e.isDefault)!.id;
   return { acc, def };
 }
@@ -183,7 +183,7 @@ describe('FilterSummaryService', () => {
 
   it('uses envelope-partial amounts for a single-envelope filter and full amounts otherwise', () => {
     const { acc, def } = freshDefault('FSAmount');
-    const other = Number(envelopeService.create('FSAmountB', acc));
+    const other = Number(createEnvelope('FSAmountB', acc));
     const cat = firstCategoryId();
     const tagId = Number(tagService.create('test', 'FSTag', '#fff'));
     const movId = Number(

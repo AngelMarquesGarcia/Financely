@@ -8,8 +8,10 @@ import { Account } from '@shared/domain';
 export function registerAccountHandlers(): void {
   handle(
     Channels.ACCOUNT_CREATE,
-    (_event, arg: { name: string; description?: string; startingBalance?: number }) =>
-      accountService.create(arg.name, arg.description, arg.startingBalance),
+    (
+      _event,
+      arg: { name: string; creationDate: Date; description?: string; startingBalance?: number },
+    ) => accountService.create(arg.name, arg.creationDate, arg.description, arg.startingBalance),
   );
 
   handle(Channels.ACCOUNT_GET_ALL, () => accountService.getAll());

@@ -52,10 +52,14 @@ function invoke(fn: (...args: any[]) => unknown) {
  *  transaction: the account's foreign key to the envelope is checked at the COMMIT. */
 function insertAccount(name: string): number {
   const id = Number(
-    db().prepare(`INSERT INTO ${tables.accounts} (name) VALUES (?)`).run(name).lastInsertRowid,
+    db()
+      .prepare(`INSERT INTO ${tables.accounts} (name, creation_date) VALUES (?, '2000-01-01')`)
+      .run(name).lastInsertRowid,
   );
   db()
-    .prepare(`INSERT INTO ${tables.envelopes} (name, account_id, is_default) VALUES (?, ?, 1)`)
+    .prepare(
+      `INSERT INTO ${tables.envelopes} (name, account_id, is_default, creation_date) VALUES (?, ?, 1, '2000-01-01')`,
+    )
     .run(`${name} envelope`, id);
   return id;
 }

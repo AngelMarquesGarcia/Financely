@@ -63,7 +63,7 @@ check is the only one:
 ## Per code
 
 Where each rule is checked. Implemented entity by entity (`tracking/implementation-plan.md`, 1.5):
-so far the defaults (1.4) and every entity but the period summaries (Account, Category, Tag, Envelope, Transfer, Movement, Compound movement, Periodic movement; 2026-12-07). The services' field checks are the helpers in
+so far the defaults (1.4), every entity but the period summaries (Account, Category, Tag, Envelope, Transfer, Movement, Compound movement, Periodic movement; 2026-12-07), and the creation dates (`DATE_BEFORE_START`, phase 2.1, 2026-12-07). The services' field checks are the helpers in
 `electron/services/checks.ts`. Each code's error details and message are in
 `error-handling.md`, _Error details_. **Broken by** is the writes that could break it, in
 generic terms; _Write paths_ below lists the actual methods.
@@ -82,7 +82,7 @@ generic terms; _Write paths_ below lists the actual methods.
 | `DEFAULT_MISSING`         | account create, `setDefault`, deleting a default                                               | Yes, before writing                                                                                                            | Envelope: the deferred foreign key to `default_for`. Account, category: the `defaults` table. Done 2026-12-07 (_Defaults_)                                                                                                                                                                                                                                          |
 | `DEFAULT_DELETE`          | deleting a default                                                                             | Yes, before writing                                                                                                            | `guard_delete_*` triggers; the same foreign keys behind them. Done 2026-12-07                                                                                                                                                                                                                                                                                       |
 | `SPLIT_SUM_MISMATCH`      | entity save (a movement's or periodic movement's allocations; account create, its envelopes)   | Yes: sums the input. The repository method that writes the set re-checks the written rows (the backstop the database can't be) | No: a set rule                                                                                                                                                                                                                                                                                                                                                      |
-| `DATE_BEFORE_START`       | the dated entity's save; a change to its account's or envelope's creation date; envelope merge | Yes: the dated row against its parent's creation date; a creation date change against the earliest dated row (one query)       | Triggers on the dated rows and on `creation_date`                                                                                                                                                                                                                                                                                                                   |
+| `DATE_BEFORE_START`       | the dated entity's save; a change to its account's or envelope's creation date; envelope merge | Yes: the dated row against its parent's creation date; a creation date change against the earliest dated row (one query)       | Triggers on the dated rows and on `creation_date`. Done 2026-12-07 (_Creation dates_ below)                                                                                                                                                                                                                                                                         |
 | `NOT_FOUND`               | any request naming an id                                                                       | Yes: before acting (or the repository checks `changes`)                                                                        | No: it's about the request                                                                                                                                                                                                                                                                                                                                          |
 
 ### Entity rules
@@ -223,6 +223,39 @@ rolls it back with everything else. A temporary table won't do: a normal trigger
 temporary tables ("no such table"), so the trigger would have to be temporary too, recreated on
 every connection.
 
+## Creation dates
+
+**Implemented 2026-12-07** (phase 2.1; tests: `electron/__tests__/services/creation-dates.test.ts`).
+Accounts and envelopes have a `creation_date` (`NOT NULL`, `date(x) IS x`); nothing is dated before
+the creation date of what it belongs to (`DATE_BEFORE_START`). Triggers in `createStartDateTriggers`
+(`database.service.ts`), the services first:
+
+| Dated row                        | Bounded by                                            | Service                                           | Triggers                                                                         |
+| -------------------------------- | ----------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Envelope `creationDate`          | its account's                                         | envelope create and update                        | envelope insert and `creation_date` update                                       |
+| Movement `date`                  | its account's and its envelopes'                      | movement `checkFields` (create, update)           | movement insert, `date` update (with its allocations); allocation insert, update |
+| Transfer `date`                  | both envelopes'                                       | transfer create                                   | transfer insert; update of its envelopes (the merge)                             |
+| Periodic movement first instance | its account's and its envelopes'                      | periodic create and update (`checkFirstInstance`) | template insert, update of its start or day; allocation insert, update           |
+| Account `creationDate`, moved    | not past its envelopes' (they bound everything else)  | account update (`earliestEnvelope`)               | account `creation_date` update                                                   |
+| Envelope `creationDate`, moved   | not past a movement, transfer or first instance in it | envelope update (`earliestUse`)                   | envelope `creation_date` update                                                  |
+
+- **The first instance** is the start month on `dayOfMonth`, clamped to the month's last day
+  (`firstInstanceSql` in `date-utils.ts`, as `PeriodicMovement.expectedDate`). Checking it keeps
+  `runDue` from generating an instance the movement's triggers refuse.
+- **An account is only checked against its envelopes**, one query on `envelopes(account_id)`:
+  movements, transfers and first instances are each bounded by an envelope's creation date, which is
+  never before the account's. Moving an account later means moving its envelopes first.
+- **Invalid values** pass the triggers (`date(x) IS x`, a start year of at least 1970), so the field's
+  `CHECK` gives `FIELD_INVALID`: a `BEFORE` trigger runs before the `CHECK`s.
+- **Indexes:** none new. `EXPLAIN QUERY PLAN` (2026-12-07): the envelope's uses go through
+  `idx_movement_envelopes_envelope`, the transfers' MULTI-INDEX OR and
+  `idx_periodic_movement_envelopes_envelope`; the account's envelopes through `idx_envelopes_account`;
+  a row's allocations through their primary keys.
+- **Import** moves the account's creation date back to its earliest imported movement, then each
+  envelope it uses to the earliest movement it gets, before writing them (_Writing order_).
+- **The overflow redirect** dates its transfer on the month's first day or the later envelope's
+  creation date; a target created after the month gets nothing (`known-issues.md`).
+
 ## Defaults
 
 **Implemented 2026-12-07** (`ensureSchema` in `database.service.ts`; tests:
@@ -328,42 +361,49 @@ Checks run row by row, so some writes must follow an order:
 - At startup: the default account (with its default envelope) and category before the `defaults` row,
   in one transaction.
 - The seed and restoring a backup go through every check like any write.
+- A creation date moving earlier: the account's before its envelopes' (an envelope can't start before
+  its account). Import does it before writing its movements; the seed before writing its data.
+- Movement and periodic updates delete the allocations before writing the row and write them back
+  after, so the row's `DATE_BEFORE_START` trigger sees only the new envelopes.
 
 ## Write paths
 
 Every method that writes to the database, as of 2026-11-24 (today's code, not the proposal). **Keep it up to date** when a method that writes is added or changed. To add when built: envelope merge, account create with its envelopes. Foreign
 key cascades are writes too, listed after.
 
-| Where                        | Method                                               | Writes                                                                                                                                                    |
-| ---------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AccountRepository`          | `insertAccount`, `updateAccount`, `deleteAccount`    | One account (a new one needs its default envelope in the same transaction)                                                                                |
-|                              | `setDefault`                                         | The `defaults` row's `account_id`                                                                                                                         |
-| `CategoryRepository`         | `insertCategory`, `updateCategory`, `deleteCategory` | One category                                                                                                                                              |
-|                              | `setDefault`                                         | The `defaults` row's `category_id`                                                                                                                        |
-|                              | `reassignMovements`                                  | Every movement in a category: its `category_id` (bulk)                                                                                                    |
-| `EnvelopeRepository`         | `insertEnvelope`, `updateEnvelope`, `deleteEnvelope` | One envelope                                                                                                                                              |
-|                              | `setDefault`                                         | Two envelopes of one account, as for accounts                                                                                                             |
-|                              | `reassignMovements`                                  | Every allocation of an envelope, movement and periodic: merges amounts into an existing one, deletes the merged, repoints the rest (bulk)                 |
-| `MovementRepository`         | `insertMovement`, `updateMovement`                   | One movement and its allocations (update deletes and rewrites them; one transaction)                                                                      |
-|                              | `confirm`                                            | One movement's `is_tentative`                                                                                                                             |
-|                              | `setParent`                                          | One movement's `parent_id`                                                                                                                                |
-|                              | `deleteMovement`, `deleteManyMovements`              | Movements and their allocations                                                                                                                           |
-| `CompoundMovementRepository` | `insert`, `update`, `delete`                         | One compound (delete unlinks children, `ON DELETE SET NULL`). `create` (the service) writes it, then its children's `parent_id`, then `recheckChildCount` |
-| `PeriodicMovementRepository` | `insert`, `update`                                   | One periodic movement and its allocations (update deletes and rewrites them), then `recheckAllocations`                                                   |
-|                              | `setActive`, `setCursor`                             | One column or pair of one periodic movement                                                                                                               |
-|                              | `setTags`                                            | Its tag links: deletes and rewrites them                                                                                                                  |
-|                              | `delete`                                             | Its tag links, allocations and row                                                                                                                        |
-| `TagRepository`              | `insertTag`, `updateTag`, `deleteTag`                | One tag                                                                                                                                                   |
-|                              | `addTagToMovement`, `removeTagFromMovement`          | One movement–tag link                                                                                                                                     |
-| `TransferRepository`         | `insert`, `delete`                                   | One transfer                                                                                                                                              |
-| `PeriodSummaryRepository`    | `insert`, `update`, `delete`                         | One summary (`PeriodSummaryService.upsert` picks insert or update)                                                                                        |
-|                              | `markLaterDirty`                                     | Every later summary of an account or envelope: `dirty_state` (bulk)                                                                                       |
-|                              | `stampEnvelopeSnapshot`                              | One envelope's summary for one month: budget and savings cap                                                                                              |
-|                              | `deleteAllForEnvelope`                               | Every summary of an envelope (bulk)                                                                                                                       |
-| `DatabaseService`            | `ensureSchema` (every start)                         | The bootstrap rows, in one transaction: default account, its `Unassigned` envelope, `Uncategorized` category, the `defaults` row; version                 |
-|                              | `seedExampleData` (via `createExampleData`)          | The demo data, raw SQL into every table (bypasses the services)                                                                                           |
-|                              | `restore`                                            | Every table: deletes all rows, copies the backup's in (the `guard_delete_*` triggers dropped meanwhile)                                                   |
-|                              | `dropAllTables`                                      | Drops every table (one transaction)                                                                                                                       |
+| Where                        | Method                                               | Writes                                                                                                                                                         |
+| ---------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AccountRepository`          | `insertAccount`, `updateAccount`, `deleteAccount`    | One account (a new one needs its default envelope in the same transaction)                                                                                     |
+|                              | `setCreationDate`                                    | One account's `creation_date` (import moves it back)                                                                                                           |
+|                              | `setDefault`                                         | The `defaults` row's `account_id`                                                                                                                              |
+| `CategoryRepository`         | `insertCategory`, `updateCategory`, `deleteCategory` | One category                                                                                                                                                   |
+|                              | `setDefault`                                         | The `defaults` row's `category_id`                                                                                                                             |
+|                              | `reassignMovements`                                  | Every movement in a category: its `category_id` (bulk)                                                                                                         |
+| `EnvelopeRepository`         | `insertEnvelope`, `updateEnvelope`, `deleteEnvelope` | One envelope                                                                                                                                                   |
+|                              | `setDefault`                                         | Two envelopes of one account, as for accounts                                                                                                                  |
+|                              | `setCreationDate`                                    | One envelope's `creation_date` (import moves it back)                                                                                                          |
+|                              | `reassignMovements`                                  | Every allocation of an envelope, movement and periodic: merges amounts into an existing one, deletes the merged, repoints the rest (bulk)                      |
+| `MovementRepository`         | `insertMovement`, `updateMovement`                   | One movement and its allocations (update deletes them, writes the row, rewrites them; one transaction)                                                         |
+|                              | `confirm`                                            | One movement's `is_tentative`                                                                                                                                  |
+|                              | `setParent`                                          | One movement's `parent_id`                                                                                                                                     |
+|                              | `deleteMovement`, `deleteManyMovements`              | Movements and their allocations                                                                                                                                |
+| `CompoundMovementRepository` | `insert`, `update`, `delete`                         | One compound (delete unlinks children, `ON DELETE SET NULL`). `create` (the service) writes it, then its children's `parent_id`, then `recheckChildCount`      |
+| `PeriodicMovementRepository` | `insert`, `update`                                   | One periodic movement and its allocations (update deletes them, writes the row, rewrites them), then `recheckAllocations`                                      |
+|                              | `setActive`, `setCursor`                             | One column or pair of one periodic movement                                                                                                                    |
+|                              | `setTags`                                            | Its tag links: deletes and rewrites them                                                                                                                       |
+|                              | `delete`                                             | Its tag links, allocations and row                                                                                                                             |
+| `TagRepository`              | `insertTag`, `updateTag`, `deleteTag`                | One tag                                                                                                                                                        |
+|                              | `addTagToMovement`, `removeTagFromMovement`          | One movement–tag link                                                                                                                                          |
+| `TransferRepository`         | `insert`, `delete`                                   | One transfer                                                                                                                                                   |
+| `ImportExportService`        | `commitImport` (`moveStartsBack`)                    | The target account's and its used envelopes' `creation_date`, moved back before the movements are written                                                      |
+| `PeriodSummaryRepository`    | `insert`, `update`, `delete`                         | One summary (`PeriodSummaryService.upsert` picks insert or update)                                                                                             |
+|                              | `markLaterDirty`                                     | Every later summary of an account or envelope: `dirty_state` (bulk)                                                                                            |
+|                              | `stampEnvelopeSnapshot`                              | One envelope's summary for one month: budget and savings cap                                                                                                   |
+|                              | `deleteAllForEnvelope`                               | Every summary of an envelope (bulk)                                                                                                                            |
+| `DatabaseService`            | `ensureSchema` (every start)                         | The bootstrap rows, in one transaction: default account, its `Unassigned` envelope (both created today), `Uncategorized` category, the `defaults` row; version |
+|                              | `seedExampleData` (via `createExampleData`)          | The demo data, raw SQL into every table (bypasses the services); first moves the default account and its envelopes back to its first day (2026-04-01)          |
+|                              | `restore`                                            | Every table: deletes all rows, copies the backup's in (the `guard_delete_*` triggers dropped meanwhile)                                                        |
+|                              | `dropAllTables`                                      | Drops every table (one transaction)                                                                                                                            |
 
 **Cascades:** deleting an account deletes its envelopes, compounds, periodic movements, transfers
 and summaries (its movements have no cascade, so the delete fails while it has any). Deleting an

@@ -13,6 +13,7 @@ export function registerEnvelopeHandlers(): void {
       arg: {
         name: string;
         accountId: number;
+        creationDate: Date;
         startingBalance?: number;
         budgetCents?: number | null;
         maxSavingsCents?: number | null;
@@ -22,6 +23,7 @@ export function registerEnvelopeHandlers(): void {
       envelopeService.create(
         arg.name,
         arg.accountId,
+        arg.creationDate,
         arg.startingBalance,
         arg.budgetCents,
         arg.maxSavingsCents,

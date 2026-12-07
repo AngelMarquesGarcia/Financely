@@ -18,11 +18,11 @@ import { DatabaseService } from '../../repository/database.service';
 import { resetTestDb } from '../helpers/reset-db';
 import { defaultAccountId } from '../helpers/default-account';
 import { envelopeService } from '../../services/envelope.service';
-import { accountService } from '../../services/account.service';
 import { movementService } from '../../services/movement.service';
 import { Envelope } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
 import { refusal, run } from '../helpers/refusal';
+import { createAccount, createEnvelope } from '../helpers/create';
 
 describe('EnvelopeService — delete, setDefault, and account-create side effect', () => {
   beforeAll(() => {
@@ -114,19 +114,19 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
   // ── budget ───────────────────────────────────────────────────────────────
   it('create persists the budget', () => {
     const accId = envelopeService.getAll().find((e) => e.isDefault)!.accountId!;
-    const id = Number(envelopeService.create('Budgeted', accId, 0, 30000));
+    const id = Number(createEnvelope('Budgeted', accId, 0, 30000));
     expect(envelopeService.getById(id)!.budgetCents).toBe(30000);
   });
 
   it('create defaults the budget to null when omitted', () => {
     const accId = envelopeService.getAll().find((e) => e.isDefault)!.accountId!;
-    const id = Number(envelopeService.create('No budget', accId));
+    const id = Number(createEnvelope('No budget', accId));
     expect(envelopeService.getById(id)!.budgetCents).toBeNull();
   });
 
   it('create rejects a negative budget', () => {
     const accId = envelopeService.getAll().find((e) => e.isDefault)!.accountId!;
-    expect(() => envelopeService.create('Bad', accId, 0, -1)).toThrow(
+    expect(() => createEnvelope('Bad', accId, 0, -1)).toThrow(
       'FIELD_INVALID Envelope.budgetCents=-1 (a whole number of cents, at least 0)',
     );
   });
@@ -140,9 +140,9 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
 
   it('create persists the savings cap and rejects a negative one', () => {
     const accId = envelopeService.getAll().find((e) => e.isDefault)!.accountId!;
-    const id = Number(envelopeService.create('Capped', accId, 0, 30000, 60000));
+    const id = Number(createEnvelope('Capped', accId, 0, 30000, 60000));
     expect(envelopeService.getById(id)!.maxSavingsCents).toBe(60000);
-    expect(() => envelopeService.create('Bad cap', accId, 0, 30000, -1)).toThrow(
+    expect(() => createEnvelope('Bad cap', accId, 0, 30000, -1)).toThrow(
       'FIELD_INVALID Envelope.maxSavingsCents=-1',
     );
   });
@@ -176,7 +176,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
   it('update refuses changing the account (FIELD_FINAL) or flipping isDefault', () => {
     const def = envelopeService.getAll().find((e) => e.isDefault)!;
     const other = envelopeService.getAll().find((e) => !e.isDefault)!;
-    const otherAccount = Number(accountService.create('Elsewhere'));
+    const otherAccount = Number(createAccount('Elsewhere'));
     expect(() =>
       envelopeService.update(Envelope.from({ ...other, accountId: otherAccount })),
     ).toThrow(`FIELD_FINAL Envelope.accountId=${otherAccount}`);
@@ -190,19 +190,19 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
 
   it('create and update check the name: FIELD_REQUIRED, and DUPLICATE only within the account', () => {
     const accId = envelopeService.getAll().find((e) => e.isDefault)!.accountId!;
-    expect(() => envelopeService.create(' ', accId)).toThrow('FIELD_REQUIRED Envelope.name');
-    expect(() => envelopeService.create('Savings', accId)).toThrow(
+    expect(() => createEnvelope(' ', accId)).toThrow('FIELD_REQUIRED Envelope.name');
+    expect(() => createEnvelope('Savings', accId)).toThrow(
       `DUPLICATE Envelope.accountId=${accId}, Envelope.name="Savings"`,
     );
-    const otherAccount = Number(accountService.create('Elsewhere'));
-    expect(envelopeService.create('Savings', otherAccount)).toBeGreaterThan(0);
+    const otherAccount = Number(createAccount('Elsewhere'));
+    expect(createEnvelope('Savings', otherAccount)).toBeGreaterThan(0);
   });
 
   it('create checks the account: FIELD_REQUIRED when missing, REFERENCE_INVALID when unknown', () => {
-    expect(() => envelopeService.create('X', null as unknown as number)).toThrow(
+    expect(() => createEnvelope('X', null as unknown as number)).toThrow(
       'FIELD_REQUIRED Envelope.accountId',
     );
-    expect(() => envelopeService.create('X', 9999)).toThrow(
+    expect(() => createEnvelope('X', 9999)).toThrow(
       'REFERENCE_INVALID Envelope.accountId=9999, Account',
     );
   });
@@ -215,7 +215,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     expect(() => envelopeService.update(Envelope.from({ ...monthly, overflowsTo: 9999 }))).toThrow(
       AppErrorCode.REFERENCE_INVALID,
     );
-    const otherAccount = Number(accountService.create('Elsewhere'));
+    const otherAccount = Number(createAccount('Elsewhere'));
     const foreign = envelopeService.getAll().find((e) => e.accountId === otherAccount)!;
     expect(() =>
       envelopeService.update(Envelope.from({ ...monthly, overflowsTo: foreign.id })),
@@ -227,7 +227,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
   it('setDefault clears the new default’s savings cap and overflow target', () => {
     const def = envelopeService.getAll().find((e) => e.isDefault)!;
     const accId = def.accountId!;
-    const capped = Number(envelopeService.create('Capped', accId, 0, 100, 500, def.id));
+    const capped = Number(createEnvelope('Capped', accId, 0, 100, 500, def.id));
     envelopeService.setDefault(capped);
     const saved = envelopeService.getById(capped)!;
     expect(saved.isDefault).toBe(true);
@@ -246,7 +246,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     const envs = envelopeService.getAll();
     const def = envs.find((e) => e.isDefault)!;
     const monthly = envs.find((e) => e.name === 'Monthly Expenses')!;
-    const otherAccount = Number(accountService.create('Elsewhere'));
+    const otherAccount = Number(createAccount('Elsewhere'));
     const foreign = envelopeService.getAll().find((e) => e.accountId === otherAccount)!;
     const cases: [string, unknown[], string, string][] = [
       [`name = ' '`, [], 'FIELD_REQUIRED', 'name'],
@@ -275,7 +275,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     expect(
       refusal(() =>
         run(
-          `INSERT INTO envelopes (name, account_id, overflows_to) VALUES ('New', ?, ?)`,
+          `INSERT INTO envelopes (name, account_id, overflows_to, creation_date) VALUES ('New', ?, ?, '2000-01-01')`,
           monthly.accountId,
           foreign.id,
         ),
@@ -285,7 +285,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
 
   it('accountService.create auto-creates a default envelope named after the account', () => {
     const accountName = 'Test Bank';
-    const newAccountId = Number(accountService.create(accountName));
+    const newAccountId = Number(createAccount(accountName));
 
     const env = envelopeService.getAll().find((e) => e.accountId === newAccountId);
     expect(env).toBeDefined();

@@ -25,6 +25,10 @@ every rule with its code is in [rules.md](./rules.md), and how each is enforced 
 The top-level money pool; owns envelopes (and, through them, movements).
 
 - **Rules:** unique name; exactly one default account; a `startingBalance`; can't delete the default.
+- **Creation date** (implemented 2026-12-07): the day the account starts. Nothing in it is dated
+  before: no movement, no envelope, no transfer, no periodic movement's first instance. Moving it
+  earlier is always allowed; later only up to its envelopes' creation dates. Importing older
+  movements moves it back to the earliest one.
 - **Automatic:** creating an account auto-creates its non-deletable default envelope. Deleting an
   account cascades → envelopes → movements → allocations/tags.
 - **Manual:** CRUD, `setDefault`, view aggregate stats (`getStats`: totals, balance, envelope count,
@@ -35,7 +39,10 @@ The top-level money pool; owns envelopes (and, through them, movements).
 A named bucket inside an account ("Food", "Savings"). Every movement lives in ≥1 envelope.
 
 - **Fields:** `startingBalance`, optional `budgetCents` (monthly spending cap), optional
-  `maxSavingsCents` (savings cap), optional `overflowsTo` (redirect target).
+  `maxSavingsCents` (savings cap), optional `overflowsTo` (redirect target), `creationDate`.
+- **Creation date** (implemented 2026-12-07): not before its account's (the default envelope gets the
+  account's). Nothing allocated to it, no transfer from or to it and no periodic movement's first
+  instance using it is dated before. It moves later only up to the earliest of those.
 - **Rules:** unique name per account (decided 2026-11-28); one default per account; can't delete the
   default. An envelope never moves to another account, and overflows only into an envelope of its
   own account. The default's `isDefault` only changes through `setDefault`, and the default never
@@ -64,6 +71,8 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in �
 - **Automatic — overflow redirect:** when income lands and the envelope's running balance exceeds
   `maxSavings + budget`, the surplus is auto-transferred to `overflowsTo` (or the account default).
   Triggered by income create/confirm and upward income edits. No cascade (the target isn't re-checked).
+  The transfer is dated the month's first day, or the later envelope's creation date; a target
+  created after that month gets nothing.
 - **Manual:** CRUD, `setDefault`, set caps/budget/overflow, merge (pending implementation).
 
 ### Category
@@ -118,6 +127,9 @@ A blueprint that generates real movements over time. Not itself a movement.
   instances it's overdue for (each past month, plus the current month once its day has arrived; never
   future). Idempotent via the cursor. `dayOfMonth` is clamped to the month's length. Tags are copied
   onto each instance.
+- **First instance** (2026-12-07): the start month on its `dayOfMonth` can't be before its account's
+  or envelopes' creation dates (so generating it is never refused). A template created today on an
+  account created today needs a `dayOfMonth` from today on, or an earlier creation date.
 - **Manual:** CRUD; pause/reactivate (reactivating snaps the cursor to now — the dormant gap is not
   back-filled); "instantiate this month early" and "add an extra instance" (both born **confirmed**);
   "skip this month" (advances the cursor without creating anything, so this month's instance never

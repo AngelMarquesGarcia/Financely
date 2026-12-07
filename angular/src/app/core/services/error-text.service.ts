@@ -23,6 +23,8 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.DEFAULT_DELETE]: "The default can't be deleted.",
   [AppErrorCode.DEFAULT_MISSING]: 'Something went wrong: a default is missing.',
   [AppErrorCode.SPLIT_SUM_MISMATCH]: "The parts don't add up to the total.",
+  [AppErrorCode.DATE_BEFORE_START]:
+    'A date is before the creation date of its account or envelope.',
   [AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST]:
     'An earlier month still has movements awaiting review. Confirm or cancel those first.',
   [AppErrorCode.MOVEMENT_NOT_TENTATIVE]: 'This movement is not awaiting review.',
@@ -114,6 +116,10 @@ const TEMPLATES: Partial<Record<AppErrorCode, Template>> = {
     d?.entity ? `Attempted to delete the default ${d.entity}.` : null,
   [AppErrorCode.DEFAULT_MISSING]: ([d]) =>
     d?.entity ? `There is no default ${d.entity} (should never happen).` : null,
+  [AppErrorCode.DATE_BEFORE_START]: ([d, start]) =>
+    name(d) && d.value != null && name(start) && start.value != null
+      ? `${name(d)} (${String(d.value)}) is before ${name(start)} (${String(start.value)}).`
+      : null,
   [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: ([d]) =>
     d?.value != null ? `Envelope ${show(d.value)} can't overflow into itself.` : null,
   [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]: ([envelope, d]) =>

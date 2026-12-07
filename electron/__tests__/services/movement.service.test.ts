@@ -18,11 +18,11 @@ import { DatabaseService } from '../../repository/database.service';
 import { resetTestDb } from '../helpers/reset-db';
 import { defaultAccountId } from '../helpers/default-account';
 import { movementService } from '../../services/movement.service';
-import { accountService } from '../../services/account.service';
 import { movementRepository } from '../../repository/movement-repository.service';
 import { refusal, run } from '../helpers/refusal';
 import { Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import { createAccount } from '../helpers/create';
 
 /** A single-envelope allocation `{ envelopeId → amount }` — the normal (non-split) case. */
 const one = (envelopeId: number, amount: number) => new Map([[envelopeId, amount]]);
@@ -692,7 +692,7 @@ describe('MovementService — the rules (docs/functional/rules.md, Movement)', (
 
   it("refuses an envelope from another account than the movement's", () => {
     const acc = defaultAccountId();
-    const other = Number(accountService.create('Other'));
+    const other = Number(createAccount('Other'));
     expect(() => create(acc, envOf(other), '2024-03-10')).toThrow(
       `REFERENCE_CROSS_ACCOUNT Movement.accountId=${acc}, Envelope.accountId=${other}`,
     );
@@ -835,7 +835,7 @@ describe('MovementService — the rules (docs/functional/rules.md, Movement)', (
 
     it("refuses an allocation to another account's envelope, or of a bad amount", () => {
       const acc = defaultAccountId();
-      const other = Number(accountService.create('Other'));
+      const other = Number(createAccount('Other'));
       const id = Number(insert(acc, '2024-01-10', 0).lastInsertRowid);
       expect(
         refusal(() => run('INSERT INTO movement_envelopes VALUES (?, ?, 100)', id, envOf(other))),

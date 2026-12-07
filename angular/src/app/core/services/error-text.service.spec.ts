@@ -141,6 +141,22 @@ describe('ErrorTextService', () => {
     expect(service.describe(same)).toBe("A transfer can't go from envelope 5 to itself.");
   });
 
+  it('fills the DATE_BEFORE_START template', () => {
+    const early = new AppError(AppErrorCode.DATE_BEFORE_START, {
+      details: [
+        { entity: 'Movement', field: 'date', value: '2026-03-14' },
+        { entity: 'Account', field: 'creationDate', value: '2026-03-15' },
+      ],
+    });
+    expect(service.describe(early)).toBe(
+      'Movement.date (2026-03-14) is before Account.creationDate (2026-03-15).',
+    );
+    const raw = new AppError(AppErrorCode.DATE_BEFORE_START, {
+      details: [{ entity: 'Movement', field: 'date' }],
+    });
+    expect(service.describe(raw)).toBe(service.text(AppErrorCode.DATE_BEFORE_START));
+  });
+
   it("falls back to the code's text when the details don't fill the template", () => {
     const fk = new AppError(AppErrorCode.REFERENCE_INVALID);
     expect(service.describe(fk)).toBe(service.text(AppErrorCode.REFERENCE_INVALID));

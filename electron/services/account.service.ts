@@ -4,12 +4,19 @@ import { envelopeRepository } from '../repository/envelope-repository.service';
 import { AccountT, AccountStats } from '@shared/types';
 import { Account } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
-import { checkInteger, checkText, duplicate, existing } from './checks';
+import { dateToISO } from '../repository/date-utils';
+import { checkDate, checkInteger, checkText, dateBeforeStart, duplicate, existing } from './checks';
 
 /** The rules of an account's own fields (docs/functional/rules.md, Account). */
-function checkFields(name: unknown, startingBalance: unknown, id: number | null): void {
+function checkFields(
+  name: unknown,
+  startingBalance: unknown,
+  creationDate: unknown,
+  id: number | null,
+): void {
   checkText(name, 'Account', 'name');
   checkInteger(startingBalance, 'Account', 'startingBalance', { cents: true });
+  checkDate(creationDate, 'Account', 'creationDate');
   const sameName = accountRepository.getIdByName(name as string);
   if (sameName !== undefined && sameName !== id) throw duplicate('Account', 'name', name as string);
 }
@@ -17,27 +24,33 @@ function checkFields(name: unknown, startingBalance: unknown, id: number | null)
 export class AccountService {
   private readonly db = DatabaseService.getInstance().db;
 
-  create(name: string, description?: string, startingBalance = 0): number | bigint {
-    checkFields(name, startingBalance, null);
+  /** Creates the account with its default envelope (named after it, created the same day). */
+  create(
+    name: string,
+    creationDate: Date,
+    description?: string,
+    startingBalance = 0,
+  ): number | bigint {
+    checkFields(name, startingBalance, creationDate, null);
 
-    const tx = this.db.transaction((n: string, d: string | undefined, sb: number) => {
+    return this.db.transaction(() => {
       const accountId = Number(
-        accountRepository.insertAccount({ name: n, description: d, startingBalance: sb }),
+        accountRepository.insertAccount({ name, description, startingBalance, creationDate }),
       );
       const envelopeId = Number(
         envelopeRepository.insertEnvelope({
-          name: n,
+          name,
           accountId,
           startingBalance: 0,
           budgetCents: null,
           maxSavingsCents: null,
           overflowsTo: null,
+          creationDate,
         }),
       );
       envelopeRepository.setDefault(envelopeId, accountId);
       return accountId;
-    });
-    return tx(name, description, startingBalance);
+    })();
   }
 
   getAll(): AccountT[] {
@@ -50,7 +63,14 @@ export class AccountService {
 
   update(account: Account): boolean {
     existing(accountRepository.getAccountById(account.id), 'Account', account.id);
-    checkFields(account.name, account.startingBalance, account.id);
+    checkFields(account.name, account.startingBalance, account.creationDate, account.id);
+    // DATE_BEFORE_START: not past its envelopes' creation dates (which bound everything dated in
+    // them). Earlier is always allowed.
+    const start = dateToISO(account.creationDate);
+    const earliest = accountRepository.earliestEnvelope(account.id);
+    if (earliest !== undefined && earliest.creationDate < start) {
+      throw dateBeforeStart('Envelope', 'creationDate', earliest.creationDate, 'Account', start);
+    }
     return accountRepository.updateAccount(account);
   }
 
