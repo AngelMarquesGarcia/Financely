@@ -81,8 +81,8 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in â‰
 
 Mandatory "what kind" label on a movement ("Groceries", "Rent"). Flat (no subcategories yet).
 
-- **Fields:** `color`, `emoji`, optional link to an envelope, `isDefault`. _(Decided 2026-11-25, not
-  implemented: the envelope link goes; categories stay app-wide.)_
+- **Fields:** `color`, `emoji`, `isDefault`. App-wide: no link to an envelope (decided 2026-11-25,
+  removed 2026-12-07).
 - **Rules:** unique name; one global default; deleting a non-default reassigns its movements to the
   default. Can't delete the default or the last default.
 - **Manual only.** No automatic categorization (rules engine deferred).

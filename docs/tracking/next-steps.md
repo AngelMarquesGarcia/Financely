@@ -14,7 +14,8 @@ ideas are in `known-issues.md`.
      period summaries rework.
   2. Changes to the shape of the data, each with its own enforcement, one commit each: creation
      dates (`DATE_BEFORE_START`, done 2026-12-07), starting balances on the envelopes (account create
-     with its envelopes, done 2026-12-07), the envelope merge (done 2026-12-07), removing `Category.envelopeId`. No period summary
+     with its envelopes, done 2026-12-07), the envelope merge, removing `Category.envelopeId` (all done 2026-12-07). The
+     `YearMonth` type is left for later (_Enforcing the rules_). No period summary
      changes: what they need is recorded for the rework.
   3. Reassess: the merge if not done, or whatever is here (maybe the period summaries rework).
 - **Not this iteration:** the period summaries rework. The dashboard (apply the themes, redesign its
@@ -83,10 +84,10 @@ Decided 2026-11-24:
   the exception, agreed 2026-12-06 (`rules.md`). Open: stored summaries "up to the current month" would make them one (`period-summaries.md`, _Rework ideas_, _Rules to settle_).
 - Decided 2026-11-28 (the envelope names per account, `ENVELOPE_DEFAULT_CAN_OVERFLOW` and the
   whole tentative suffix check are done, 2026-12-07):
-  - a `YearMonth` type (owner month, cursor);
+  - a `YearMonth` type (owner month, cursor): left for later (2026-12-07, after phase 2);
   - `ACCOUNT_STARTING_BALANCE_MISMATCH` is `SPLIT_SUM_MISMATCH`;
   - booleans NOT NULL, default false in SQL;
-  - envelopes are merged, not deleted (`functional-overview.md`, _Envelope_).
+  - envelopes are merged, not deleted (`functional-overview.md`, _Envelope_; done 2026-12-07).
 
   Decided 2026-12-06: a generic `ID_INVALID`, and error details as `(entity, field, value)` lists
   plus an optional reason, with a message template per code.
@@ -162,8 +163,6 @@ Define which pages the app has and what each holds, to know which components are
   components.
 - Move the dashboard's hand-built pieces (cards, buttons, selects) to spartan equivalents and the
   shared theme variables.
-- Remove `Category.envelopeId` (decided 2026-11-25: categories stay app-wide; the link was only
-  used by `angular_old`'s envelope form): schema, types, repository, docs.
 - Envelope editing UI, so the default envelope's budget (now editable in the backend) can be set.
 - Navbar: replaces the dashboard's temporary month stepper; account and filter selectors.
 - Import the user's Excel data (CSVs in the July stash on `main`; never imported).

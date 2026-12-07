@@ -143,8 +143,8 @@ contextBridge.exposeInMainWorld('compoundMovements', {
 });
 
 contextBridge.exposeInMainWorld('categories', {
-  create: (name: string, color?: string, emoji?: string, envelopeId: number | null = null) =>
-    ipcRenderer.invoke(Channels.CATEGORY_CREATE, { name, color, emoji, envelopeId }),
+  create: (name: string, color?: string, emoji?: string) =>
+    ipcRenderer.invoke(Channels.CATEGORY_CREATE, { name, color, emoji }),
   getAll: () => ipcRenderer.invoke(Channels.CATEGORY_GET_ALL),
   getById: (id: number) => ipcRenderer.invoke(Channels.CATEGORY_GET_BY_ID, id),
   update: (category: CategoryT) => ipcRenderer.invoke(Channels.CATEGORY_UPDATE, category),

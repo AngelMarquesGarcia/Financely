@@ -269,6 +269,10 @@ already does (rare, and the summaries are due for the rework).
 Other shape changes already decided, if they fit: remove `Category.envelopeId` (`next-steps.md`,
 _Work queued_); the `YearMonth` type.
 
+**Done 2026-12-07:** `Category.envelopeId` removed (schema, types, domain, repository, service,
+IPC, preload, interfaces, tests, the `angular/` fixtures; `angular_old/` left as it is). The
+`YearMonth` type is left for later (`next-steps.md`).
+
 ## Then
 
 Reassess (`next-steps.md`, _Order_ step 3).

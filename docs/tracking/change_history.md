@@ -973,3 +973,8 @@ Primer paso de 1.5 (una entidad cada vez).
 - **Borrar un sobre:** ya no reasigna nada; se rechaza si algún movimiento, periódico o transferencia lo usa (`ENVELOPE_IN_USE`, código nuevo, con los recuentos). Las claves foráneas desde asignaciones y transferencias pasan a `NO ACTION`, y un trigger da el código (salvo cuando se borra la cuenta entera). Cierra el problema conocido de que borrar un sobre borraba sus transferencias.
 - **Compuestos:** triggers nuevos al actualizar una asignación (`COMPOUND_CHILD_SPLIT`, `COMPOUND_CANCELABLE_MULTI_ENVELOPE`), que cierran el hueco que la fase 1 dejó a propósito.
 - **Otros cambios:** IPC, preload e interfaces; plantillas de mensaje en el frontend para los dos códigos nuevos; ningún índice nuevo.
+
+### Categorías sin sobre
+
+- **`Category.envelopeId` eliminado** (decidido el 25/11/2026: las categorías son de toda la app; el enlace solo lo usaba `angular_old`): fuera del esquema, los tipos, el dominio, el repositorio, el servicio (con su comprobación `REFERENCE_INVALID`), el IPC, el preload, las interfaces, los tests y los datos de prueba de `angular/`. `angular_old/` queda como estaba.
+- **Pendiente:** el tipo `YearMonth` se deja para más adelante (anotado en los siguientes pasos).

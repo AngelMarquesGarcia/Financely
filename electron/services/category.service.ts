@@ -3,32 +3,22 @@ import { categoryRepository } from '../repository/category-repository.service';
 import { CategoryT } from '@shared/types';
 import { Category } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
-import { envelopeRepository } from '../repository/envelope-repository.service';
-import { checkText, duplicate, existing, referenceInvalid } from './checks';
+import { checkText, duplicate, existing } from './checks';
 
 /** The rules of a category's own fields (docs/functional/rules.md, Category). */
-function checkFields(name: unknown, envelopeId: number | null, id: number | null): void {
+function checkFields(name: unknown, id: number | null): void {
   checkText(name, 'Category', 'name');
   const sameName = categoryRepository.getIdByName(name as string);
   if (sameName !== undefined && sameName !== id)
     throw duplicate('Category', 'name', name as string);
-  // Deprecated (to be removed: rules.md), but while it's stored it must point at an envelope.
-  if (envelopeId != null && envelopeRepository.getAccountId(envelopeId) === undefined) {
-    throw referenceInvalid('Category', 'envelopeId', envelopeId, 'Envelope');
-  }
 }
 
 export class CategoryService {
   private readonly db = DatabaseService.getInstance().db;
 
-  create(
-    name: string,
-    color?: string,
-    emoji?: string,
-    envelopeId: number | null = null,
-  ): number | bigint {
-    checkFields(name, envelopeId, null);
-    return categoryRepository.insertCategory({ name, color, emoji, envelopeId });
+  create(name: string, color?: string, emoji?: string): number | bigint {
+    checkFields(name, null);
+    return categoryRepository.insertCategory({ name, color, emoji });
   }
 
   getAll(): CategoryT[] {
@@ -41,7 +31,7 @@ export class CategoryService {
 
   update(category: Category): boolean {
     existing(categoryRepository.getCategoryById(category.id), 'Category', category.id);
-    checkFields(category.name, category.envelopeId, category.id);
+    checkFields(category.name, category.id);
     return categoryRepository.updateCategory(category);
   }
 

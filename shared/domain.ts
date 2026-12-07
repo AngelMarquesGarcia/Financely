@@ -221,13 +221,12 @@ export class Category implements CategoryT {
     public readonly name: string,
     public readonly color: string | undefined,
     public readonly emoji: string | undefined,
-    public readonly envelopeId: number | null,
     public readonly isDefault: boolean,
     public readonly movementCount: number | undefined,
   ) {}
 
   static from(d: CategoryT): Category {
-    return new Category(d.id, d.name, d.color, d.emoji, d.envelopeId, d.isDefault, d.movementCount);
+    return new Category(d.id, d.name, d.color, d.emoji, d.isDefault, d.movementCount);
   }
 }
 

@@ -8,8 +8,8 @@ import { Category } from '@shared/domain';
 export function registerCategoryHandlers(): void {
   handle(
     Channels.CATEGORY_CREATE,
-    (_event, arg: { name: string; color?: string; emoji?: string; envelopeId?: number | null }) =>
-      categoryService.create(arg.name, arg.color, arg.emoji, arg.envelopeId),
+    (_event, arg: { name: string; color?: string; emoji?: string }) =>
+      categoryService.create(arg.name, arg.color, arg.emoji),
   );
 
   handle(Channels.CATEGORY_GET_ALL, () => categoryService.getAll());

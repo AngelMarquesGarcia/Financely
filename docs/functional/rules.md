@@ -117,8 +117,8 @@ One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-
 - `name`: NOT NULL, NOT EMPTY, UNIQUE.
 - `color`: optional.
 - `emoji`: optional.
-- ~~`envelopeId`~~: to be removed (decided 2026-11-25: categories stay app-wide; only `angular_old`
-  used it).
+- ~~`envelopeId`~~: removed 2026-12-07 (decided 2026-11-25: categories stay app-wide; only
+  `angular_old` used it).
 - `isDefault`: not stored; read from [Defaults](#defaults) (decided 2026-11-25, implemented 2026-12-07).
 - `movementCount`: not stored; counted when categories are listed.
 

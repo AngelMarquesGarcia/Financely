@@ -6,15 +6,14 @@ export class CategoryRepository {
   private readonly db = DatabaseService.getInstance().db;
 
   /** `isDefault` comes from the `defaults` row (docs/functional/rules-enforcement.md, _Defaults_). */
-  private readonly selectCols = `id, name, color, emoji, envelope_id as envelopeId,
+  private readonly selectCols = `id, name, color, emoji,
     id = (SELECT category_id FROM ${tables.defaults}) as isDefault`;
-  private readonly selectColsWithCount = `c.id, c.name, c.color, c.emoji, c.envelope_id as envelopeId,
+  private readonly selectColsWithCount = `c.id, c.name, c.color, c.emoji,
     c.id = (SELECT category_id FROM ${tables.defaults}) as isDefault, COUNT(m.id) as movementCount`;
 
   insertCategory(cat: Omit<CategoryT, 'id' | 'isDefault'>): number | bigint {
     const stmt = this.db.prepare(
-      `INSERT INTO ${tables.categories} (name, color, emoji, envelope_id)
-       VALUES (:name, :color, :emoji, :envelopeId)`,
+      `INSERT INTO ${tables.categories} (name, color, emoji) VALUES (:name, :color, :emoji)`,
     );
     return stmt.run({ emoji: null, ...cat }).lastInsertRowid;
   }
@@ -43,7 +42,7 @@ export class CategoryRepository {
       this.db
         .prepare(
           `UPDATE ${tables.categories}
-           SET name = :name, color = :color, emoji = :emoji, envelope_id = :envelopeId
+           SET name = :name, color = :color, emoji = :emoji
            WHERE id = :id`,
         )
         .run({ emoji: null, ...cat }).changes > 0
@@ -92,7 +91,6 @@ type RawCategory = {
   name: string;
   color: string | null;
   emoji: string | null;
-  envelopeId: number | null;
   isDefault: number;
   movementCount?: number;
 };
@@ -102,7 +100,6 @@ function toCategory(r: RawCategory): CategoryT {
     name: r.name,
     color: r.color ?? undefined,
     emoji: r.emoji ?? undefined,
-    envelopeId: r.envelopeId,
     isDefault: r.isDefault === 1,
     movementCount: r.movementCount ?? 0,
   };

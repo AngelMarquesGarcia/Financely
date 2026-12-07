@@ -415,8 +415,8 @@ key cascades are writes too, listed after.
 
 **Cascades:** deleting an account deletes its envelopes, compounds, periodic movements, transfers
 and summaries (its movements have no cascade, so the delete fails while it has any). Deleting an
-envelope deletes its allocations, transfers and summaries, and clears `overflows_to` and categories'
-`envelope_id` pointing at it. Deleting a movement deletes its allocations and tag links; a periodic
+envelope is refused while anything links to it (`ENVELOPE_IN_USE`, 2026-12-07); one that goes takes
+its summaries and clears `overflows_to` pointing at it. Deleting a movement deletes its allocations and tag links; a periodic
 movement with instances can't be deleted (`template_id` is `NO ACTION`); a compound clears `parent_id` on its movements; a tag deletes its links.
 
 ## Gaps in today's code

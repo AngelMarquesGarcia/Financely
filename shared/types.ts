@@ -104,7 +104,6 @@ export type CategoryT = {
   name: string;
   color?: string;
   emoji?: string;
-  envelopeId: number | null;
   isDefault: boolean;
   movementCount?: number;
 };

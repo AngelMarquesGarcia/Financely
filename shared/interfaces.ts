@@ -109,12 +109,7 @@ export interface CompoundMovements {
 }
 
 export interface Categories {
-  create(
-    name: string,
-    color?: string,
-    emoji?: string,
-    envelopeId?: number | null,
-  ): Promise<IpcResult<number | bigint>>;
+  create(name: string, color?: string, emoji?: string): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<CategoryT[]>>;
   getById(id: number): Promise<IpcResult<CategoryT>>;
   update(category: CategoryT): Promise<IpcResult<boolean>>;

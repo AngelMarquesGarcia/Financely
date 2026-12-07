@@ -26,8 +26,8 @@ export const ENVELOPES: EnvelopeT[] = [
 ];
 
 export const CATEGORIES: CategoryT[] = [
-  { id: 1, name: 'Groceries', color: '#d23b2b', emoji: '🛒', envelopeId: 2, isDefault: false },
-  { id: 2, name: 'Salary', color: '#1c8a4d', emoji: '💼', envelopeId: 1, isDefault: true },
+  { id: 1, name: 'Groceries', color: '#d23b2b', emoji: '🛒', isDefault: false },
+  { id: 2, name: 'Salary', color: '#1c8a4d', emoji: '💼', isDefault: true },
 ];
 
 let nextId = 1;

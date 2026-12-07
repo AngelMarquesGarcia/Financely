@@ -523,12 +523,12 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 
 Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../shared/types.ts).
 
-### `create(name, color?, emoji?, envelopeId?)`
+### `create(name, color?, emoji?)`
 
-`category:create` — `Promise<number | bigint>`.
+`category:create` — `Promise<number | bigint>`. Categories are app-wide, not tied to an envelope
+(the `envelopeId` link was removed 2026-12-07).
 
-- **Errors:** `FIELD_REQUIRED` (empty name), `DUPLICATE` (a name in use), `REFERENCE_INVALID` (an
-  `envelopeId` that names no envelope).
+- **Errors:** `FIELD_REQUIRED` (empty name), `DUPLICATE` (a name in use).
 
 ### `getAll()`
 

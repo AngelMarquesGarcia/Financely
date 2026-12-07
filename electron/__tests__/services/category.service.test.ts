@@ -70,12 +70,6 @@ describe('CategoryService — delete & setDefault behavior', () => {
     );
   });
 
-  it('create throws REFERENCE_INVALID for an envelope that does not exist', () => {
-    expect(() => categoryService.create('New', undefined, undefined, 9999)).toThrow(
-      'REFERENCE_INVALID Category.envelopeId=9999, Envelope',
-    );
-  });
-
   it('update and delete throw NOT_FOUND for a category that does not exist', () => {
     const ghost = Category.from({ ...categoryService.getAll()[0], id: 9999 });
     expect(() => categoryService.update(ghost)).toThrow('NOT_FOUND Category.id=9999');

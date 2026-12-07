@@ -50,8 +50,7 @@ export const CategorySchema = `
   name TEXT UNIQUE NOT NULL
     CONSTRAINT "FIELD_REQUIRED:Category.name" CHECK (trim(name) <> ''),
   color TEXT,
-  emoji TEXT,
-  envelope_id INTEGER REFERENCES envelopes(id) ON DELETE SET NULL
+  emoji TEXT
 `;
 
 /** The app-wide defaults, one row (`id` = 1): the default account and category. The foreign keys
