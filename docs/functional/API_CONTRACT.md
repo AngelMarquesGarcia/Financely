@@ -39,14 +39,20 @@ Full flow in [`error-handling.md`](error-handling.md). Every handler is register
 
 - Every method below resolves to an envelope, `IpcResult<T>`
   ([`shared/ipc-result.ts`](../shared/ipc-result.ts)): `{ ok: true, data }` with the return value
-  described, or `{ ok: false, code, severity }`. It never rejects. Each method's **Returns** is the
-  `data`. `ElectronService` unwraps it: the data, or an `AppError` with that code and severity.
+  described, or `{ ok: false, code, severity, details?, reason? }`. It never rejects. Each method's
+  **Returns** is the `data`. `ElectronService` unwraps it: the data, or an `AppError` with that code,
+  severity, details and reason (`error-handling.md`, _Error details_).
+- **Each call runs in one database transaction**: a call that fails leaves nothing written.
+  Exceptions: `database.backup`, `database.restore` and `dev.fail`.
+- **Ids:** every id passed as an argument (not inside an entity) must be a positive integer, or the
+  call fails with `ID_INVALID` (details: the entity, `id`, the value), before anything else runs.
 - Services throw `new AppError(AppErrorCode.X)`; `code` is one of the `AppErrorCode` values below
   ([`shared/error-codes.ts`](../shared/error-codes.ts)), `severity` its default from
   `ERROR_SEVERITY` unless the throw set one.
-- A raw `better-sqlite3` constraint failure (e.g. a duplicate `name` the service itself didn't
-  pre-check, or a foreign key pointing at a row that doesn't exist) becomes `CONSTRAINT_VIOLATION`;
-  anything else unexpected becomes `UNKNOWN`. Every failure is logged in the main process
+- A raw `better-sqlite3` constraint failure the service didn't pre-check is mapped to a code: a
+  duplicate becomes `DUPLICATE`, a missing required field `FIELD_REQUIRED`, a foreign key pointing at
+  a row that doesn't exist `REFERENCE_INVALID`, a database rule its own code (`FIELD_FINAL`…), and
+  anything it can't map `CONSTRAINT_VIOLATION`; anything else unexpected becomes `UNKNOWN`. Every failure is logged in the main process
   (`logging.md`).
 - **Not found:** a get-by-id call (`movement:getById`, `account:getById`…) fails with that entity's
   `*_NOT_FOUND` when the id doesn't exist: the renderer only knows ids the backend gave it, so a
@@ -56,7 +62,7 @@ Full flow in [`error-handling.md`](error-handling.md). Every handler is register
   both are Records over every code, so a missing one doesn't compile.
 - Below, each method's **Errors** list is only the codes explicitly thrown by that call path; a
   malformed/nonexistent foreign key that isn't explicitly validated will surface as
-  `CONSTRAINT_VIOLATION` instead (noted inline where relevant).
+  `REFERENCE_INVALID` instead (noted inline where relevant).
 
 ## Table of contents
 
@@ -102,7 +108,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   - `MOVEMENT_PREVIOUS_MONTH_TENTATIVE` — the default account's previous month still has an
     unreviewed tentative movement (reconcile-first guard; this call is always "confirmed" — there is
     no way to create a tentative movement through this channel, only via periodic generation/import).
-  - `CONSTRAINT_VIOLATION` — `categoryId`/envelope ids don't reference existing rows (FK failure;
+  - `REFERENCE_INVALID` — `categoryId`/envelope ids don't reference existing rows (FK failure;
     not pre-validated here, unlike the periodic-template path).
 - **Notes:** There is no way to target a non-default account or create a split/anomalous _tentative_
   movement through this call — those paths (periodic instantiation, import, compound children) go
@@ -536,7 +542,7 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 - **What it does:** Creates the account **and** auto-creates its non-deletable default envelope
   (named the same as the account), in one transaction.
 - **Returns:** `Promise<number | bigint>` — new account id.
-- **Errors:** `ACCOUNT_NAME_REQUIRED`. (A duplicate name surfaces as `CONSTRAINT_VIOLATION` — not pre-checked.)
+- **Errors:** `ACCOUNT_NAME_REQUIRED`. (A duplicate name surfaces as `DUPLICATE` — not pre-checked.)
 
 ### `getAll()`
 
@@ -589,7 +595,7 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 - **Errors:**
   - `ENVELOPE_NAME_REQUIRED`.
   - `ENVELOPE_ACCOUNT_REQUIRED` — `accountId` falsy (`0`/`null`/`undefined`). **Note:** a positive but
-    nonexistent `accountId` is _not_ caught here — it surfaces as `CONSTRAINT_VIOLATION` (FK failure).
+    nonexistent `accountId` is _not_ caught here — it surfaces as `REFERENCE_INVALID` (FK failure).
   - `ENVELOPE_BUDGET_NEGATIVE` — `budgetCents` given and negative.
   - `ENVELOPE_MAXSAVINGS_NEGATIVE` — `maxSavingsCents` given and negative.
 
@@ -631,6 +637,31 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
   - `ENVELOPE_DELETE_DEFAULT` — can't delete an account's default envelope.
   - `ENVELOPE_NOT_FOUND` — no envelope with that id.
   - `ENVELOPE_ACCOUNT_NO_DEFAULT` — the account has no default envelope to reassign into (should not occur normally).
+- **Pending implementation (decided 2026-11-28):** refused while any movement, periodic movement or
+  transfer links to the envelope (`ENVELOPE_IN_USE`); it no longer reassigns anything. An envelope in
+  use is merged instead (`merge` below).
+
+### `merge(fromId, intoId)` (pending implementation)
+
+`envelope:merge` (decided 2026-11-28, not built yet; codes as in `rules.md`)
+
+- **What it does:** merges envelope `fromId` (A) into `intoId` (B), in one transaction, then
+  deletes A:
+  - B's `startingBalance`, `budgetCents` and `maxSavingsCents` become the sums of both (a null cap or
+    budget on either side makes B's null).
+  - A's allocations, movement and periodic, move to B; where one already has a B allocation, the
+    amounts are added.
+  - Transfers from or to A point at B; transfers between A and B are deleted.
+  - `overflowsTo` pointing at A points at B; B's own becomes null if it pointed at A.
+  - B's period summaries are recomputed from A's creation month (budget and cap summed month by
+    month).
+- **Returns:** `Promise<boolean>`.
+- **Errors:**
+  - `NOT_FOUND` — either envelope doesn't exist.
+  - `DEFAULT_DELETE` — A is the default envelope (B can be).
+  - `ENVELOPE_MERGE_INTO_SELF` — A and B are the same envelope.
+  - `REFERENCE_CROSS_ACCOUNT` — B is in another account.
+  - `DATE_BEFORE_START` — B was created after A.
 
 ### `setDefault(id)`
 
@@ -646,7 +677,7 @@ Optional free "context" label, many-per-movement. See [`TagT`](../shared/types.t
 
 `tag:create` — `Promise<number | bigint>`.
 
-- **Errors:** `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED`. A duplicate `(type, name)` pair surfaces as `CONSTRAINT_VIOLATION`.
+- **Errors:** `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED`. A duplicate `(type, name)` pair surfaces as `DUPLICATE`.
 
 ### `getAll()`
 
@@ -910,13 +941,14 @@ installed app the call has no handler.
 
 - **What it does:** Fails on purpose, so every path in `error-handling.md` and `logging.md` can be
   tried by hand (the `/test/logging-and-errors` page). `kind` (`DevFailure`): `app-error` and
-  `app-error-as-error` (a `content` `AppError`, with its default severity `warning` or overridden to
-  `error`), `app-error-shape` (a `shape` one, severity `error`), `app-error-with-message`
+  `app-error-as-error` (an `AppError` of fault `user`, with its default severity `warning` or
+  overridden to `error`), `app-error-shape` (fault `frontend`, severity `error`), `app-error-with-message`
   (`INTEGRITY_CHECK_FAILED` with a message), `app-error-with-cause` (`BACKUP_FAILED` with a caught
-  error as its cause), `constraint` (a simulated SQLite UNIQUE error),
+  error as its cause), `constraint` (a simulated SQLite UNIQUE error, mapped to `DUPLICATE`), `db-rule` (a real update the
+  database's trigger refuses, `FIELD_FINAL` on `Movement.accountId`; rolled back either way),
   `unexpected` and `unexpected-async` (a plain `Error`, sync or after an await), `outside-request`
   and `outside-request-rejection` (the call succeeds; an error is thrown, or a promise rejected,
   afterwards in the main process).
 - **Returns:** `Promise<void>` for the `outside-request` kinds; every other kind fails.
 - **Errors:** `PERIODIC_NAME_DUPLICATE`, `ACCOUNT_NAME_REQUIRED`, `INTEGRITY_CHECK_FAILED`,
-  `BACKUP_FAILED`, `CONSTRAINT_VIOLATION` or `UNKNOWN`, depending on `kind`.
+  `BACKUP_FAILED`, `DUPLICATE`, `FIELD_FINAL` or `UNKNOWN`, depending on `kind`.

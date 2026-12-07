@@ -14,15 +14,15 @@ already solved or built were removed.
 
 ### Period summaries
 
-- **Deleting every movement in a period deletes its `PeriodSummary`.** If the ending balance of a
-  later period ever needs recalculating, that could fail.
-- **Summary-less movements throw on edit/delete.** Single `update`/`delete` mark the period dirty
-  unconditionally, so a movement whose period has no summary (seed/legacy data) throws. `deleteMany`
-  guards; the single paths don't.
-- **Cross-period edits leave the old period stale.** `update` dirties only
-  `Period.fromMovement(movement)`, the new period. If a user moves a movement to another month or
-  envelope, the old period's summary still counts it and is never marked dirty. Fix shape: read the
-  existing movement first, then `markDirty` both the old and the new period.
+- **Three balance and deletion bugs, reproduced** (2026-11-18), described with their numbers in
+  `functional/period-summaries.md` (_Known bugs_): bare `catch {}` blocks that delete a summary on any
+  error; a `MODIFIED` or new summary anchoring on a stale `DIRTY` predecessor (saved `CLEAN` with a
+  wrong balance); a predecessor deleted while cleaning making the next month anchor on the starting
+  balance. (A fourth, `periodSummary:create` not checking its period, was fixed on 2026-11-19.)
+- **After the rework: the app left open past the end of a month gets no rows for the new month**
+  until the next startup (`functional/period-summaries.md`, _Rework ideas_). Low priority, low
+  impact; accepted for now. If it's ever needed: a main-process timer for the 1st plus Electron's
+  `powerMonitor` `resume` event, or a check when the window regains focus.
 - **Budget/savings-cap snapshot logic isn't pure.** In `calculatePeriodSummary`
   (`period-summary.service.ts`), the block that freezes an existing snapshot reads from the DB inside
   a calculation function that's also called on creation. Ideally callers would pass the frozen
@@ -36,6 +36,9 @@ already solved or built were removed.
 
 ### Envelopes and transfers
 
+- **An envelope can overflow into another account's envelope.** `overflowsTo` isn't checked against
+  the account; the overflow redirect then fails (`TRANSFER_CROSS_ACCOUNT`) inside the movement create
+  that triggered it, after the movement was saved. (`functional/rules-enforcement.md`, _Gaps in today's code_.)
 - **`EnvelopeService.update()` persists a whole `Envelope` from the IPC.** Envelope attributes derived
   from movements (e.g. a running balance) should be computed the way `PeriodSummary` is, not
   hand-edited. Works today because there are no such derived fields yet; will need rework once there
@@ -43,13 +46,26 @@ already solved or built were removed.
 - **Auto-overflow is one-way.** Lowering or deleting the income that caused an auto-transfer doesn't
   reverse it; the surplus stays moved.
 - **`getAvailableBudget` returns 0 for an envelope without a budget.**
+- **Deleting an envelope deletes its transfers.** Its allocations move to the default, but
+  `transfers.from_envelope_id` / `to_envelope_id` are `ON DELETE CASCADE`, so its transfers vanish
+  and the other envelope's balance changes. Its starting balance is lost too. Fixed by the merge
+  (decided 2026-11-28, `functional/functional-overview.md`, _Envelope_).
 
 ### Movements
 
 - **`Movement.create` creates the movement on the default account.** May be fine, but then the
   default account has to be changed before creating movements elsewhere. Alternative: keep a
   session-level "selected account" (not stored in the DB).
-- **The create path isn't one transaction.** Movement, summary and overflow are written separately.
+- **Movement update checks less than create** (2026-11-22): not the category, not that the movement
+  exists (a missing id fails on the allocations' foreign key as `CONSTRAINT_VIOLATION`), not the
+  tentative suffix when the date changes. (`functional/rules-enforcement.md`, _Gaps in today's code_.)
+- **Periodic movements can change account through an update** (2026-11-24): the update writes
+  `accountId` as given. Decided: nothing owned by an account moves to another account. (Movements:
+  fixed 2026-12-06, `FIELD_FINAL`.)
+- **A default envelope can have a savings cap** (2026-11-24). Its overflow would target itself and is
+  skipped. Decided: the default has no cap; `setDefault` clears it.
+- **An account with movements can't be deleted** (2026-11-24): `movements.account_id` has no
+  `ON DELETE CASCADE`, so the delete fails as `CONSTRAINT_VIOLATION`. Not verified by a test.
 - **Movement create and update don't check that the envelopes belong to the movement's account.**
   `movementService.create` books the movement on the default account whatever envelopes it's given,
   so an envelope from another account produces a cross-account movement (and a summary for that
@@ -59,6 +75,8 @@ already solved or built were removed.
 
 ### Periodic movements
 
+- **A periodic movement's envelopes aren't checked against its account.** `validateEnvelopeMap`
+  only checks they exist. (`functional/rules-enforcement.md`, _Gaps in today's code_.)
 - **The reconcile-first guard only checks the previous month.** It enforces "tentatives form a
   suffix", but with a gap: if month N has a tentative, N+1 is empty or confirmed, and you book a
   confirmed movement in N+2, then `getPrevious(N+2)` = N+1 has no tentative, so it's allowed, leaving
@@ -69,6 +87,11 @@ already solved or built were removed.
   - In practice: coming back 5 months late generates tentatives for all 5, and none can be confirmed
     before the earlier ones. But they can be deleted: delete them all and there's a 5-month gap with
     no tentatives, which the guard doesn't see.
+- **Reactivating a periodic movement also skips the current month.** `setActive(id, true)` sets the
+  cursor to the current month, which means "this month's instance already exists". The dormant gap
+  isn't back-filled (as intended), but this month's instance isn't generated either, even if it's
+  not due yet; the user has to create it early by hand. Setting the cursor to the previous month
+  instead would keep the gap unfilled and still generate this month's. Found 2026-11-28.
 - **Idea: instantiate periodic movements from the create-movement window.** Something like an
   "Instantiate periodic movement" button, so catching the app up at the start of the month can all
   be done from one window. For future consideration.

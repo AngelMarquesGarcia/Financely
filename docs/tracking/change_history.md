@@ -837,3 +837,34 @@ Servicio para los overlays predefinidos (layout fijo, solo texto configurable), 
 - Tests nuevos: flags, formato de línea, impresión de errores con causa, el `Logger` del renderer, `checkPeriod`.
 
 ---
+
+## 22/11/2026 – 06/12/2026
+
+### Reglas: inventario y decisiones
+
+Trabajo de documentación previo a la implementación: qué reglas debe cumplir la base de datos y cómo se comprueban.
+
+- [invariants-v1.md](../functional/invariants-v1.md) (22/11): cada regla con su código, las escrituras que pueden romperla y dónde se comprueba hoy, sacado del código y de los documentos.
+- [invariants-v2.md](../functional/invariants-v2.md) (24/11): las mismas reglas por entidad y campo, como la definición de una tabla, incluidas las que no se comprueban en ningún sitio.
+- Las dos se sustituyen (03/12) por [rules.md](../functional/rules.md) (qué reglas hay: por entidad y un inventario con cada código una vez) y [rules-enforcement.md](../functional/rules-enforcement.md) (cómo se comprueba cada una: servicio, base de datos o ambos). Criterio: las reglas protegen la integridad de los datos, no su sentido.
+- Decisiones de dominio recogidas en [functional-overview.md](../functional/functional-overview.md): nombre de sobre único por cuenta, saldos iniciales fijos (la cuenta se crea con sus sobres y los saldos deben sumar el de la cuenta), borrar un sobre solo si nada lo usa y si no fusionarlo (`ENVELOPE_IN_USE`), la fusión de sobres (en [technical-reference.md](../functional/technical-reference.md), paso a paso), las categorías dejan de enlazar a un sobre.
+- Códigos genéricos (`FIELD_REQUIRED`, `FIELD_FINAL`, `DUPLICATE`…) con detalles de entidad, campo y valor, en lugar de un código por campo.
+- [logging.md](../functional/logging.md): los "tipos de error" pasan a ser de quién es el fallo (`user`, `frontend`, `backend`), ahora como columna del inventario de reglas; los detalles se registran tal cual.
+- [implementation-plan.md](implementation-plan.md): fase 1, comprobar las reglas sobre los datos de hoy (transacciones, detalles de error, una regla de punta a punta, valores por defecto y entidad por entidad); fase 2, cambios en los datos (fechas de creación, saldos iniciales en sobres, fusión).
+
+### Resúmenes de periodo
+
+- Nuevo [period-summaries.md](../functional/period-summaries.md): cómo funciona hoy el motor de resúmenes (estados `dirtyState`, limpieza perezosa, cadena de saldos), con diagramas de secuencia.
+- Se reproducen tres errores de saldo y borrado (capturas que borran ante cualquier error, anclas sobre resúmenes desactualizados, cadena rota al borrar un mes). Se corrige un cuarto: `periodSummary:create` no comprobaba su periodo.
+- Se recogen las ideas de la reforma: quitar la limpieza perezosa, una fila por mes sin huecos hasta el mes actual, resúmenes creados al arrancar y al crear cuentas y sobres, y una fecha de creación para cuentas y sobres. Es el siguiente paso.
+
+### Reglas: transacciones, detalles de error y primera regla en la base de datos
+
+Primeros pasos del plan de [implementation-plan.md](implementation-plan.md) (1.1–1.3).
+
+- **Una transacción por petición:** `DatabaseService.transaction` y el envoltorio `handle()` ejecuta cada handler dentro de una. Si la petición falla, no queda nada escrito; las transacciones propias de servicios y repositorios pasan a ser puntos de guardado dentro de ella. Quedan fuera `db:backup` y `dev:fail` (asíncronos) y `db:restore` (`ATTACH` no puede ir en una transacción).
+- **Detalles de error:** `AppError` lleva `details` (lista de entidad, campo y valor) y `reason`. Cruzan el IPC en `IpcFailure` y van en el mensaje del error tras el código, así que el log los tiene (`FIELD_FINAL Movement.accountId=2`). El frontend construye el texto con una plantilla por código (`ErrorTextService`); sin detalles suficientes, usa el texto fijo del código.
+- **Errores de SQLite traducidos a códigos** (`sqlite-errors.ts`): el texto de un trigger o el nombre de un `CHECK` (`CODIGO:Entidad.campo`) da su código; `NOT NULL` → `FIELD_REQUIRED`; `UNIQUE` → `DUPLICATE`; clave foránea → `REFERENCE_INVALID`; el resto, `CONSTRAINT_VIOLATION`, que pasa a gravedad `error`.
+- **Códigos genéricos nuevos** (`FIELD_REQUIRED`, `FIELD_INVALID`, `FIELD_FINAL`, `DUPLICATE`, `ID_INVALID`…). `MOVEMENT_ID_INVALID` se sustituye por `ID_INVALID`, que ahora comprueban todos los handlers en cada id que reciben (`validId`).
+- **Primera regla de punta a punta:** el campo `accountId` de un movimiento no puede cambiar. El servicio lo comprueba antes de escribir y un trigger de SQLite lo impide si algo se lo salta; las dos vías llegan al usuario con el mismo código y el mismo texto. Nuevo caso en `/test/logging-and-errors`.
+- Tests nuevos: transacciones contra una base de datos real, la traducción de errores de SQLite, los ids, las plantillas del frontend.

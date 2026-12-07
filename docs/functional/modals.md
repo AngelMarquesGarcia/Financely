@@ -27,8 +27,14 @@ and methods.
 
 <!-- end of the file -->
 <ng-template #edit>
-  <app-modal #m title="Edit envelope" [description]="envelope().name" header="line" footer="line"
-             [dirty]="form.dirty">
+  <app-modal
+    #m
+    title="Edit envelope"
+    [description]="envelope().name"
+    header="line"
+    footer="line"
+    [dirty]="form.dirty"
+  >
     …fields…
     <div appModalFooter>
       <button hlmBtn class="modal-btn-danger mr-auto" (click)="m.close('deleted')">Delete</button>
@@ -61,19 +67,19 @@ Make it its own component whose template is wrapped in `<app-modal>`, and open t
 
 ## The frame's inputs
 
-| Input | Default | |
-|---|---|---|
-| `title` | required | |
-| `description` | none | Small text under the title; also the dialog's accessible description. |
-| `header` | `none` | `none`, `band`, `line`, `hairline` or `brand` (painted in the modal's colour). |
-| `footer` | `none` | `none`, `band`, `line` or `hairline`. |
-| `edge` | off | A stripe in the modal's colour along the top edge. |
-| `color` | brand | Replaces the brand colour for the brand header, the edge and the lines. Any CSS colour, `var(--color-…)` included; the header text becomes dark or white, whichever reads better. |
-| `colorScope` | `accents` | `accents`: only those three. `all`: `color` becomes the brand colour for everything inside (title, labels, buttons, focus ring, input borders); text that would be too faint (below 4.5:1) keeps the normal text colour. Experimental. |
-| `size` | `md` | `md` 560, `lg` 720, `xl` 960, `full` (the window minus 32px). |
-| `closeButton` | on | The × in the header. |
-| `dismissible` | on | Whether Esc and a backdrop click close it. The × and the footer buttons always work. |
-| `dirty` | off | Unsaved changes: closing without a result asks "Discard changes?" first. |
+| Input         | Default   |                                                                                                                                                                                                                                        |
+| ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | required  |                                                                                                                                                                                                                                        |
+| `description` | none      | Small text under the title; also the dialog's accessible description.                                                                                                                                                                  |
+| `header`      | `none`    | `none`, `band`, `line`, `hairline` or `brand` (painted in the modal's colour).                                                                                                                                                         |
+| `footer`      | `none`    | `none`, `band`, `line` or `hairline`.                                                                                                                                                                                                  |
+| `edge`        | off       | A stripe in the modal's colour along the top edge.                                                                                                                                                                                     |
+| `color`       | brand     | Replaces the brand colour for the brand header, the edge and the lines. Any CSS colour, `var(--color-…)` included; the header text becomes dark or white, whichever reads better.                                                      |
+| `colorScope`  | `accents` | `accents`: only those three. `all`: `color` becomes the brand colour for everything inside (title, labels, buttons, focus ring, input borders); text that would be too faint (below 4.5:1) keeps the normal text colour. Experimental. |
+| `size`        | `md`      | `md` 560, `lg` 720, `xl` 960, `full` (the window minus 32px).                                                                                                                                                                          |
+| `closeButton` | on        | The × in the header.                                                                                                                                                                                                                   |
+| `dismissible` | on        | Whether Esc and a backdrop click close it. The × and the footer buttons always work.                                                                                                                                                   |
+| `dirty`       | off       | Unsaved changes: closing without a result asks "Discard changes?" first.                                                                                                                                                               |
 
 With no `header`, `footer` or `edge`, the modal is continuous (look 1).
 

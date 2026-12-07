@@ -1,0 +1,368 @@
+# Enforcing the rules
+
+How the rules in [rules.md](./rules.md) are checked, and what to pay attention to while working on
+the code that writes. The rules themselves (what exists, which fields they bind) are in `rules.md`;
+this file is the how. Written 2026-12-03 from `invariants-v1.md` and `invariants-v2.md`, as the
+proposal: most of it isn't implemented yet. It stays as the reference once it is.
+
+**Keep it up to date:** a new rule gets a row in _Per code_; a new method that writes gets a row in
+_Write paths_ and is checked against the set rules below.
+
+## Principle
+
+**Both check.** The database checks everything it can, since no write path can skip it. The
+services still check every rule they can, before writing (decided 2026-12-03): these are domain
+rules, the database is how they're stored today and could change, and a service's check gives the
+code and the field where the database's error often can't (a foreign key's names nothing). A service
+skips a check only for a reason, given in _Per code_: it's expensive, or the data isn't user input
+(the summary engine's rows). Set rules are the exception the other way: the database can't check
+them at all (below).
+
+A check guards what would break, not what looks odd (_integrity, not intent_, `rules.md`).
+
+## ⚠ The weak spot: set rules
+
+**The database can't check rules about a set of rows.** SQLite checks row by row, at each statement;
+there's no check at the end of a transaction (only deferred foreign keys wait for the `COMMIT`). A
+rule about a sum, or about "at least one", is only true once every row of the set is written, so no
+`CHECK` or trigger can see it.
+
+These rules are checked by **the repository method that writes the set**: once the rows are in, it
+queries them (sums the allocations, counts them) and throws the rule's code, inside the same
+transaction, so the throw undoes the write. **Any new method that writes one of these sets must do
+the same.** Nothing else will catch it. (Decided 2026-11-24, confirmed 2026-12-06 over a check in
+the service alone: the service checks the input, the repository checks what was actually written,
+one cheap query. The cost: a change to the rule changes both.)
+
+| Rule                                 | The set                                                                                                                             | Written by                                                                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `SPLIT_SUM_MISMATCH`                 | A movement's or periodic movement's allocations against its amount; an account's envelopes' starting balances against the account's | Movement create and update, periodic create and update, account create (with its envelopes), envelope merge |
+| `FIELD_REQUIRED` on a list           | A movement's or periodic movement's allocations: at least one                                                                       | The same, plus envelope merge (moves allocations)                                                           |
+| `COMPOUND_TOO_FEW_CHILDREN`          | A compound's children: at least two                                                                                                 | Compound create; removing or deleting a child dissolves it below two                                        |
+| `COMPOUND_CHILD_SPLIT`, at least one | A child's allocations                                                                                                               | As for any movement                                                                                         |
+
+Possible later upgrade (not decided): the transaction wrapper runs these checks just before
+committing, limited to the rows that changed (triggers record them in a table).
+
+**Also checked only in services** (the database can't see them, for other reasons), so the service
+check is the only one:
+
+- `ENVELOPE_STARTING_BALANCE_NOT_ZERO`: it can't tell an envelope created with its account from one
+  created later.
+- `PERIODIC_ALREADY_INSTANTIATED`: it's about the cursor and the instances together.
+- `MOVEMENT_NOT_TENTATIVE`, confirming: confirming a confirmed movement writes nothing it can see.
+- `NOT_FOUND`, `ID_INVALID`, `ENVELOPE_MERGE_INTO_SELF`: about the request, not stored rows.
+
+## Per code
+
+Where each rule is checked (the proposal). Each code's error details and message are in
+`error-handling.md`, _Error details_. **Broken by** is the writes that could break it, in
+generic terms; _Write paths_ below lists the actual methods.
+
+### Generic rules
+
+| Code                      | Broken by                                                                                      | Enforced in services?                                                                                                          | Enforced in DB?                                                                                                                |
+| ------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `FIELD_REQUIRED`          | entity save                                                                                    | Yes: validating the input                                                                                                      | NOT NULL: `NOT NULL`. NOT EMPTY text: a named `CHECK(trim(x) <> '')`. Lists: no (a set rule)                                   |
+| `FIELD_INVALID`           | entity save                                                                                    | Yes: validating the input                                                                                                      | A named `CHECK` per field (`typeof`, the range; dates `date(x) IS NOT NULL`)                                                   |
+| `FIELDS_INCOMPLETE`       | entity save                                                                                    | Yes: validating the input                                                                                                      | A named `CHECK((a IS NULL) = (b IS NULL))`                                                                                     |
+| `REFERENCE_INVALID`       | entity save; the referenced entity's delete                                                    | Yes: that the id exists, before writing                                                                                        | The foreign key, as the fallback                                                                                               |
+| `REFERENCE_CROSS_ACCOUNT` | entity save (the reference; accounts are FINAL)                                                | Yes: reads the referenced row's account                                                                                        | A trigger on insert and on update of the reference                                                                             |
+| `DUPLICATE`               | entity save                                                                                    | Yes: one lookup on the unique column                                                                                           | A unique index (with `COALESCE` where a null counts as a value)                                                                |
+| `FIELD_FINAL`             | entity update                                                                                  | Yes: the update compares with the stored row                                                                                   | A `BEFORE UPDATE OF` trigger per FINAL column (the merge's exception: _FINAL fields_). Done: `Movement.accountId` (2026-12-06) |
+| `DEFAULT_MISSING`         | account create, `setDefault`, deleting a default                                               | Yes, before writing                                                                                                            | Envelope: the deferred foreign key to `default_for`. Account, category: the `defaults` table (v1, _Defaults_)                  |
+| `DEFAULT_DELETE`          | deleting a default                                                                             | Yes, before writing                                                                                                            | The same foreign keys                                                                                                          |
+| `SPLIT_SUM_MISMATCH`      | entity save (a movement's or periodic movement's allocations; account create, its envelopes)   | Yes: sums the input. The repository method that writes the set re-checks the written rows (the backstop the database can't be) | No: a set rule                                                                                                                 |
+| `DATE_BEFORE_START`       | the dated entity's save; a change to its account's or envelope's creation date; envelope merge | Yes: the dated row against its parent's creation date; a creation date change against the earliest dated row (one query)       | Triggers on the dated rows and on `creation_date`                                                                              |
+| `NOT_FOUND`               | any request naming an id                                                                       | Yes: before acting (or the repository checks `changes`)                                                                        | No: it's about the request                                                                                                     |
+
+### Entity rules
+
+| Code                                                                      | Broken by                                              | Enforced in services?                                                                   | Enforced in DB?                                                                                                                          |
+| ------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENVELOPE_STARTING_BALANCE_NOT_ZERO`                                      | envelope create                                        | Yes: envelope create                                                                    | No: it can't tell an envelope created with its account from one created later                                                            |
+| `ENVELOPE_OVERFLOWS_TO_SELF`                                              | envelope update                                        | Yes                                                                                     | A trigger on update (at insert there's no id to point at)                                                                                |
+| `ENVELOPE_DEFAULT_CAN_OVERFLOW`                                           | envelope save, `setDefault` (which clears both first)  | Yes (`setDefault` clears both)                                                          | `CHECK(is_default = 0 OR (max_savings_cents IS NULL AND overflows_to IS NULL))`                                                          |
+| `ENVELOPE_IN_USE`                                                         | envelope delete                                        | Yes: counts what links to it                                                            | Foreign keys from allocations and transfers, `NO ACTION`                                                                                 |
+| `ENVELOPE_MERGE_INTO_SELF`                                                | envelope merge                                         | Yes: merge                                                                              | No: it's about the operation, nothing would be stored                                                                                    |
+| `MOVEMENT_NOT_TENTATIVE`                                                  | movement confirm, update                               | Yes: confirm and update                                                                 | Going back: a trigger refusing `is_tentative` 0 → 1                                                                                      |
+| `MOVEMENT_TENTATIVE_NOT_LAST` (today `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`) | movement insert; a change to its date or `isTentative` | Yes: one query over the account's movements                                             | A trigger on insert and update (one query over the account's movements)                                                                  |
+| `COMPOUND_CHILD_ALREADY_PARENTED`                                         | setting a movement's compound                          | Yes                                                                                     | A trigger on `parent_id` going from one compound to another                                                                              |
+| `COMPOUND_CHILD_SPLIT`                                                    | adding a child; a child's allocations                  | Yes: adding a child, and a child's update                                               | Triggers on allocation insert and on `parent_id` (count the allocations)                                                                 |
+| `COMPOUND_CHILD_PERIODIC`                                                 | adding a child                                         | Yes: adding a child                                                                     | `CHECK(parent_id IS NULL OR template_id IS NULL)`                                                                                        |
+| `COMPOUND_CHILD_TENTATIVE`                                                | adding a child                                         | Yes: adding a child                                                                     | `CHECK(parent_id IS NULL OR is_tentative = 0)`                                                                                           |
+| `COMPOUND_TOO_FEW_CHILDREN`                                               | compound create; removing or deleting a child          | Yes: compound create. Dropping below two dissolves it                                   | No: a set rule (the compound is written before its children)                                                                             |
+| `COMPOUND_CANCELABLE_MULTI_ENVELOPE`                                      | compound save; adding a child; a child's allocations   | Yes: reads the children's allocations                                                   | Triggers on allocations, `parent_id` and `is_cancelable`                                                                                 |
+| `COMPOUND_ANOMALY_CHILD_CONFLICT`                                         | compound update; a child's update                      | Yes: a child's update reads its compound; marking the compound marks its children first | Triggers on both tables                                                                                                                  |
+| `PERIODIC_DELETE_HAS_INSTANCES`                                           | periodic delete                                        | Yes: before deleting                                                                    | The foreign key from `movements.template_id`, `NO ACTION` (today `SET NULL`)                                                             |
+| `PERIODIC_ALREADY_INSTANTIATED`                                           | early instance, skip                                   | Yes                                                                                     | No: it's about the cursor and the instances together                                                                                     |
+| `PERIODIC_DATE_FUTURE`                                                    | an instance created by hand                            | Yes                                                                                     | A trigger on movement insert with a `template_id` (generated ones are never later)                                                       |
+| `TRANSFER_SAME_ENVELOPE`                                                  | transfer create                                        | Yes                                                                                     | `CHECK(from_envelope_id <> to_envelope_id)`                                                                                              |
+| (new) `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`                               | summary save                                           | No: the engine builds these rows itself, from no user input (pending the rework)        | `CHECK(envelope_id IS NOT NULL OR (net_transfers_cents = 0 AND budget_cents IS NULL AND max_savings_cents IS NULL))`. Pending the rework |
+
+### Codes that aren't rules on stored data
+
+| Code                           | Thrown by                                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| `COMPOUND_CHILD_NOT_MEMBER`    | The service, removing a child                                                             |
+| `ID_INVALID`                   | The IPC handlers, once, where ids come in (`validId`, `validIds`; implemented 2026-12-06) |
+| `EXPORT_CONTAINS_TENTATIVE`    | Export                                                                                    |
+| `IMPORT_ACCOUNT_HAS_TENTATIVE` | Import                                                                                    |
+| `IMPORT_MISSING_COLUMNS`       | Import                                                                                    |
+| `RESTORE_INVALID_FILE`         | Restore                                                                                   |
+| `BACKUP_FAILED`                | Backup                                                                                    |
+| `INTEGRITY_CHECK_FAILED`       | The summary computation                                                                   |
+| `CONSTRAINT_VIOLATION`         | `toFailure`, for a SQLite error it can't map                                              |
+| `UNKNOWN`                      | The handler wrapper, for anything else                                                    |
+
+## The database
+
+### How SQLite runs the checks
+
+Tried on better-sqlite3 2026-11-24.
+
+- **When:** `NOT NULL`, `CHECK`, `UNIQUE` and triggers are checked at each statement, row by row.
+  Only foreign keys declared `DEFERRABLE INITIALLY DEFERRED` wait for the `COMMIT`. There's no
+  trigger at the end of a statement or transaction, which is what makes the set rules awkward.
+- **What a refusal undoes:** a `RAISE(ABORT, …)` undoes its own statement. Inside a transaction
+  (`db.transaction(…)`), the thrown error rolls the whole transaction back; outside one, the
+  statements before it stay written. So a request that writes several times needs to be one
+  transaction (today movement create isn't: `known-issues.md`). Running each IPC request inside one
+  transaction (in the `handle` wrapper) would cover all of them at once; backup and restore would
+  stay outside (`ATTACH` can't run in a transaction).
+- **The error:** a trigger's arrives as a `SqliteError` with code `SQLITE_CONSTRAINT_TRIGGER` and the
+  `RAISE` text as its message: `toFailure` would map that text to the code. A failed `CHECK` or
+  foreign key carries no code (`CHECK constraint failed: <name>` names the constraint, a foreign key
+  doesn't even name the table), so where the user should see a specific code, the service keeps its
+  check and the database is the backstop.
+- **Ignoring a field instead of refusing:** a `BEFORE` trigger can't change the values being written.
+  An `AFTER UPDATE` trigger can write the old value back (tried: it works), but silently, with no way
+  to warn. `RAISE(IGNORE)` skips the whole row. Refusing is the option.
+- **The seed** goes through the triggers like any write: it runs after the schema (and triggers) are
+  created, so a seed row breaking a rule fails `createExampleData`, and with it every integration
+  test (`resetTestDb`). Today it bypasses the services, so only the schema checks it. Restoring an
+  old backup also goes through them.
+- **Existing code** keeps working: the service checks stay (they throw first, with their codes).
+  What changes: `toFailure` maps trigger messages; writes that are order-dependent keep the order the
+  rule needs (children before an anomalous compound); the bootstrap rows go in one transaction (the
+  deferred foreign key below).
+
+### Mapping its errors to codes
+
+**Implemented 2026-12-06** in `electron/repository/sqlite-errors.ts` (`fromSqliteError`), called by
+`toFailure`. SQLite's own errors already name the field, so `toFailure` could turn
+them into grouped codes with no trigger per rule. Tried 2026-11-24; names re-tried 2026-11-25. A
+`CHECK`'s name is ours and comes through verbatim, so it can carry the code; the other constraints
+report the table and column instead of their name:
+
+| SQLite error                                                                                         | Message                                                              | Grouped code                                                 |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `SQLITE_CONSTRAINT_NOTNULL` (a name is ignored)                                                      | `NOT NULL constraint failed: p.name`                                 | `FIELD_REQUIRED`, field from the message                     |
+| `SQLITE_CONSTRAINT_UNIQUE` (a name is ignored)                                                       | `UNIQUE constraint failed: p.name`                                   | `DUPLICATE`, fields from the message                         |
+| `SQLITE_CONSTRAINT_CHECK`, named (`CONSTRAINT "FIELD_INVALID:PeriodicMovement.dayOfMonth" CHECK(…)`) | `CHECK constraint failed: FIELD_INVALID:PeriodicMovement.dayOfMonth` | the code and field, both from the name                       |
+| `SQLITE_CONSTRAINT_CHECK`, unnamed                                                                   | `CHECK constraint failed: x>0` (the expression)                      | Not mappable: name every `CHECK`                             |
+| `SQLITE_CONSTRAINT_FOREIGNKEY` (a name is ignored)                                                   | `FOREIGN KEY constraint failed` (nothing else)                       | `REFERENCE_INVALID`, field unknown                           |
+| `SQLITE_CONSTRAINT_TRIGGER`                                                                          | the `RAISE` text                                                     | whatever the trigger says (`FIELD_FINAL:Movement.accountId`) |
+
+The field is written `Entity.field` (`PeriodicMovement.dayOfMonth`), the domain class and its
+property. The column names in the messages are the table's (`movements.quantity_cents`); a small map
+turns them into `Movement.quantityCents`. Foreign keys are the weak spot: the service keeps its existence
+checks where the user should see which reference failed.
+
+### Foreign keys: `NO ACTION`, not `RESTRICT`
+
+Decided 2026-12-03. The foreign keys that refuse a delete (allocations and transfers pointing at an
+envelope, instances pointing at their periodic movement) are `NO ACTION`. Deleting an account
+cascades to its envelopes and its movements, one table after the other, in an order SQLite picks.
+`RESTRICT` checks the moment an envelope row goes: if the envelopes go first, their allocations are
+still there and the account delete fails. `NO ACTION` checks at the end of the statement, when the
+allocations are gone too. Both refuse deleting an envelope still in use. Tried 2026-12-03: with
+`RESTRICT` the account delete passed or failed depending on the order the tables were created; with
+`NO ACTION` it always passed. Today these keys are `CASCADE` (and `SET NULL` for instances).
+
+### FINAL fields
+
+A `BEFORE UPDATE` trigger per FINAL column (`WHEN NEW.x IS NOT OLD.x`). The
+merge's starting balance change is the one exception, and a trigger can't tell who's writing. So
+the merge sets a flag in the same transaction, and the trigger lets the change through while it's
+there (tried 2026-11-28):
+
+```sql
+CREATE TABLE write_flags (name TEXT PRIMARY KEY);  -- always empty outside a merge
+
+CREATE TRIGGER envelope_starting_balance_final
+BEFORE UPDATE OF starting_balance ON envelopes
+WHEN NEW.starting_balance IS NOT OLD.starting_balance
+ AND NOT EXISTS (SELECT 1 FROM write_flags WHERE name = 'merge')
+BEGIN
+  SELECT RAISE(ABORT, 'FIELD_FINAL:Envelope.startingBalance');
+END;
+
+-- the merge, in one transaction:
+INSERT INTO write_flags VALUES ('merge');
+UPDATE envelopes SET starting_balance = starting_balance + :a WHERE id = :b;
+-- ...the rest of the merge...
+DELETE FROM write_flags;
+```
+
+The flag is written and removed inside the transaction, so it's never saved, and a failed merge
+rolls it back with everything else. A temporary table won't do: a normal trigger can't see
+temporary tables ("no such table"), so the trigger would have to be temporary too, recreated on
+every connection.
+
+## Defaults
+
+Implemented today, **at most one** default:
+
+```sql
+CREATE UNIQUE INDEX uq_envelope_default ON envelopes(account_id) WHERE is_default = 1;
+CREATE UNIQUE INDEX uq_account_default  ON accounts(is_default)   WHERE is_default = 1;
+CREATE UNIQUE INDEX uq_category_default ON categories(is_default) WHERE is_default = 1;
+```
+
+Because it's checked row by row, `setDefault` must unset the old default before setting the new.
+
+**Decided 2026-11-25 (not implemented): the default envelope is guaranteed by a deferred foreign
+key.** The envelope gets a computed column holding its account's id only while it's the default,
+and the account's id must point at one:
+
+```sql
+-- envelopes
+default_for INTEGER GENERATED ALWAYS AS (CASE WHEN is_default = 1 THEN account_id END) STORED,
+CREATE UNIQUE INDEX uq_envelope_default ON envelopes(default_for);  -- at most one, replaces today's
+
+-- accounts
+id INTEGER PRIMARY KEY AUTOINCREMENT
+   REFERENCES envelopes(default_for) DEFERRABLE INITIALLY DEFERRED  -- at least one, at COMMIT
+```
+
+The foreign key runs from the account to the envelope: the account's id must appear as some
+envelope's `default_for`, and only the default envelope has one. The envelope still belongs to its
+account through `account_id` as before; nothing about ids changes.
+
+| Guarantee                         | How                                                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `default_for` is right            | It's computed by SQLite on every write of the row; nobody can write it.                                                      |
+| At most one default per account   | The unique index on `default_for` (non-defaults are NULL, and NULLs don't clash).                                            |
+| At least one default per account  | The foreign key: the account's id (never NULL) must match a default envelope's `default_for`.                                |
+| Creating an account               | The account and its default envelope go in one transaction: the foreign key waits for the `COMMIT`.                          |
+| Can't delete or unset the default | Either leaves the account with nothing to point at, so the `COMMIT` fails.                                                   |
+| `setDefault`                      | Unset the old default, then set the new, in one transaction: the index checks each row, the foreign key only the end result. |
+| Deleting the account              | Allowed: its envelopes cascade with it.                                                                                      |
+
+Tried on better-sqlite3 (2026-11-24): every row of the table behaves as described.
+
+**The errors are unhelpful.** A foreign key can be given a name (`CONSTRAINT "Account.defaultEnvelope"
+FOREIGN KEY …`), but SQLite never reports it: immediate and deferred failures both read `FOREIGN KEY
+constraint failed` (code `SQLITE_CONSTRAINT_FOREIGNKEY`; tried 2026-11-25). A deferred check only
+counts violations, so it can't say which one. So the service still checks first (account create,
+`setDefault`, envelope delete), with its codes, and the foreign key is the fallback. The same holds for
+the `defaults` table below.
+
+**Decided 2026-11-25 (not implemented): the default account and category live in a `defaults`
+table.** They have no parent to point from, so the default is stored as a pointer in a table with
+one row and one column per default. It replaces the `is_default` columns of both; the repository
+fills `isDefault` with a subquery in the same `SELECT`
+(`id = (SELECT account_id FROM defaults) AS is_default`). Not tried yet.
+
+```sql
+CREATE TABLE defaults (
+  id          INTEGER PRIMARY KEY CHECK (id = 1),
+  account_id  INTEGER NOT NULL REFERENCES accounts(id),
+  category_id INTEGER NOT NULL REFERENCES categories(id)
+);
+```
+
+| Guarantee                        | How                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| Only one row                     | A second row would also need `id = 1`: the primary key refuses the duplicate.               |
+| The row can't be deleted         | A `BEFORE DELETE` trigger that raises (or the code never deletes it).                       |
+| Exactly one default account      | One column holds one value; `NOT NULL` means it's never empty.                              |
+| The default exists               | The foreign key: `account_id` must be a real account.                                       |
+| Can't delete the default account | The same foreign key: with no `ON DELETE`, SQLite refuses deleting a referenced account.    |
+| `setDefault`                     | One statement, `UPDATE defaults SET account_id = ?`; the foreign key refuses an unknown id. |
+
+Categories work the same through `category_id`. At startup the default account and category are
+created before the row (today `database.service.ts`, the bootstrap rows). The service still checks
+`setDefault` and deletes, with their codes; the table is the fallback.
+
+## Transactions
+
+Decided 2026-11-25 (confirmed 2026-12-06), **implemented 2026-12-06**: each IPC request runs in one
+transaction, so a refused write undoes the whole request. `DatabaseService.transaction(fn)` wraps
+better-sqlite3's, and the global wrapper (`handle`) runs every handler inside it. The repositories'
+and services' own transactions inside it become savepoints, so the request's still decides. A
+prerequisite for the database checks: without it, a refusal undoes only its own statement and
+leaves the earlier writes of the same request in place. Opted out (`{ transaction: false }`):
+`db:backup` and `dev:fail` (async: better-sqlite3 transactions can't span an `await`, and it throws
+if one is tried) and `db:restore` (`ATTACH` can't run inside a transaction; restore opens its own
+around the copy). Later: review whether some belong in the service layer.
+
+## Writing order
+
+Checks run row by row, so some writes must follow an order:
+
+- `setDefault`: unset the old default before setting the new (the unique index checks each row).
+- An anomalous compound: mark its children before the compound.
+- Account create: the account and its envelopes in one transaction (the deferred foreign key waits
+  for the `COMMIT`).
+- At startup: the default account and category before the `defaults` row.
+- The seed and restoring a backup go through every check like any write.
+
+## Write paths
+
+Every method that writes to the database, as of 2026-11-24 (today's code, not the proposal). **Keep it up to date** when a method that writes is added or changed. To add when built: envelope merge, account create with its envelopes. Foreign
+key cascades are writes too, listed after.
+
+| Where                        | Method                                               | Writes                                                                                                                                    |
+| ---------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `AccountRepository`          | `insertAccount`, `updateAccount`, `deleteAccount`    | One account (delete skips the default in its SQL)                                                                                         |
+|                              | `setDefault`                                         | Two accounts: unsets the old default, sets the new (one transaction)                                                                      |
+| `CategoryRepository`         | `insertCategory`, `updateCategory`, `deleteCategory` | One category                                                                                                                              |
+|                              | `setDefault`                                         | Two categories, as for accounts                                                                                                           |
+|                              | `reassignMovements`                                  | Every movement in a category: its `category_id` (bulk)                                                                                    |
+| `EnvelopeRepository`         | `insertEnvelope`, `updateEnvelope`, `deleteEnvelope` | One envelope                                                                                                                              |
+|                              | `setDefault`                                         | Two envelopes of one account, as for accounts                                                                                             |
+|                              | `reassignMovements`                                  | Every allocation of an envelope, movement and periodic: merges amounts into an existing one, deletes the merged, repoints the rest (bulk) |
+| `MovementRepository`         | `insertMovement`, `updateMovement`                   | One movement and its allocations (update deletes and rewrites them; one transaction)                                                      |
+|                              | `confirm`                                            | One movement's `is_tentative`                                                                                                             |
+|                              | `setParent`                                          | One movement's `parent_id`                                                                                                                |
+|                              | `deleteMovement`, `deleteManyMovements`              | Movements and their allocations                                                                                                           |
+| `CompoundMovementRepository` | `insert`, `update`, `delete`                         | One compound (delete unlinks children, `ON DELETE SET NULL`)                                                                              |
+| `PeriodicMovementRepository` | `insert`, `update`                                   | One periodic movement and its allocations (update deletes and rewrites them)                                                              |
+|                              | `setActive`, `setCursor`                             | One column or pair of one periodic movement                                                                                               |
+|                              | `setTags`                                            | Its tag links: deletes and rewrites them                                                                                                  |
+|                              | `delete`                                             | Its tag links, allocations and row                                                                                                        |
+| `TagRepository`              | `insertTag`, `updateTag`, `deleteTag`                | One tag                                                                                                                                   |
+|                              | `addTagToMovement`, `removeTagFromMovement`          | One movement–tag link                                                                                                                     |
+| `TransferRepository`         | `insert`, `delete`                                   | One transfer                                                                                                                              |
+| `PeriodSummaryRepository`    | `insert`, `update`, `delete`                         | One summary (`PeriodSummaryService.upsert` picks insert or update)                                                                        |
+|                              | `markLaterDirty`                                     | Every later summary of an account or envelope: `dirty_state` (bulk)                                                                       |
+|                              | `stampEnvelopeSnapshot`                              | One envelope's summary for one month: budget and savings cap                                                                              |
+|                              | `deleteAllForEnvelope`                               | Every summary of an envelope (bulk)                                                                                                       |
+| `DatabaseService`            | `ensureSchema` (every start)                         | The bootstrap rows: default account, its `Unassigned` envelope, `Uncategorized` category; schema version                                  |
+|                              | `seedExampleData` (via `createExampleData`)          | The demo data, raw SQL into every table (bypasses the services)                                                                           |
+|                              | `restore`                                            | Every table: deletes all rows, copies the backup's in                                                                                     |
+|                              | `dropAllTables`                                      | Drops every table                                                                                                                         |
+
+**Cascades:** deleting an account deletes its envelopes, compounds, periodic movements, transfers
+and summaries (its movements have no cascade, so the delete fails while it has any). Deleting an
+envelope deletes its allocations, transfers and summaries, and clears `overflows_to` and categories'
+`envelope_id` pointing at it. Deleting a movement deletes its allocations and tag links; a periodic
+movement or compound clears `template_id` / `parent_id` on its movements; a tag deletes its links.
+
+## Gaps in today's code
+
+Where today's code doesn't check what it should (from `invariants-v1.md`, 2026-11-22, revised 2026-11-24; tracked in `known-issues.md`):
+
+- **Movement envelopes from another account** aren't refused. (Already in `known-issues.md`.)
+- **Periodic movements can change account** through an update; envelopes other than the default can
+  too. (Movements: fixed 2026-12-06, `FIELD_FINAL` in the service and a trigger.)
+- **Envelope overflow into another account's envelope** isn't refused; the redirect then fails inside
+  the movement create that triggered it.
+- **A default envelope can have a savings cap.** Its overflow would target itself, and is skipped.
+- **Periodic movement envelopes** aren't checked against the template's account, though `logging.md`'s
+  code table says they are.
+- **Movement update** doesn't check the category, doesn't check that the movement exists, and doesn't
+  re-check the tentative suffix when the date changes.
+- **The tentative suffix** is only checked against the previous month (`known-issues.md`).

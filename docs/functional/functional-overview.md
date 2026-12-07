@@ -2,15 +2,17 @@
 
 A local, single-user desktop budgeting app (Angular + Electron + SQLite). One `.sqlite` file per
 install; no network. This document is the high-level map of **what exists, what its rules are, and
-what happens automatically vs. by hand**. For internals see [technical-reference.md](./technical-reference.md).
+what happens automatically vs. by hand**. For internals see [technical-reference.md](./technical-reference.md);
+every rule with its code is in [rules.md](./rules.md), and how each is enforced in
+[rules-enforcement.md](./rules-enforcement.md).
 
 ## Core conventions
 
 - **Money:** integer cents everywhere. Never floats.
 - **Month-oriented:** a movement has an exact date, but aggregation is by **month**. The date is
   mostly ordering/metadata; the "period" is `(account, envelope, year, month)`.
-- **Real vs. statistical:** balances and cash flow always reflect *real* money. Anomaly and compound
-  features only re-slice the *displayed statistics* — they never move money.
+- **Real vs. statistical:** balances and cash flow always reflect _real_ money. Anomaly and compound
+  features only re-slice the _displayed statistics_ — they never move money.
 - **Defaults:** every account has one non-deletable default envelope; there is one default category
   and one default account. Deleting an entity reassigns or cascades rather than orphaning.
 
@@ -19,7 +21,9 @@ what happens automatically vs. by hand**. For internals see [technical-reference
 ## Entities & features
 
 ### Account
+
 The top-level money pool; owns envelopes (and, through them, movements).
+
 - **Rules:** unique name; exactly one default account; a `startingBalance`; can't delete the default.
 - **Automatic:** creating an account auto-creates its non-deletable default envelope. Deleting an
   account cascades → envelopes → movements → allocations/tags.
@@ -27,33 +31,64 @@ The top-level money pool; owns envelopes (and, through them, movements).
   with an anomaly-excluded income/expense variant).
 
 ### Envelope
+
 A named bucket inside an account ("Food", "Savings"). Every movement lives in ≥1 envelope.
+
 - **Fields:** `startingBalance`, optional `budgetCents` (monthly spending cap), optional
   `maxSavingsCents` (savings cap), optional `overflowsTo` (redirect target).
-- **Rules:** unique name; one default per account; can't delete the default. The default mirrors
-  its account, so only its `budgetCents` and `maxSavingsCents` can be edited (name, account,
-  `startingBalance` and `overflowsTo` are locked); `isDefault` only changes through `setDefault`.
-  Deleting a non-default envelope reassigns its movements to the account default (in a transaction).
+- **Rules:** unique name (per account, decided 2026-11-28; today across all accounts); one default
+  per account; can't delete the default. An envelope never
+  moves to another account. The default's `isDefault` only changes through `setDefault`, and the
+  default never overflows: no `overflowsTo` and no `maxSavingsCents`. Its name can change.
+  _(Decided 2026-11-24, not implemented: today the default's name is locked too, and its
+  `maxSavingsCents` is editable.)_
+- **Starting balances** _(decided 2026-11-24 and 2026-11-28, pending with the creation dates in
+  [period-summaries.md](./period-summaries.md))_: an account's and its envelopes' starting balances
+  never change. The account is created together with its envelopes (the default and any others, each
+  a name and a starting balance), whose starting balances must add up to the account's. Any envelope
+  created later starts at 0, even if dated on the account's creation date. To give it money, transfer
+  it from another envelope, or prop it up with an anomalous movement.
+- **Delete:** today it reassigns the envelope's movements to the account default (in a
+  transaction). _(Decided 2026-11-28, pending implementation: only an envelope nothing links to can
+  be deleted, i.e. one created by mistake. One in use is merged instead.)_
+- **Merge** _(decided 2026-11-28, pending implementation)_: envelope A is merged into envelope B of
+  the same account, and A disappears. For two envelopes that turned out to be one ("house food" and
+  "restaurants", with transfers back and forth between them); merging into the default is how an
+  envelope in use goes away. The history stays: every movement and transfer is kept, now under B.
+  - B takes A's starting balance, budget and savings cap (added to its own; no cap if either had
+    none), its allocations (movement and periodic, merged where one already has a B allocation), its
+    transfers (repointed to B), and the overflow targets that pointed at A.
+  - Transfers between A and B are deleted: inside one envelope they'd move nothing.
+  - Refused if A is the default, if A and B are the same, if they're in different accounts, or if B
+    was created after A (A's movements would then predate B).
+  - B's period summaries are recomputed.
 - **Automatic — overflow redirect:** when income lands and the envelope's running balance exceeds
   `maxSavings + budget`, the surplus is auto-transferred to `overflowsTo` (or the account default).
   Triggered by income create/confirm and upward income edits. No cascade (the target isn't re-checked).
-- **Manual:** CRUD, `setDefault`, set caps/budget/overflow.
+- **Manual:** CRUD, `setDefault`, set caps/budget/overflow, merge (pending implementation).
 
 ### Category
+
 Mandatory "what kind" label on a movement ("Groceries", "Rent"). Flat (no subcategories yet).
-- **Fields:** `color`, `emoji`, optional link to an envelope, `isDefault`.
+
+- **Fields:** `color`, `emoji`, optional link to an envelope, `isDefault`. _(Decided 2026-11-25, not
+  implemented: the envelope link goes; categories stay app-wide.)_
 - **Rules:** unique name; one global default; deleting a non-default reassigns its movements to the
   default. Can't delete the default or the last default.
 - **Manual only.** No automatic categorization (rules engine deferred).
 
 ### Tag
+
 Optional free "context" label ("Japan trip"), orthogonal to category; many per movement.
+
 - **Rules:** `UNIQUE(type, name)`. N:M with movements.
 - **Automatic:** unknown tags are auto-created during import.
 - **Manual:** CRUD, attach/detach, filter/aggregate by tag.
 
 ### Movement
+
 The atomic income/expense record.
+
 - **Fields:** name, bank `concept`, `quantityCents`, `isPositive`, date, category, notes, plus
   `envelopeIdMap` (per-envelope split), `templateId` (periodic origin), `isTentative`, `isAnomalous`,
   `parentId` (compound).
@@ -66,14 +101,18 @@ The atomic income/expense record.
   envelope/sign), mark anomalous, confirm (if tentative).
 
 ### Transfer
+
 A first-class envelope→envelope move within one account.
+
 - **Rules:** same account, distinct envelopes, positive amount. Moves no real cash — affects each
   envelope's running balance (`netTransfers`) but never income/expense/cash-flow.
 - **Automatic:** the overflow redirect creates transfers flagged `isAuto`.
 - **Manual:** create/delete manual transfers.
 
 ### Periodic movement (recurring template)
+
 A blueprint that generates real movements over time. Not itself a movement.
+
 - **Fields:** amount, sign, `dayOfMonth`, category, `envelopeIdMap` (default split), tags, `active`,
   a start anchor, and a generation cursor.
 - **Automatic — generation:** on app startup, every active template generates the **tentative**
@@ -88,16 +127,20 @@ A blueprint that generates real movements over time. Not itself a movement.
   Can't delete a template that still has generated instances.
 
 ### Tentative / confirmed
+
 Generated instances are born **tentative** (provisional, unreviewed); manual movements are confirmed.
-- **Rule (reconcile-first):** a *confirmed* movement can't be created in a month while the account's
+
+- **Rule (reconcile-first):** a _confirmed_ movement can't be created in a month while the account's
   **previous** month still holds any tentative — you must review last month first.
 - **Manual — confirm:** clears the flag; overflow redirect (deferred while tentative) fires on confirm.
 - Tentative amounts still count in balances; a period is flagged `tentative` for display only.
 
 ### Compound movement
+
 A lightweight grouping of existing movements (they keep their `parentId`). **Never moves money** —
-it only re-attributes the group's *statistics* into one owner month.
-- **Two shapes:** *grouping* (a trip — children stay individually canonical) and *cancelable* (a
+it only re-attributes the group's _statistics_ into one owner month.
+
+- **Two shapes:** _grouping_ (a trip — children stay individually canonical) and _cancelable_ (a
   dinner repaid by Bizums — the group's **net** is treated as one movement; requires one shared envelope).
 - **Owner month:** where the group's stats collapse to. Defaults to the earliest member's month;
   user-overridable to any member month, or `null` (no re-attribution).
@@ -110,9 +153,11 @@ it only re-attributes the group's *statistics* into one owner month.
   (with or without deleting members).
 
 ### Period summary (the aggregation engine)
+
 A stored monthly snapshot per `(account, envelope, year, month)`: totals, averages, count, cash flow,
 `endingBalance`, `netTransfers`, budget/savings snapshots, notes, plus three alternate stat views
 (without-anomalies, compound-adjusted, compound-adjusted-without-anomalies).
+
 - **Ending-balance chain:** `ending(P) = ending(P−1) + cashFlow(P) + netTransfers(P)`, anchored on the
   first period's starting balance.
 - **Automatic:** created on first activity in a period, updated on movement/transfer changes, deleted
@@ -122,38 +167,41 @@ A stored monthly snapshot per `(account, envelope, year, month)`: totals, averag
 - **Manual:** edit the `notes` field (the only user-editable field).
 
 ### Filter summary
+
 On-the-fly `BasicSummary` for an **arbitrary** movement filter over a month-range — computed, never
 stored (used when the selection isn't a clean whole-envelope-month). Carries no balance/budget fields.
 
 ### Import / Export / Backup
+
 - **Import (CSV, own format):** create-only, all-or-nothing, with a read-only **preview** first.
-  Unmatched category → *Uncategorized*, unmatched envelope → *Unassigned* (both flagged); unknown tags
+  Unmatched category → _Uncategorized_, unmatched envelope → _Unassigned_ (both flagged); unknown tags
   auto-created; rows with bad amount/date/name or split-sum mismatch are excluded and reported.
-  Refused if the target account has tentatives. *(Bank-CSV column mapping and dedup are not built.)*
+  Refused if the target account has tentatives. _(Bank-CSV column mapping and dedup are not built.)_
 - **Export (CSV):** reuses the current movement filter; UTF-8 BOM; refused if any selected movement is
   tentative.
 - **Backup / restore:** whole-database, all-or-nothing; restore validates the file first and rejects a
   non-Financely DB.
 
 ### Settings
+
 `useDefaultDate` / `defaultDate`, color palette, category-icon list. Stored via electron-store (not SQLite).
 
 ---
 
 ## What happens automatically (triggers → effect)
 
-| Trigger | Automatic effect |
-|---|---|
-| Create account | Default envelope created |
-| Movement create/update/delete | Affected period summary created/updated/deleted; later periods marked dirty |
-| Read a dirty period | Ending-balance chain recomputed lazily |
-| Income create / confirm / raised | Over-cap surplus auto-transferred to overflow target |
-| App startup | Overdue periodic instances generated (tentative) |
-| Confirm a tentative | Flag cleared; deferred overflow applied |
-| Envelope budget/cap edited | Current-month summary snapshot re-stamped |
-| Compound drops below 2 members | Auto-dissolves |
-| Anomalous compound | All children forced anomalous |
-| Import unknown tag | Tag auto-created |
+| Trigger                          | Automatic effect                                                            |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| Create account                   | Default envelope created                                                    |
+| Movement create/update/delete    | Affected period summary created/updated/deleted; later periods marked dirty |
+| Read a dirty period              | Ending-balance chain recomputed lazily                                      |
+| Income create / confirm / raised | Over-cap surplus auto-transferred to overflow target                        |
+| App startup                      | Overdue periodic instances generated (tentative)                            |
+| Confirm a tentative              | Flag cleared; deferred overflow applied                                     |
+| Envelope budget/cap edited       | Current-month summary snapshot re-stamped                                   |
+| Compound drops below 2 members   | Auto-dissolves                                                              |
+| Anomalous compound               | All children forced anomalous                                               |
+| Import unknown tag               | Tag auto-created                                                            |
 
 Everything else — categorizing, assigning envelopes, confirming, creating compounds/transfers/
 templates, marking anomalies, importing/exporting — is **manual**.
@@ -171,8 +219,8 @@ Tracked in [known-issues.md](../tracking/known-issues.md) (Backend).
 - **Rules engine** — auto-categorization/assignment, tentative inbox from rules, preview, priority,
   rule-from-movement. (The tentative/confirm plumbing already exists.)
 - **Bank-CSV import** — column mapping, duplicate detection, reconciliation, per-bank profiles, drag-drop.
-- **Visualizations** — treemap, Sankey, balance line, heatmap, stacked bars, waterfall (Plotly). *This
-  and the general frontend consolidation are the current next step.*
+- **Visualizations** — treemap, Sankey, balance line, heatmap, stacked bars, waterfall (Plotly). _This
+  and the general frontend consolidation are the current next step._
 - **Statistics/forecast** — auto-anomaly detection (>2σ), end-of-month forecast, savings goals, budget alerts.
 - **Envelope extras** — notional vs. real balance, exclude-envelope-from-total, month-close snapshots/rollover.
 - **Data/model** — audit log / soft delete, subcategories (`parent_id`), possible category↔tag unification.

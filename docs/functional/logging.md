@@ -79,13 +79,18 @@ to DevTools and sends some entries to the main log, labelled `[renderer]`.
   (`new Logger('AccountPage')`), a small object holding the name and sharing the one set of outputs
   and settings; every entry from it is prefixed `(AccountPage)`. Named by hand: class names are
   minified in production builds.
-- **No personal data in the log** (movement names, amounts, notes): ids and counts only.
-  electron-log's hooks can filter or rewrite any entry before it's written.
+- **Personal data in the log** (relaxed 2026-12-06): an error's details (`error-handling.md`,
+  _Error details_) are logged as they are, after the code (`FIELD_INVALID
+Movement.quantityCents=-5`). The logger doesn't build a message; only the frontend does, from the
+  code's template. The values are mostly ids and dates; at worst an amount or a name (`DUPLICATE`:
+  an account, envelope, category, tag or periodic movement name), which is fine. What's still not
+  logged by hand: movement names and notes (no template carries them). electron-log's hooks can
+  filter or rewrite any entry before it's written, if a value ever needs hiding.
 - **Source maps without the source:** `sourcesContent: false` in
   `electron/esbuild.config.mjs`. Stacks still map to the `.ts` files and lines; the installed app
   doesn't ship the TypeScript text, and the maps are a third of the size (`app.js.map` 568 → 185 KB).
 
-### Error kinds
+### Fault: whose error it is
 
 **A code names a rule.** Each `AppErrorCode` says which domain rule was broken
 (`MOVEMENT_NAME_REQUIRED`: a movement has a name; `TRANSFER_CROSS_ACCOUNT`: a transfer stays within
@@ -94,137 +99,52 @@ check. A new rule gets a new code. A generic code (`INTEGRITY_CHECK_FAILED`, `UN
 so it carries what the rule would have said: a message saying which check failed, or the original
 error as its cause.
 
-**Severity stays in the code; the kind stays in the docs.** `ERROR_SEVERITY` (shared) keeps each
-code's default severity, and a throw can still override it. The kind isn't in the code: it groups the
-codes here, says whose problem each one is, and decides its severity. The frontend only needs the
-severity (how to show it), and the backend logs by it.
+**Severity stays in the code; the fault stays in the docs.** `ERROR_SEVERITY` (shared) keeps each
+code's default severity, and a throw can still override it. The fault isn't in the code: it says who
+the error blames (the user, the frontend or the backend), and decides its severity. Each code's fault
+is in `rules.md`, _Rules inventory_. The frontend only needs the severity (how to show it), and the
+backend logs by it.
 
-| Kind      | Meaning                                                                        | Severity  | Logged at | Examples                                                                                       |
-| --------- | ------------------------------------------------------------------------------ | --------- | --------- | ---------------------------------------------------------------------------------------------- |
-| `content` | A valid request the data refuses: the user's doing, expected                   | `warning` | `info`    | `PERIODIC_NAME_DUPLICATE`, `CONSTRAINT_VIOLATION`, `RESTORE_INVALID_FILE`                      |
-| `shape`   | A malformed request: the frontend should never send it, so it's a frontend bug | `error`   | `error`   | `*_NAME_REQUIRED`, `*_AMOUNT_INVALID`, `MOVEMENT_SPLIT_SUM_MISMATCH`, `TRANSFER_SAME_ENVELOPE` |
-| `failure` | The backend failed (the 500s)                                                  | `error`   | `error`   | `UNKNOWN`, `BACKUP_FAILED`, `INTEGRITY_CHECK_FAILED`                                           |
+| Fault      | Meaning                                                                        | Severity  | Logged at | Examples                                                         |
+| ---------- | ------------------------------------------------------------------------------ | --------- | --------- | ---------------------------------------------------------------- |
+| `user`     | A valid request the data refuses: the user's doing, expected                   | `warning` | `info`    | `DUPLICATE`, `ENVELOPE_IN_USE`, `RESTORE_INVALID_FILE`           |
+| `frontend` | A malformed request: the frontend should never send it, so it's a frontend bug | `error`   | `error`   | `FIELD_REQUIRED`, `SPLIT_SUM_MISMATCH`, `TRANSFER_SAME_ENVELOPE` |
+| `backend`  | The backend failed (the 500s)                                                  | `error`   | `error`   | `UNKNOWN`, `BACKUP_FAILED`, `INTEGRITY_CHECK_FAILED`             |
 
-`content` means nothing failed, the user just has to change something: a warning. `shape` and
-`failure` both mean the code is wrong and should be looked at; they differ only in which side, which
+Renamed 2026-12-06: `user` was `content`, `frontend` was `shape`, `backend` was `failure`.
+
+`user` means nothing failed, the user just has to change something: a warning. `frontend` and
+`backend` both mean the code is wrong and should be looked at; they differ only in which side, which
 the user doesn't care about: an error. The log level follows the severity the error ends up with
 (`warning` → `info`, `error` → `error`), so an overridden severity is logged at its own level.
 
 Until 2026-11-19 every code was `warning` except `UNKNOWN` and `BACKUP_FAILED`; applying the table,
-every `shape` and `failure` code is now `error` (a red toast instead of a yellow one).
+every `frontend` and `backend` code is now `error` (a red toast instead of a yellow one).
 
 **The test:** Two criteria help inform the decision:
 
-1.  _is the error the user's fault?_ If the user made the mistake -> content -> warning. If not, then the code is wrong. If the frontend code is wrong -> shape -> error. If the backend code is wrong -> failure -> error.
+1.  _is the error the user's fault?_ If the user made the mistake -> `user` -> warning. If not, then the code is wrong. If the frontend code is wrong -> `frontend` -> error. If the backend code is wrong -> `backend` -> error.
 2.  _could the frontend have prevented it?_ Required fields, formats, ranges, sums within
     the request, and anything the screen has the data to rule out (e.g. `COMPOUND_CROSS_ACCOUNT`: the
-    frontend shouldn't let you try): `shape`. What only the database can tell at that moment (duplicates,
-    not found, in use) or a file the user picked: `content`. **When in doubt, `shape`:** a false `warn`
+    frontend shouldn't let you try): `frontend`. What only the database can tell at that moment
+    (duplicates, in use) or a file the user picked: `user`. **When in doubt, `frontend`:** a false `warn`
     costs a look; a missed frontend bug costs more.
 
-- It commits the frontend to validating every `shape` rule before sending. Until a form does, its
-  `shape` errors show up as `error` entries (and error toasts): that's the signal.
-- A `shape` error could also come from someone tampering with the renderer. Possible, not expected:
+- It commits the frontend to validating every `frontend` rule before sending. Until a form does, its
+  `frontend` errors show up as `error` entries (and error toasts): that's the signal.
+- A `frontend` error could also come from someone tampering with the renderer. Possible, not expected:
   a false positive to keep in mind, not a case to design for.
 - Thrown errors that aren't `AppError`s become `UNKNOWN` and are logged at `error`. A constraint
-  error becomes `CONSTRAINT_VIOLATION` (`content`), logged at `info` with SQLite's message (table and
+  error the backend can't map becomes `CONSTRAINT_VIOLATION` (`backend` from 2026-12-06: the
+  duplicates it used to cover get mapped to `DUPLICATE`), logged with SQLite's message (table and
   column, no values).
 
-### Kind of each code (reviewed 2026-11-18)
+### Not found and integrity checks
 
-Applying the test above, leaning `shape` when in doubt. `failure` also covers the backend's own
-invariants: a state the database should never be in.
-
-**\*** Reviewed and accepted as that kind, but it depends on how the frontend is built (what a screen
-has loaded, where an action is offered): it may change, or be read another way.
-
-**HTTP** is the status code it would be in a web API: a label that groups codes by theme, nothing
-sends it.
-
-| HTTP  | Theme                                                                                                                 |
-| ----- | --------------------------------------------------------------------------------------------------------------------- |
-| `400` | Bad request: a field is missing or malformed, on its own                                                              |
-| `403` | Forbidden: never allowed on this item (the default account, envelope, category)                                       |
-| `404` | Not found: the item (or the membership) the request names doesn't exist                                               |
-| `409` | Conflict: allowed in general, but the current state blocks it (a duplicate, already done, pending tentatives, in use) |
-| `422` | Unprocessable: each field is fine, but together, or against the data they point to, they break a rule                 |
-| `500` | The backend failed, or found itself in a state it shouldn't be in                                                     |
-
-| Code                                 | Kind        | HTTP | When it's thrown                                                                                                                                                                                                          |
-| ------------------------------------ | ----------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MOVEMENT_NAME_REQUIRED`             | `shape`     | 400  | Empty name                                                                                                                                                                                                                |
-| `MOVEMENT_AMOUNT_INVALID`            | `shape`     | 400  | Amount isn't a valid number of cents                                                                                                                                                                                      |
-| `MOVEMENT_DATE_INVALID`              | `shape`     | 400  | Not a valid date (also for compound children and periodic instances)                                                                                                                                                      |
-| `MOVEMENT_CATEGORY_REQUIRED`         | `shape`     | 400  | No category                                                                                                                                                                                                               |
-| `MOVEMENT_ENVELOPE_REQUIRED`         | `shape`     | 400  | Empty envelope allocation                                                                                                                                                                                                 |
-| `MOVEMENT_ID_INVALID`                | `shape`     | 400  | Bulk delete given ids that aren't positive integers                                                                                                                                                                       |
-| `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`  | `content`\* | 409  | Creating a confirmed movement, or confirming one, while the account's previous month still has a tentative. The frontend can prevent it: the previous month's summary has a `tentative` flag (later months aren't marked) |
-| `MOVEMENT_NOT_TENTATIVE`             | `shape`     | 409  | Confirming a movement that isn't tentative: only tentatives may be sent                                                                                                                                                   |
-| `MOVEMENT_SPLIT_SUM_MISMATCH`        | `shape`     | 422  | Split shares don't add up to the total                                                                                                                                                                                    |
-| `MOVEMENT_SPLIT_AMOUNT_INVALID`      | `shape`     | 400  | A split share isn't a positive amount                                                                                                                                                                                     |
-| `MOVEMENT_SPLIT_ENVELOPE_INVALID`    | `shape`     | 400  | A split share's envelope id isn't valid                                                                                                                                                                                   |
-| `MOVEMENT_NOT_FOUND`                 | `shape`     | 404  | A request names a movement that doesn't exist (see _Not found_ below)                                                                                                                                                     |
-| `PERIODIC_NAME_REQUIRED`             | `shape`     | 400  | Empty name                                                                                                                                                                                                                |
-| `PERIODIC_NAME_DUPLICATE`            | `content`   | 409  | Another periodic movement has that name                                                                                                                                                                                   |
-| `PERIODIC_AMOUNT_INVALID`            | `shape`     | 400  | Amount isn't a valid number of cents                                                                                                                                                                                      |
-| `PERIODIC_DAY_INVALID`               | `shape`     | 400  | Day of the month out of range                                                                                                                                                                                             |
-| `PERIODIC_ACCOUNT_REQUIRED`          | `shape`     | 400  | No account                                                                                                                                                                                                                |
-| `PERIODIC_CATEGORY_REQUIRED`         | `shape`     | 400  | No category                                                                                                                                                                                                               |
-| `PERIODIC_ENVELOPE_REQUIRED`         | `shape`     | 400  | No envelope, or an envelope from another account                                                                                                                                                                          |
-| `PERIODIC_NOT_FOUND`                 | `shape`     | 404  | A request names a periodic movement that doesn't exist                                                                                                                                                                    |
-| `PERIODIC_DELETE_HAS_INSTANCES`      | `content`\* | 409  | Deleting one that already created movements. A periodic movement doesn't hold its instances, so a screen that offers delete without its detail can't know                                                                 |
-| `PERIODIC_DATE_FUTURE`               | `shape`     | 422  | Creating an instance for a future date: the screen shouldn't offer it                                                                                                                                                     |
-| `PERIODIC_ALREADY_INSTANTIATED`      | `shape`     | 409  | "Create now" when this month's instance exists: the button belongs to that periodic movement, so the screen has its last month created                                                                                    |
-| `COMPOUND_NAME_REQUIRED`             | `shape`     | 400  | Empty name                                                                                                                                                                                                                |
-| `COMPOUND_NOT_FOUND`                 | `shape`     | 404  | A request names a compound that doesn't exist                                                                                                                                                                             |
-| `COMPOUND_TOO_FEW_CHILDREN`          | `shape`     | 422  | Fewer than two movements                                                                                                                                                                                                  |
-| `COMPOUND_CROSS_ACCOUNT`             | `shape`     | 422  | Movements from different accounts                                                                                                                                                                                         |
-| `COMPOUND_CHILD_SPLIT`               | `shape`     | 422  | A split movement as a child                                                                                                                                                                                               |
-| `COMPOUND_CHILD_PERIODIC`            | `shape`     | 422  | A periodic instance as a child                                                                                                                                                                                            |
-| `COMPOUND_CHILD_TENTATIVE`           | `shape`     | 422  | A tentative movement as a child                                                                                                                                                                                           |
-| `COMPOUND_CHILD_ALREADY_PARENTED`    | `shape`     | 409  | A movement already in another compound                                                                                                                                                                                    |
-| `COMPOUND_CHILD_NOT_MEMBER`          | `shape`     | 404  | Removing a movement that isn't in the compound                                                                                                                                                                            |
-| `COMPOUND_CANCELABLE_MULTI_ENVELOPE` | `shape`     | 422  | A cancelable compound's movements in more than one envelope                                                                                                                                                               |
-| `COMPOUND_OWNER_MONTH_INVALID`       | `shape`     | 422  | Owner month half set, or not one of the children's months                                                                                                                                                                 |
-| `COMPOUND_ANOMALY_CHILD_CONFLICT`    | `shape`     | 409  | Un-marking a child as anomalous while its compound is anomalous                                                                                                                                                           |
-| `CATEGORY_NAME_REQUIRED`             | `shape`     | 400  | Empty name                                                                                                                                                                                                                |
-| `CATEGORY_DELETE_DEFAULT`            | `shape`     | 403  | Deleting the default category: the screen shouldn't offer it                                                                                                                                                              |
-| `CATEGORY_NO_DEFAULT`                | `failure`   | 500  | No default category exists to move movements to: the database is in a state it shouldn't be                                                                                                                               |
-| `CATEGORY_NOT_FOUND` (new)           | `shape`     | 404  | A request names a category that doesn't exist (`category:getById`)                                                                                                                                                        |
-| `ACCOUNT_NAME_REQUIRED`              | `shape`     | 400  | Empty name                                                                                                                                                                                                                |
-| `ACCOUNT_DELETE_DEFAULT`             | `shape`     | 403  | Deleting the default account: the screen shouldn't offer it                                                                                                                                                               |
-| `ACCOUNT_NOT_FOUND`                  | `shape`     | 404  | A request names an account that doesn't exist                                                                                                                                                                             |
-| `ENVELOPE_NAME_REQUIRED`             | `shape`     | 400  | Empty name                                                                                                                                                                                                                |
-| `ENVELOPE_ACCOUNT_REQUIRED`          | `shape`     | 400  | No account                                                                                                                                                                                                                |
-| `ENVELOPE_UPDATE_DEFAULT`            | `shape`     | 403  | Changing a locked field of a default envelope                                                                                                                                                                             |
-| `ENVELOPE_DELETE_DEFAULT`            | `shape`     | 403  | Deleting a default envelope: the screen shouldn't offer it                                                                                                                                                                |
-| `ENVELOPE_NO_ACCOUNT`                | (removed)   |      | Goes away with `envelopes.account_id NOT NULL` (below). Its other case, an envelope that doesn't exist, becomes `ENVELOPE_NOT_FOUND`                                                                                      |
-| `ENVELOPE_ACCOUNT_NO_DEFAULT`        | `failure`   | 500  | The envelope's account has no default envelope: the database is in a state it shouldn't be                                                                                                                                |
-| `ENVELOPE_ORPHAN_DEFAULT`            | (removed)   |      | Goes away with `envelopes.account_id NOT NULL` (below)                                                                                                                                                                    |
-| `ENVELOPE_NOT_FOUND`                 | `shape`     | 404  | A request names an envelope that doesn't exist                                                                                                                                                                            |
-| `ENVELOPE_BUDGET_NEGATIVE`           | `shape`     | 400  | Negative budget                                                                                                                                                                                                           |
-| `ENVELOPE_MAXSAVINGS_NEGATIVE`       | `shape`     | 400  | Negative savings cap                                                                                                                                                                                                      |
-| `ENVELOPE_OVERFLOWS_TO_SELF`         | `shape`     | 422  | An envelope set to overflow into itself                                                                                                                                                                                   |
-| `TRANSFER_SAME_ENVELOPE`             | `shape`     | 422  | From and to are the same envelope                                                                                                                                                                                         |
-| `TRANSFER_AMOUNT_INVALID`            | `shape`     | 400  | Amount isn't a valid number of cents                                                                                                                                                                                      |
-| `TRANSFER_CROSS_ACCOUNT`             | `shape`     | 422  | Envelopes from different accounts                                                                                                                                                                                         |
-| `TRANSFER_DATE_INVALID`              | `shape`     | 400  | Not a valid date                                                                                                                                                                                                          |
-| `TRANSFER_NOT_FOUND`                 | `shape`     | 404  | A request names a transfer that doesn't exist                                                                                                                                                                             |
-| `PERIODSUMMARY_NOT_FOUND`            | `shape`     | 404  | Editing the notes of a month that has no summary. (The getter returns `null` instead, below)                                                                                                                              |
-| `TAG_TYPE_REQUIRED`                  | `shape`     | 400  | Empty tag type                                                                                                                                                                                                            |
-| `TAG_NAME_REQUIRED`                  | `shape`     | 400  | Empty tag name                                                                                                                                                                                                            |
-| `TAG_NOT_FOUND` (new)                | `shape`     | 404  | A request names a tag that doesn't exist (`tag:getById`)                                                                                                                                                                  |
-| `EXPORT_CONTAINS_TENTATIVE`          | `content`   | 409  | Exporting while there are tentative movements; the user must confirm them first                                                                                                                                           |
-| `IMPORT_ACCOUNT_HAS_TENTATIVE`       | `content`   | 409  | Importing into an account with tentative movements; same                                                                                                                                                                  |
-| `IMPORT_MISSING_COLUMNS`             | `content`   | 422  | The CSV the user picked lacks required columns                                                                                                                                                                            |
-| `RESTORE_INVALID_FILE`               | `content`   | 422  | The file the user picked isn't a valid backup                                                                                                                                                                             |
-| `CONSTRAINT_VIOLATION`               | `content`   | 409  | A SQLite constraint failed: in practice a duplicate name (accounts, envelopes, categories)                                                                                                                                |
-| `INCORRECT_PARAMETERS`               | (removed)   |      | Split into the three codes below (_Integrity checks_)                                                                                                                                                                     |
-| `PERIODSUMMARY_ALREADY_EXISTS` (new) | `shape`     | 409  | Creating a summary for a period that has one. A screen that offers it has tried to load that period's summary first                                                                                                       |
-| `PERIODSUMMARY_PERIOD_EMPTY` (new)   | `shape`     | 422  | Creating a summary for a period with no movements and no transfers                                                                                                                                                        |
-| `INTEGRITY_CHECK_FAILED` (new)       | `failure`   | 500  | One of the backend's own checks on its own data failed: a state its queries or the database should never produce. Always thrown with a message saying what was found (_Integrity checks_)                                 |
-| `BACKUP_FAILED`                      | `failure`   | 500  | Writing the backup failed                                                                                                                                                                                                 |
-| `UNKNOWN`                            | `failure`   | 500  | Anything unexpected                                                                                                                                                                                                       |
+Each code's fault is in `rules.md`, _Rules inventory_ (moved there 2026-12-06; the per-code list
+that was here covered today's codes and is in the git history). Its HTTP theme per code was
+dropped (2026-12-06): the error details say more. Its "when it's thrown" is the rule itself, and the
+writes that break it (`rules-enforcement.md`, _Per code_).
 
 **Not found** (decided 2026-11-19). Neither side ever makes up an id: every id the frontend sends
 came from an item the backend gave it, and every id the backend uses came from a request or from
@@ -233,7 +153,7 @@ Which code it gets depends on whose:
 
 | The id came from…                                                                                                                | Whose data is stale                          | Code                                                                                                                                                                           |
 | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The caller: a parameter, or an object built from ids (a `Period`)                                                                | The caller's (for a request, the frontend's) | `*_NOT_FOUND` (`shape`, 404): "what you gave me doesn't exist"                                                                                                                 |
+| The caller: a parameter, or an object built from ids (a `Period`)                                                                | The caller's (for a request, the frontend's) | `*_NOT_FOUND` (`frontend`, 404): "what you gave me doesn't exist"                                                                                                              |
 | The method itself: an id read from a stored row (a movement's envelope), or anything looked up after the parameters were checked | The backend's                                | `INTEGRITY_CHECK_FAILED`, with a message: "your request was fine, but something it needed is missing" (`'envelope 7 of movement 12 not found in PeriodSummaryService.create'`) |
 
 The rule applies to every method, not only to requests. How the code follows it:
@@ -318,12 +238,12 @@ backend has already logged it at its severity's level.
 
 The test: **who needs to act, and when?**
 
-| Level   | Meaning                                                  | Examples                                                                                                                                                              |
-| ------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `error` | Something failed that shouldn't have: a bug or a failure | `AppError`s of severity `error` (`shape`, `failure`), a startup failure, a renderer crash, unhandled frontend errors (not `AppError`s)                                |
-| `warn`  | Something was off, but the app coped                     | A corrupt setting reset to its default, a fallback used, an import row that couldn't be read and was skipped                                                          |
-| `info`  | Milestones and changes, a few lines per user action      | App started (version), database migrated, backup written, restore done, import committed (count), movement 123 deleted, `AppError`s of severity `warning` (`content`) |
-| `debug` | Detail for hunting a bug: frequent and internal          | Every IPC call (channel, duration, outcome), every SQL statement, navigation                                                                                          |
+| Level   | Meaning                                                  | Examples                                                                                                                                                           |
+| ------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `error` | Something failed that shouldn't have: a bug or a failure | `AppError`s of severity `error` (`frontend`, `backend`), a startup failure, a renderer crash, unhandled frontend errors (not `AppError`s)                          |
+| `warn`  | Something was off, but the app coped                     | A corrupt setting reset to its default, a fallback used, an import row that couldn't be read and was skipped                                                       |
+| `info`  | Milestones and changes, a few lines per user action      | App started (version), database migrated, backup written, restore done, import committed (count), movement 123 deleted, `AppError`s of severity `warning` (`user`) |
+| `debug` | Detail for hunting a bug: frequent and internal          | Every IPC call (channel, duration, outcome), every SQL statement, navigation                                                                                       |
 
 **`debug` comes from three hooks, not hundreds of calls:**
 
@@ -348,11 +268,11 @@ statements.
   (`electron/ipc/database.handler.ts`) throws `BACKUP_FAILED` with the copy's error as its cause.
 - **`message`: what our own check found** (`'movement 12 is in account 2, the period is account 1'`).
   It goes in `Error.message` after the code (`INTEGRITY_CHECK_FAILED: movement 12…`), so it's in the
-  stack's first line too; without it, the message is the code alone. Ids and counts only, no
-  personal data.
+  stack's first line too; without it, the message is the code alone. Mostly ids and counts; no
+  movement names or notes (_Design_, personal data).
 
-**Both stay in the main process:** the envelope carries only code and severity, and the renderer's
-copy is rebuilt from them. (`electron/tsconfig.json`'s `lib` includes `es2022.error` for the
+**Both stay in the main process:** the envelope carries code, severity, details and reason, and the
+renderer's copy is rebuilt from them. (`electron/tsconfig.json`'s `lib` includes `es2022.error` for the
 `cause` option's types; Node supports it.)
 
 **How the log writes them** (`describeError` in `electron/log-format.ts`): the error's
@@ -397,7 +317,7 @@ export const SEVERITY_LOG_LEVEL: Record<ErrorSeverity, LogLevel> = {
 
 - **Every level takes the same arguments:** an error alone, or a message with the error behind it
   (if any). The first argument decides: a string is the message. (`info` and `debug` were first
-  planned as message-only; the same form everywhere is simpler, and the wrapper logs `content`
+  planned as message-only; the same form everywhere is simpler, and the wrapper logs `user`
   `AppError`s at `info` with the error.)
 - The options object holds only the switches, rarely used; positional booleans
   (`log.error(e, true, false)`) wouldn't say what they mean.

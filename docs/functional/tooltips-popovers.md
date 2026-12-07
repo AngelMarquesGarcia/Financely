@@ -44,13 +44,13 @@ inside.
 
 `imports: [HlmPopoverImports]`. Inputs on `hlm-popover`:
 
-| Input | Default | |
-|---|---|---|
-| `side` | `bottom` | `top`, `right`, `bottom` or `left`; flips to the opposite side when there's no room. Ours. |
-| `align` | `center` | `start`, `center` or `end`: which edges line up with the trigger's. |
-| `sideOffset` | 6 | Gap from the trigger in px (ours; spartan's is 0). |
-| `attachTo` | the trigger | An element to anchor to instead, for a popover opened from code. |
-| `closeOnOutsidePointerEvents` | on | Whether clicking outside closes it. |
+| Input                         | Default     |                                                                                            |
+| ----------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| `side`                        | `bottom`    | `top`, `right`, `bottom` or `left`; flips to the opposite side when there's no room. Ours. |
+| `align`                       | `center`    | `start`, `center` or `end`: which edges line up with the trigger's.                        |
+| `sideOffset`                  | 6           | Gap from the trigger in px (ours; spartan's is 0).                                         |
+| `attachTo`                    | the trigger | An element to anchor to instead, for a popover opened from code.                           |
+| `closeOnOutsidePointerEvents` | on          | Whether clicking outside closes it.                                                        |
 
 The rest of spartan's inputs (`state`, `autoFocus`, `scrollStrategy`…) work as in spartan's docs.
 

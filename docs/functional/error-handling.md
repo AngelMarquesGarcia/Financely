@@ -8,8 +8,8 @@ How errors travel from the backend to the user, and what gets logged. Agreed 202
 
 1. **Services throw.** `throw new AppError(code)`, or `new AppError(code, { severity, cause, message })`
    (`shared/error-codes.ts`): `severity` overrides the code's default for that case, `cause` is an
-   error that was caught and turned into this code, `message` is what a check found (ids and counts
-   only). `cause` and `message` are for the log; they never leave the main process.
+   error that was caught and turned into this code, `message` is what a check found (mostly ids and
+   counts). `cause` and `message` are for the log; they never leave the main process.
 2. **The backend wrapper catches.** Every handler is registered with `handle(channel, fn)`
    (`electron/ipc/ipc-utils.ts`), the only place that calls `ipcMain.handle`. `fn` gets
    `(event, ...args)`: `event` describes who sent the request (`event.sender` is the calling window),
@@ -20,13 +20,23 @@ How errors travel from the backend to the user, and what gets logged. Agreed 202
    ```ts
    type IpcResult<T> =
      | { ok: true; data: T } // IpcSuccess<T>
-     | { ok: false; code: AppErrorCode; severity: ErrorSeverity }; // IpcFailure
+     | {
+         ok: false;
+         code: AppErrorCode;
+         severity: ErrorSeverity;
+         details?: ErrorDetail[];
+         reason?: string;
+       }; // IpcFailure
    ```
 
-   - An `AppError` keeps its code and severity.
-   - A SQLite constraint error (its `code` starts with `SQLITE_CONSTRAINT`: UNIQUE, NOT NULL, foreign
-     key) becomes `CONSTRAINT_VIOLATION`. It's the normal path for duplicate names that have no code
-     of their own (accounts, envelopes, categories).
+   - An `AppError` keeps its code, severity, details and reason (_Error details_ below).
+   - A SQLite constraint error (its `code` starts with `SQLITE_CONSTRAINT`) becomes the code it maps
+     to (`electron/repository/sqlite-errors.ts`; `rules-enforcement.md`, _Mapping its errors to
+     codes_): a trigger's or named `CHECK`'s own code, `NOT NULL` → `FIELD_REQUIRED`, `UNIQUE` →
+     `DUPLICATE`, a foreign key → `REFERENCE_INVALID`, anything else `CONSTRAINT_VIOLATION`. The
+     mapped `AppError` is what gets logged, with the SQLite error as its cause.
+   - **Each request runs in one transaction** (`handle`'s `transaction` option, on by default): a
+     throw undoes every write the request made (`rules-enforcement.md`, _Transactions_).
    - Anything else becomes `UNKNOWN`. Internals (stack, SQL, paths) never reach the renderer.
 
    **Every failure is logged here**, in the main process, with the channel and the error itself (its
@@ -38,7 +48,7 @@ How errors travel from the backend to the user, and what gets logged. Agreed 202
 
 3. **`ElectronService` unwraps.** Every method goes through its private `call()`, which unwraps on the
    Promise itself (`request.then(unwrap)`): `ok: true` gives the data; `ok: false` rejects with an
-   `AppError` rebuilt from the **code and severity the backend sent**. So a call either returns a
+   `AppError` rebuilt from the **code, severity, details and reason the backend sent**. So a call either returns a
    correct value or fails; it never returns an error as a value. Calls start right away, not on
    subscribe, and because the unwrapping is on the Promise, a failed call nobody subscribed to still
    reaches the global handler.
@@ -79,9 +89,10 @@ its backend cases use the dev-only `dev:fail` call (`electron/ipc/dev.handler.ts
 **A backend error during a request:**
 
 1. The service throws.
-2. The wrapper turns it into `{ ok: false, code, severity }` and logs it, with the original error
-   and the channel, at its severity's level. Anything that isn't an `AppError` (or a SQLite
-   constraint error, which becomes `CONSTRAINT_VIOLATION`) is sent as `UNKNOWN`: the equivalent of
+2. The wrapper rolls back the request's transaction, turns the error into `{ ok: false, code,
+severity, details?, reason? }` and logs it, with the channel, at its severity's level. Anything
+   that isn't an `AppError` (or a SQLite constraint error, which is mapped to its code) is sent as
+   `UNKNOWN`: the equivalent of
    an HTTP 500, something that went wrong and shouldn't have. (Anything that could be foreseen should
    be an `AppError` with its own code instead.)
 3. `ElectronService` rebuilds the `AppError` and the call's Observable errors with it.
@@ -146,15 +157,69 @@ which errors get recorded, the interface) is in `logging.md`.
 
 A shared table (`ERROR_SEVERITY`, `shared/error-codes.ts`) gives each `AppErrorCode` its default
 severity. A failure is only ever a `warning` or an `error`; `info` and `success` aren't failures. The
-test: **is it the user's doing, or the code's?** (revised 2026-11-19; each code's kind is in
-`logging.md`, _Error kinds_).
+test: **is it the user's doing, or the code's?** (revised 2026-11-19; each code's fault is in
+`rules.md`, _Rules inventory_; the faults in `logging.md`, _Fault_).
 
-| Severity  | When                                                                                                                               | Examples                                                                               |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `warning` | The user's doing (`content`): a valid request the data refuses; the user can fix it                                                | `PERIODIC_NAME_DUPLICATE`, `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`, `CONSTRAINT_VIOLATION` |
-| `error`   | The code's: a request the frontend shouldn't have sent (`shape`, e.g. not found, a missing field) or a backend failure (`failure`) | `MOVEMENT_NAME_REQUIRED`, `ENVELOPE_NOT_FOUND`, `UNKNOWN`, `BACKUP_FAILED`             |
+| Severity  | When                                                                                                                                              | Examples                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `warning` | The user's doing (fault `user`): a valid request the data refuses; the user can fix it                                                            | `PERIODIC_NAME_DUPLICATE`, `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`, `ENVELOPE_IN_USE` |
+| `error`   | The code's: a request the frontend shouldn't have sent (fault `frontend`, e.g. not found, a missing field) or a backend failure (fault `backend`) | `MOVEMENT_NAME_REQUIRED`, `ENVELOPE_NOT_FOUND`, `UNKNOWN`, `BACKUP_FAILED`        |
 
 The severity is a guide: the frontend can show any error with a different one.
+
+## Error details (decided 2026-12-06; implemented 2026-12-06)
+
+The codes are generic for the families plus specific ones for the rest (`rules.md`). An
+error carries what it's about as an optional list of `(entity, field, value)` details, each part
+optional, plus an optional `reason`; each code has one message template built from them, so the same
+error always reads the same. The details cross IPC with the code and severity (`IpcFailure`), and
+go into the error's message after the code, so the log has them too (`FIELD_FINAL
+Movement.accountId=2`). A detail may carry more than its message uses (context for debugging), but
+only what the message needs is required.
+
+**In the code:** `AppError`'s `details` and `reason` (`shared/error-codes.ts`); the templates are
+`TEMPLATES` in the frontend's `ErrorTextService`, so far for the generic codes. A template that
+lacks the details it needs (a foreign key's error names nothing) falls back to the code's fixed
+text. The specific codes get their templates as each entity switches to the new codes
+(`tracking/implementation-plan.md`, 1.5).
+
+| Code                                                                          | Details                                                            | Message                                                                                        |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `FIELD_REQUIRED`                                                              | (entity, field)                                                    | `{entity}.{field}` is not set                                                                  |
+| `FIELD_INVALID`                                                               | (entity, field, value), reason                                     | `{entity}.{field}` = `{value}` needs to be `{reason}` (short form: invalid `{entity}.{field}`) |
+| `FIELD_FINAL`                                                                 | (entity, field)                                                    | Attempted to modify `{entity}.{field}`                                                         |
+| `FIELDS_INCOMPLETE`                                                           | (entity, field1), (entity, field2)                                 | `{entity}.{field1}` is set while `{entity}.{field2}` is null                                   |
+| `REFERENCE_INVALID`                                                           | (entity, field, value), (other entity)                             | `{entity}.{field}` = `{value}` references no existing `{OtherEntity}`                          |
+| `REFERENCE_CROSS_ACCOUNT`                                                     | (entity, accountId, value), (other entity, accountId, value)       | `{entity}` from account `{a}` points to a `{OtherEntity}` from account `{b}`                   |
+| `DUPLICATE`                                                                   | (entity, field, value), one per field                              | `{entity}` with `{field}` = `{value}` already exists                                           |
+| `SPLIT_SUM_MISMATCH`                                                          | (entity, id), (entity, total field, value), reason: the parts' sum | `{entity}` `{id}` has `{field}` = `{value}`, but its parts add up to `{sum}`                   |
+| `DATE_BEFORE_START`                                                           | (entity, field, value), (parent entity, creationDate, value)       | `{entity}.{field}` (`{value}`) is before `{Parent}.creationDate` (`{value}`)                   |
+| `NOT_FOUND`                                                                   | (entity, id or field, value)                                       | `{entity}` with `{field}` = `{value}` not found                                                |
+| `ID_INVALID`                                                                  | (entity, id, value)                                                | `{entity}` got an invalid id `{value}`                                                         |
+| `DEFAULT_DELETE`                                                              | (entity, id)                                                       | Attempted to delete the default `{entity}`                                                     |
+| `DEFAULT_MISSING`                                                             | (entity), (Account, id) for an envelope                            | There is no default `{entity}` (should never happen)                                           |
+| `ENVELOPE_STARTING_BALANCE_NOT_ZERO`                                          | (Envelope, startingBalance, value)                                 | A new envelope must start at 0, got `{value}`                                                  |
+| `ENVELOPE_OVERFLOWS_TO_SELF`                                                  | (Envelope, id)                                                     | Envelope `{id}` can't overflow into itself                                                     |
+| `ENVELOPE_DEFAULT_CAN_OVERFLOW`                                               | (Envelope, id), (Envelope, maxSavingsCents or overflowsTo, value)  | Default envelope `{id}` can't have `{field}` set                                               |
+| `ENVELOPE_IN_USE`                                                             | (Envelope, id), reason: what links to it                           | Envelope `{id}` is used by `{n}` movements, `{m}` transfers                                    |
+| `ENVELOPE_MERGE_INTO_SELF`                                                    | (Envelope, id)                                                     | Envelope `{id}` can't be merged into itself                                                    |
+| `MOVEMENT_NOT_TENTATIVE`                                                      | (Movement, id)                                                     | Movement `{id}` isn't tentative                                                                |
+| `MOVEMENT_TENTATIVE_NOT_LAST`                                                 | (Movement, date, value), (Movement, id) of the earlier tentative   | Movement `{id}` on `{date}` is still tentative                                                 |
+| `COMPOUND_CHILD_ALREADY_PARENTED`                                             | (Movement, id), (Movement, parentId, value)                        | Movement `{id}` already belongs to compound `{parentId}`                                       |
+| `COMPOUND_CHILD_SPLIT`, `COMPOUND_CHILD_PERIODIC`, `COMPOUND_CHILD_TENTATIVE` | (Movement, id)                                                     | Movement `{id}` is split / a periodic instance / tentative                                     |
+| `COMPOUND_CHILD_NOT_MEMBER`                                                   | (Movement, id), (CompoundMovement, id)                             | Movement `{id}` isn't in compound `{id}`                                                       |
+| `COMPOUND_TOO_FEW_CHILDREN`                                                   | (CompoundMovement, id), reason: the count                          | Compound `{id}` would have `{n}` children                                                      |
+| `COMPOUND_CANCELABLE_MULTI_ENVELOPE`                                          | (CompoundMovement, id), the envelope ids                           | Cancelable compound `{id}` spans envelopes `{ids}`                                             |
+| `COMPOUND_ANOMALY_CHILD_CONFLICT`                                             | (CompoundMovement, id), (Movement, id)                             | Child `{id}` of anomalous compound `{id}` isn't anomalous                                      |
+| `PERIODIC_DELETE_HAS_INSTANCES`                                               | (PeriodicMovement, id), reason: the count                          | Periodic movement `{id}` has `{n}` instances                                                   |
+| `PERIODIC_ALREADY_INSTANTIATED`                                               | (PeriodicMovement, id), (Movement, id)                             | Periodic movement `{id}` already has this month's instance                                     |
+| `PERIODIC_DATE_FUTURE`                                                        | (PeriodicMovement, id), (Movement, date, value)                    | Periodic movement `{id}` can't be instantiated on `{date}`: it's after the current month       |
+| `TRANSFER_SAME_ENVELOPE`                                                      | (Transfer, fromEnvelopeId, value)                                  | A transfer can't go from envelope `{value}` to itself                                          |
+| `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`                                         | (PeriodSummary, field, value)                                      | An account-level summary can't have `{field}` = `{value}`                                      |
+| `EXPORT_CONTAINS_TENTATIVE`, `IMPORT_ACCOUNT_HAS_TENTATIVE`                   | (Account, id)                                                      | Account `{id}` has tentative movements                                                         |
+| `IMPORT_MISSING_COLUMNS`                                                      | (field), one per missing column                                    | The imported file is missing the columns `{fields}`                                            |
+| `CONSTRAINT_VIOLATION`                                                        | SQLite's `table.column`, when it gives one                         | The database refused the write                                                                 |
+| `RESTORE_INVALID_FILE`, `BACKUP_FAILED`, `INTEGRITY_CHECK_FAILED`, `UNKNOWN`  | None (the cause goes to the log)                                   | A fixed text per code ("Backup failed", "Something went wrong")                                |
 
 ## Possible expansion: notices
 

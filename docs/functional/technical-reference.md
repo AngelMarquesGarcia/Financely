@@ -17,8 +17,8 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
   with `static from(dto)`. **Handlers are the only conversion boundary** — they map T→class on the way
   in; services never see wire types for entities; structured clone serializes classes back out.
 - **Errors:** services throw `AppError(AppErrorCode.X)`; `handle()` turns every outcome into an
-  `IpcResult` envelope (SQLite constraint errors → `CONSTRAINT_VIOLATION`, the rest → `UNKNOWN`,
-  logged); the renderer's `ErrorTextService` resolves codes to text (i18n seam). Full flow:
+  `IpcResult` envelope, each request in one transaction (SQLite constraint errors → the code they
+  map to, the rest → `UNKNOWN`, logged); the renderer's `ErrorTextService` resolves codes to text (i18n seam). Full flow:
   `error-handling.md`.
 - **Money/date:** integer cents; dates stored as ISO `YYYY-MM-DD` text, converted Date↔ISO in the
   repository (TZ-stable via local components). Month comparisons use `strftime('%m')−1` (0-indexed).
@@ -75,6 +75,31 @@ the envelope to `overflowsTo` (or the account default), flagged `isAuto`, dated 
 Uses the period's frozen snapshot, not live envelope values. Fired only for confirmed income; transfers
 never trigger it (no cascade). Not reversed when the source income later shrinks.
 
+## Envelope merge (pending implementation)
+
+Decided 2026-11-28 (`functional-overview.md`, _Envelope_; `API_CONTRACT.md`, `merge`). Merging A
+into B, one transaction, in this order:
+
+1. **Checks:** both exist, same account, A isn't the default, A ≠ B, `B.creationDate ≤
+A.creationDate` (so none of A's rows predates B).
+2. **Envelope values:** B's `startingBalance += A's`. This is the one write allowed to change a FINAL
+   starting balance: the trigger that guards it lets it through while the merge's flag row exists
+   (`rules-enforcement.md`). B's `budgetCents` and `maxSavingsCents` become the sums (null if either
+   is null). The overflow fires when the balance passes budget + cap; each envelope was under its
+   own before, so the merged one stays under the sum, and past auto-transfers stay valid.
+3. **Allocations:** `reassignAllocations` (today's delete already has it) for `movement_envelope` and
+   the periodic allocations: amounts are added where an owner has both, the rest are repointed. Each
+   movement's sum is unchanged; a compound child keeps exactly one allocation.
+4. **Transfers:** delete those between A and B (inside one envelope they net to zero, and would
+   break `TRANSFER_SAME_ENVELOPE`), then repoint the rest from A to B.
+5. **Overflow targets:** `overflows_to = A` becomes B; B's own becomes null if it was A.
+6. **Delete A.** Nothing links to it any more, so the `NO ACTION` foreign keys let it go.
+7. **Summaries:** drop A's; mark B's from A's creation month on `MODIFIED`, so the usual cleaning
+   recomputes them (decided 2026-12-06, before the rework). The account's are unchanged: its total
+   doesn't move. The rework will replace this step (recompute, or nothing if summaries stop being
+   stored). Caveats: their frozen budget/cap snapshots stay B's own, and a later month read alone
+   can anchor on a still-`MODIFIED` earlier one (like bug 2, `period-summaries.md`).
+
 ## Periodic generation
 
 Cursor = `(lastCreatedYear, lastCreatedMonth)` (null ⇒ nothing generated). `generateDueForAll` (startup)
@@ -124,6 +149,9 @@ Envelope split = `Food:12.50|Fun:3.00`. Tags = `type/name` items joined by `|` (
   (not a file swap); a non-Financely DB is rejected (`RESTORE_INVALID_FILE`).
 
 ## Key invariants
+
+The full list, with codes, the writes that can break each rule and where it's enforced, is in
+[rules.md](./rules.md) (how each is enforced: [rules-enforcement.md](./rules-enforcement.md)).
 
 - `sum(movement_envelope.amount) == movement.quantity_cents`.
 - `ending(P) = ending(P−1) + cashFlow(P) + netTransfers(P)`; balances identical with/without any

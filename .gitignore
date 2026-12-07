@@ -61,3 +61,6 @@ resources/personal/
 
 # The dev log file (launched with --log-file); the packaged app writes to <userData>/logs/
 /logs/
+
+# Ephemeral notes on the current work
+docs/tracking/current-work.md

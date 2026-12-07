@@ -18,6 +18,7 @@ JSDoc, so the IDE shows them on hover.
 ## 1. Blocking presets: Alert, Confirm, Prompt
 
 Rules that apply to all three:
+
 - They only open as the direct result of a user action (convention; code can't enforce it).
 - At most one is open at a time. Opening a second one while one is open **throws**.
 - Each returns an observable that emits once and completes. The dialog opens immediately, whether or
@@ -194,8 +195,16 @@ Example:
 const p = this.notifications
   .createPrompt({ title: 'New envelope', confirmText: 'Create' })
   .addText('Each envelope gets its own monthly budget.')
-  .addTextInput('name', { label: 'Name', required: true, validators: [maxLength(40, 'At most 40 characters.')] })
-  .addNumberInput('budget', { label: 'Monthly budget', initial: 0, validators: [min(0, "Can't be negative.")] })
+  .addTextInput('name', {
+    label: 'Name',
+    required: true,
+    validators: [maxLength(40, 'At most 40 characters.')],
+  })
+  .addNumberInput('budget', {
+    label: 'Monthly budget',
+    initial: 0,
+    validators: [min(0, "Can't be negative.")],
+  })
   .addCheckbox('rollover', { label: 'Roll over what is left' });
 
 this.notifications.openPrompt(p).subscribe((r) => {
@@ -204,6 +213,7 @@ this.notifications.openPrompt(p).subscribe((r) => {
 ```
 
 Behaviour:
+
 - Opening a `Prompt` with no inputs throws (also rejected at compile time where feasible).
 - A field's error shows below it once the user has left it.
 - Confirm is disabled while any check fails. It uses `aria-disabled`, not `disabled`, so it can still
@@ -238,6 +248,7 @@ popupInfo(title: string, text?: string): void;
 ```
 
 Behaviour:
+
 - Toasts last `TOAST_DURATION_MS` (4000) with a countdown in the right slot, paused on hover; click
   closes early. Popups stay until × or click.
 - Stack: expanded, at most `MAX_VISIBLE_NOTIFICATIONS` (15; the `maxVisible` signal, tunable on the

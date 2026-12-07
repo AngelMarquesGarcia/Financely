@@ -1,0 +1,192 @@
+# Implementation plan: enforcing the rules
+
+Written 2026-12-06 from the order in `next-steps.md` (_Order_). What to build, in which order, and
+what each step touches. The rules are in `functional/rules.md`, how they're enforced in
+`functional/rules-enforcement.md`, the error details in `functional/error-handling.md`. Tick steps
+off as they're done; delete this file when the plan is finished (record what's left in
+`next-steps.md`).
+
+## Decisions
+
+The step that needs each is in brackets.
+
+All agreed 2026-12-06:
+
+1. **Which handlers skip the transaction** [1.1]. Async ones can't be inside one (`db:backup`,
+   `dev:fail`), and `db:restore` can't either (`ATTACH` refuses to run in a transaction).
+   `handle(channel, fn)` wraps in a transaction by default; an option (`{ transaction: false }`)
+   opts out, used by those three.
+2. **The movement's account** [1.5, Movement]. Today create books every movement on the default
+   account, so refusing a cross-account envelope (`REFERENCE_CROSS_ACCOUNT`) would break every
+   movement on another account. Create takes `accountId` from the request (required); the frontend
+   fills it from the selected account. The `getStats` tests that rely on the bug get the right
+   account.
+3. **The existing database** [every schema change]. `ensureSchema` uses `CREATE TABLE IF NOT
+EXISTS`, so a changed table (a named `CHECK`, `NO ACTION`, a new column) never reaches an
+   existing database. New triggers and indexes do. After a step that changes a table, wipe and
+   reseed (`db:dropAll` + `db:seedExample`); re-import personal data if needed. No migrations
+   (`SCHEMA_VERSION` stays 1).
+4. **`ENVELOPE_IN_USE` is implemented with the merge** [2.3]. Delete stays and refuses an envelope
+   in use; until then, today's delete (allocations moved to the default) stays as it is.
+5. **`PERIODIC_DATE_FUTURE`** [1.5, Periodic movement]: kept as in `rules.md`.
+6. **Detail values in the log** [1.2]: logged as they are, after the code; the logger builds no
+   message (`logging.md`, _Design_).
+7. **Set rules** [1.5]: the service checks the input, and the repository method re-checks what it
+   wrote (one `SUM` or `COUNT`), as in `rules-enforcement.md`.
+
+## Phase 1: enforcement for today's data
+
+One commit per step. Every step: tests, `change_history.md` (Spanish, append-only), and the docs it
+changes (`rules-enforcement.md` _Per code_ and _Write paths_, `API_CONTRACT.md` errors,
+`rules.md` _Rules inventory_ (each new code's fault), `known-issues.md` for each gap closed).
+
+### 1.1 Transactions ✔ (2026-12-06)
+
+- `DatabaseService.transaction(fn)`, wrapping better-sqlite3's (nested calls become savepoints, so
+  the repositories' own transactions keep working).
+- `handle` (`electron/ipc/ipc-utils.ts`) runs each handler inside it; the opt-out from decision 1.
+- Tests (`ipc-utils.test.ts`): a handler that writes and then throws leaves nothing written; an
+  opted-out async handler still works.
+- Closes `known-issues.md`: _The create path isn't one transaction_.
+
+### 1.2 Error details and mapping ✔ (2026-12-06)
+
+- `shared/error-codes.ts`: `AppError` gains `details?: ErrorDetail[]` (`{ entity?, field?, value? }`)
+  and `reason?: string`. Add the generic codes (`FIELD_REQUIRED`, `FIELD_INVALID`, `FIELD_FINAL`,
+  `FIELDS_INCOMPLETE`, `REFERENCE_INVALID`, `REFERENCE_CROSS_ACCOUNT`, `DUPLICATE`, `NOT_FOUND`,
+  `ID_INVALID`, `DEFAULT_DELETE`, `DEFAULT_MISSING`…) with their severities. Today's codes stay
+  until 1.5 replaces them.
+- `shared/ipc-result.ts`: `IpcFailure` carries `details` and `reason`.
+- `toFailure`: an `AppError` passes its details; a SQLite error is mapped
+  (`rules-enforcement.md`, _Mapping its errors to codes_): a trigger's or a named `CHECK`'s
+  `CODE:Entity.field`, `NOT NULL` → `FIELD_REQUIRED`, `UNIQUE` → `DUPLICATE`, foreign key →
+  `REFERENCE_INVALID`. A column → field map (`movements.quantity_cents` → `Movement.quantityCents`).
+  Anything unmapped stays `CONSTRAINT_VIOLATION`.
+- Logging: `describeError` (`electron/log-format.ts`) prints the details after the code (decision 6).
+- Faults (renamed 2026-12-06 from kinds, `logging.md` _Fault_): update the comments in
+  `shared/error-codes.ts` that point to `logging.md`; `CONSTRAINT_VIOLATION` becomes severity
+  `error` (fault `backend`: duplicates now map to `DUPLICATE`).
+- Frontend: `ElectronService` rebuilds the `AppError` with its details; `error-text.service.ts`
+  builds the message from the code's template (`error-handling.md`, _Error details_).
+- `ID_INVALID`: one helper the handlers call on every incoming id (a positive integer).
+- Tests: `toFailure` for each SQLite error kind; the frontend message for a code with details.
+
+### 1.3 Vertical slice: `FIELD_FINAL` on `Movement.accountId` ✔ (2026-12-06)
+
+One rule through every layer, before the rest:
+
+1. Trigger in `ensureSchema` (`database.service.ts`): `BEFORE UPDATE OF account_id ON movements`
+   raising `FIELD_FINAL:Movement.accountId`.
+2. Service: movement update compares with the stored row and throws `FIELD_FINAL` with the details
+   (it's a gap today: `known-issues.md`).
+3. Tests: the service refuses it; a raw `UPDATE` (bypassing the service) arrives as the same code and
+   field through `toFailure`; the IPC result carries the details.
+4. Frontend: the message shows (checked in the running app with a dev trigger, `dev:fail` style).
+
+Stop here and review with the user: adjust the format before repeating it.
+
+**Done 2026-12-06 (1.1–1.3), as built:**
+
+- `DatabaseService.transaction`; `handle(channel, fn, { transaction })`, opted out by `db:backup`,
+  `db:restore` and `dev:fail`.
+- `AppError` `details` and `reason`, folded into its message after the code (so the log has them
+  without a second formatter); `IpcFailure` carries them; `unwrap` rebuilds them.
+- `electron/repository/sqlite-errors.ts` maps SQLite's errors; the wrapper logs the mapped
+  `AppError` with the SQLite error as its cause. `CONSTRAINT_VIOLATION` is severity `error` now.
+- Generic codes added (`FIELD_REQUIRED` … `SPLIT_SUM_MISMATCH`; `DATE_BEFORE_START` waits for 2.1);
+  `MOVEMENT_ID_INVALID` replaced by `ID_INVALID`. Frontend templates for the generic codes.
+- `validId` / `validIds` on every handler's id arguments (ids inside entities: 1.5).
+- The trigger `final_movement_account_id`; movement update throws `FIELD_FINAL` first.
+- Tests: `handle-db.test.ts` (real database: rollback, nested savepoints, the trigger through IPC,
+  the service check), `sqlite-errors.test.ts`, `ipc-utils.test.ts`, the frontend specs. Tried in the
+  app: `/test/logging-and-errors`, _Database rule (a real trigger)_, shows "Attempted to modify
+  Movement.accountId." and logs `AppError: FIELD_FINAL Movement.accountId ← SqliteError: …`.
+
+### 1.4 Defaults
+
+- The `defaults` table (default account and category) replaces their `is_default` columns; the
+  repositories fill `isDefault` with the subquery. The default envelope: the computed `default_for`
+  column and the deferred foreign key from `accounts.id` (`rules-enforcement.md`, _Defaults_).
+- Bootstrap rows in one transaction, in order (account and envelope, category, then `defaults`).
+- `setDefault` and the deletes keep their service checks, with the new codes (`DEFAULT_DELETE`,
+  `DEFAULT_MISSING`).
+- Tests: every row of the two _Guarantee_ tables, including a raw write that breaks each one.
+
+### 1.5 Per entity
+
+Each entity in one commit: switch its codes (`rules.md`, _From today's codes_), the service checks
+for every rule in its _Rules by entity_ section, the database checks (named `CHECK`s, triggers,
+`NOT NULL`, booleans `NOT NULL DEFAULT 0`), the indexes it needs, and the gaps it closes. Frontend:
+the templates for its codes. Order, simplest first:
+
+- [ ] **Account**: name NOT EMPTY, unique; `FIELD_FINAL` on what's final.
+- [ ] **Category**: name, colour.
+- [ ] **Tag**: `color` NOT EMPTY (new); unique `(type, name)`.
+- [ ] **Envelope**: name unique per account (today unique app-wide: becomes `UNIQUE(account_id,
+name)`); `ENVELOPE_DEFAULT_CAN_OVERFLOW` (`setDefault` clears both); `ENVELOPE_OVERFLOWS_TO_SELF`;
+      `overflowsTo` in the same account (gap); account FINAL (gap). `ENVELOPE_IN_USE` waits for 2.3.
+- [ ] **Transfer**: `TRANSFER_SAME_ENVELOPE` as a `CHECK`; both envelopes in its account.
+- [ ] **Movement**: decision 2; envelopes in its account (gap); update checks the category, that it
+      exists, the tentative rule (gap); `MOVEMENT_TENTATIVE_NOT_LAST` as the full suffix check
+      (replaces `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`; closes its known issue); `is_tentative` can't go
+      back to 1; `SPLIT_SUM_MISMATCH` and at least one allocation (set rules, decision 7).
+- [ ] **Compound movement**: the `COMPOUND_*` rules; children before an anomalous compound (writing
+      order); `ownerYear` ≥ 1970 (new).
+- [ ] **Periodic movement**: envelopes in its account (gap); account FINAL (gap); `startYear` ≥ 1970
+      (new); `template_id` becomes `NO ACTION` (`PERIODIC_DELETE_HAS_INSTANCES`); decision 5.
+
+**Indexes**, added in the entity step that needs them (today there are only
+`idx_movement_envelopes_envelope`, `idx_periodic_movement_envelopes_envelope`, `idx_movements_parent`
+and the unique ones):
+
+| Index                                                      | For                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `movements(account_id, date)`                              | The tentative suffix check; the earliest movement (`DATE_BEFORE_START`)  |
+| `movements(template_id)`                                   | The foreign key check on periodic delete; finding a template's instances |
+| `movements(category_id)`                                   | The foreign key check on category delete; reassigning a category         |
+| `transfers(from_envelope_id)`, `transfers(to_envelope_id)` | The foreign key checks on envelope delete; an envelope's transfers       |
+| `envelopes(account_id)`                                    | An account's envelopes; the cascade on account delete                    |
+| `envelopes(overflows_to)`                                  | The foreign key on envelope delete                                       |
+| `movement_tags(tag_id)`, `periodic_movement_tags(tag_id)`  | The cascades on tag delete                                               |
+
+Each checked with `EXPLAIN QUERY PLAN` on the query it's for; dropped if SQLite doesn't use it.
+
+## Phase 2: changes to the data's shape
+
+Each with its own enforcement, one commit each. No period summary changes beyond what's listed
+(the rest is recorded for the rework in `period-summaries.md`).
+
+### 2.1 Creation dates
+
+- `creation_date` on accounts and envelopes (NOT NULL, a valid date); an envelope's not before its
+  account's. Types, `from()`, repositories, API (create and update take it), seed.
+- `DATE_BEFORE_START`: service checks and triggers on movements, transfers, and on the creation
+  date moving past the earliest dated row (`rules.md`, Account and Envelope).
+
+### 2.2 Starting balances on the envelopes
+
+- Account create takes its envelopes (name and starting balance pairs); the starting balances add up
+  to the account's (`SPLIT_SUM_MISMATCH`, a set rule); envelopes created later start at 0
+  (`ENVELOPE_STARTING_BALANCE_NOT_ZERO`); starting balances FINAL (triggers). API and frontend
+  types change.
+- The summary chain's first value already reads the envelope's starting balance
+  (`startingBalanceFor`): on a fresh database nothing else changes (decision 3).
+
+### 2.3 Envelope merge
+
+- `merge(fromId, intoId)`, the steps in `technical-reference.md` (_Envelope merge_), the
+  `write_flags` table for the starting balance, summaries marked `MODIFIED`.
+- In the same step (decision 4): delete refuses an envelope in use (`ENVELOPE_IN_USE`); the foreign
+  keys from allocations and transfers become `NO ACTION`. Closes `known-issues.md`: _Deleting an
+  envelope deletes its transfers_.
+- Docs: remove "pending implementation" from `functional-overview.md`, `API_CONTRACT.md` and
+  `technical-reference.md`.
+
+### Maybe in this phase
+
+Other shape changes already decided, if they fit: remove `Category.envelopeId` (`next-steps.md`,
+_Work queued_); the `YearMonth` type.
+
+## Then
+
+Reassess (`next-steps.md`, _Order_ step 3).
