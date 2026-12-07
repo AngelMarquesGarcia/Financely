@@ -24,12 +24,14 @@ every rule with its code is in [rules.md](./rules.md), and how each is enforced 
 
 The top-level money pool; owns envelopes (and, through them, movements).
 
-- **Rules:** unique name; exactly one default account; a `startingBalance`; can't delete the default.
+- **Rules:** unique name; exactly one default account; a `startingBalance` (FINAL); can't delete the
+  default.
 - **Creation date** (implemented 2026-12-07): the day the account starts. Nothing in it is dated
   before: no movement, no envelope, no transfer, no periodic movement's first instance. Moving it
   earlier is always allowed; later only up to its envelopes' creation dates. Importing older
   movements moves it back to the earliest one.
-- **Automatic:** creating an account auto-creates its non-deletable default envelope. Deleting an
+- **Create:** the account is created with its envelopes (each a name and a starting balance; the
+  first is its non-deletable default), the starting balances adding up to the account's. Deleting an
   account cascades → envelopes → movements → allocations/tags.
 - **Manual:** CRUD, `setDefault`, view aggregate stats (`getStats`: totals, balance, envelope count,
   with an anomaly-excluded income/expense variant).
@@ -48,10 +50,11 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in �
   own account. The default's `isDefault` only changes through `setDefault`, and the default never
   overflows: no `overflowsTo` and no `maxSavingsCents` (`setDefault` clears both). Its name can
   change. (Implemented 2026-12-07.)
-- **Starting balances** _(decided 2026-11-24 and 2026-11-28, pending with the creation dates in
-  [period-summaries.md](./period-summaries.md))_: an account's and its envelopes' starting balances
+- **Starting balances** _(decided 2026-11-24 and 2026-11-28, implemented 2026-12-07)_: an account's
+  and its envelopes' starting balances
   never change. The account is created together with its envelopes (the default and any others, each
-  a name and a starting balance), whose starting balances must add up to the account's. Any envelope
+  a name and a starting balance; the first is the default), whose starting balances must add up to
+  the account's. Any envelope
   created later starts at 0, even if dated on the account's creation date. To give it money, transfer
   it from another envelope, or prop it up with an anomalous movement.
 - **Delete:** today it reassigns the envelope's movements to the account default (in a

@@ -1,4 +1,5 @@
-import { AccountT, AccountStats } from '@shared/types';
+import { AccountT, AccountStats, NewEnvelopeT } from '@shared/types';
+import { AppError, AppErrorCode } from '@shared/error-codes';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
 import { dateToISO, isoToDate } from './date-utils';
@@ -23,6 +24,55 @@ export class AccountRepository {
         startingBalance: account.startingBalance,
         creationDate: dateToISO(account.creationDate),
       }).lastInsertRowid;
+  }
+
+  /**
+   * The account with its envelopes, the first one its default, all created the same day. One
+   * transaction (the account's foreign key to its default envelope waits for the COMMIT); then the
+   * written starting balances are re-checked against the account's (a set rule,
+   * docs/functional/rules-enforcement.md).
+   */
+  insertWithEnvelopes(
+    account: Omit<AccountT, 'id' | 'isDefault'>,
+    envelopes: NewEnvelopeT[],
+  ): number {
+    const insertEnvelope = this.db.prepare(
+      `INSERT INTO ${tables.envelopes} (name, account_id, is_default, starting_balance, creation_date)
+       VALUES (?, ?, ?, ?, ?)`,
+    );
+    return this.db.transaction(() => {
+      const id = Number(this.insertAccount(account));
+      envelopes.forEach((e, i) =>
+        insertEnvelope.run(
+          e.name,
+          id,
+          i === 0 ? 1 : 0,
+          e.startingBalance,
+          dateToISO(account.creationDate),
+        ),
+      );
+      this.recheckStartingBalances(id);
+      return id;
+    })();
+  }
+
+  /** SPLIT_SUM_MISMATCH unless its envelopes' starting balances add up to its own. */
+  private recheckStartingBalances(id: number): void {
+    const row = this.db
+      .prepare(
+        `SELECT starting_balance AS total,
+           (SELECT COALESCE(SUM(starting_balance), 0) FROM ${tables.envelopes} WHERE account_id = a.id) AS sum
+         FROM ${tables.accounts} a WHERE id = ?`,
+      )
+      .get(id) as { total: number; sum: number };
+    if (row.sum === row.total) return;
+    throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
+      details: [
+        { entity: 'Account', field: 'id', value: id },
+        { entity: 'Account', field: 'startingBalance', value: row.total },
+      ],
+      reason: String(row.sum),
+    });
   }
 
   getAllAccounts(): AccountT[] {

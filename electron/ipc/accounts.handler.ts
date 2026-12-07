@@ -2,7 +2,7 @@ import { Channels } from './channels';
 import { handle, validId } from './ipc-utils';
 import { existing } from '../services/checks';
 import { accountService } from '../services/account.service';
-import { AccountT } from '@shared/types';
+import { AccountT, NewEnvelopeT } from '@shared/types';
 import { Account } from '@shared/domain';
 
 export function registerAccountHandlers(): void {
@@ -10,8 +10,21 @@ export function registerAccountHandlers(): void {
     Channels.ACCOUNT_CREATE,
     (
       _event,
-      arg: { name: string; creationDate: Date; description?: string; startingBalance?: number },
-    ) => accountService.create(arg.name, arg.creationDate, arg.description, arg.startingBalance),
+      arg: {
+        name: string;
+        creationDate: Date;
+        startingBalance: number;
+        envelopes: NewEnvelopeT[];
+        description?: string;
+      },
+    ) =>
+      accountService.create(
+        arg.name,
+        arg.creationDate,
+        arg.startingBalance,
+        arg.envelopes,
+        arg.description,
+      ),
   );
 
   handle(Channels.ACCOUNT_GET_ALL, () => accountService.getAll());

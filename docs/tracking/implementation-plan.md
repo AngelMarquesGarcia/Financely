@@ -225,7 +225,7 @@ envelopes (they bound the rest). Movement and periodic updates now delete the al
 writing the row. The overflow redirect is dated no earlier than either envelope (`known-issues.md`).
 No new index (`rules-enforcement.md`, _Creation dates_).
 
-### 2.2 Starting balances on the envelopes
+### 2.2 Starting balances on the envelopes ✔ (2026-12-07)
 
 - Account create takes its envelopes (name and starting balance pairs); the starting balances add up
   to the account's (`SPLIT_SUM_MISMATCH`, a set rule); envelopes created later start at 0
@@ -233,6 +233,14 @@ No new index (`rules-enforcement.md`, _Creation dates_).
   types change.
 - The summary chain's first value already reads the envelope's starting balance
   (`startingBalanceFor`): on a fresh database nothing else changes (decision 3).
+
+**Done 2026-12-07, as built:** `account.create(name, creationDate, startingBalance, envelopes,
+description?)`, `envelopes` a list of `NewEnvelopeT` (`{ name, startingBalance }`); **the first is the
+default**. The service checks the list (not empty, names, whole cents, no duplicate names, the sum);
+`AccountRepository.insertWithEnvelopes` writes the account and its envelopes in one transaction and
+re-sums them (`recheckStartingBalances`). `final_account_starting_balance` and
+`final_envelope_starting_balance` triggers (the merge's exception comes in 2.3). The tests'
+`createAccount` passes one envelope with the account's starting balance.
 
 ### 2.3 Envelope merge
 

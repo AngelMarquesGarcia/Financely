@@ -22,6 +22,7 @@ import { envelopeRepository } from '../../repository/envelope-repository.service
 import { movementService } from '../../services/movement.service';
 import { compoundMovementService } from '../../services/compound-movement.service';
 import { envelopeService } from '../../services/envelope.service';
+import { accountService } from '../../services/account.service';
 import { transferService } from '../../services/transfer.service';
 import { Period, PeriodSummary, Envelope, Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
@@ -290,10 +291,12 @@ describe('PeriodSummaryService', () => {
   });
 
   it('anchors the first period ending balance on the envelope startingBalance', () => {
-    const accId = defaultAccountId();
-    const envId = Number(createEnvelope('Anchored Envelope', accId, 50000));
+    const accId = accountService.create('Anchored', EARLY, 50000, [
+      { name: 'Anchored Envelope', startingBalance: 50000 },
+    ]);
+    const envId = envelopeService.getAll().find((e) => e.accountId === accId)!.id;
     movementService.create(
-      defaultAccountId(),
+      accId,
       'Deposit',
       null,
       30000,

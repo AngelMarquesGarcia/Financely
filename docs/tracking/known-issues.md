@@ -135,9 +135,6 @@ Recorded so they aren't lost; none is blocking. (From the July change history.)
   (cascades to envelopes, movements and tags).
 - **Bulk editing of "this month's movements", excluding budgets from the total, keyboard shortcuts:**
   parking lot.
-- **Set envelopes' starting balances when creating an account.** Let the user create envelopes at the
-  same time as the account and split the account's starting balance across them. Envelopes created any
-  other way must have `startingBalance = 0`.
 
 ---
 

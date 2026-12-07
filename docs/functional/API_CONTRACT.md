@@ -567,17 +567,25 @@ exactly one). Errors: `NOT_FOUND` (no category with that id).
 
 The top-level money pool. See [`AccountT`](../shared/types.ts).
 
-### `create(name, creationDate, description?, startingBalance?)`
+### `create(name, creationDate, startingBalance, envelopes, description?)`
 
 `account:create`
 
-- **What it does:** Creates the account **and** auto-creates its non-deletable default envelope
-  (named the same as the account, created the same day), in one transaction. `creationDate`
-  (required, a `Date`) is the day the account starts: nothing in it can be dated before
-  (`DATE_BEFORE_START`).
-- **Returns:** `Promise<number | bigint>` — new account id.
-- **Errors:** `FIELD_REQUIRED` (empty name, no creation date), `DUPLICATE` (a name in use),
-  `FIELD_INVALID` (a starting balance that isn't whole cents, an invalid creation date).
+- **What it does:** Creates the account **with its envelopes**, in one transaction, all created on
+  `creationDate`. `envelopes` is a list of `NewEnvelopeT` (`{ name, startingBalance }`); **the first
+  one is the account's default** (non-deletable). Their starting balances must add up to the
+  account's `startingBalance` (2026-12-07). Starting balances are FINAL: an envelope created later
+  starts at 0. `creationDate` (required, a `Date`) is the day the account starts: nothing in it can be
+  dated before (`DATE_BEFORE_START`).
+- **Returns:** `Promise<number>` — new account id.
+- **Errors:**
+  - `FIELD_REQUIRED` — empty name, no creation date, no starting balance; (Account.envelopes) an
+    empty list; (Envelope.name) an envelope without a name.
+  - `DUPLICATE` — (Account.name) a name in use; (Envelope.name) two envelopes with one name.
+  - `FIELD_INVALID` — a starting balance (the account's or an envelope's) that isn't whole cents, an
+    invalid creation date.
+  - `SPLIT_SUM_MISMATCH` (Account, Account.startingBalance, reason: the envelopes' sum) — the
+    envelopes' starting balances don't add up to the account's (re-checked on the written rows).
 
 ### `getAll()`
 
@@ -591,7 +599,8 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 
 `account:update` — `Promise<boolean>`.
 
-- **Errors:** `NOT_FOUND`, then as `create`. (Renaming/editing the default account itself is allowed —
+- **Errors:** `NOT_FOUND`; `FIELD_FINAL` (Account.startingBalance) — changed; then as `create`'s
+  field errors. (Renaming/editing the default account itself is allowed —
   only its _deletion_ is blocked; contrast with envelopes, where the default only accepts budget / savings-cap edits.)
   `DATE_BEFORE_START` (Envelope.creationDate, Account.creationDate): the creation date moved past
   one of its envelopes' (move those first). Moving it earlier is always allowed.
@@ -629,7 +638,8 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 
 `envelope:create`
 
-`creationDate` (required, a `Date`): the day it starts, not before its account's.
+`creationDate` (required, a `Date`): the day it starts, not before its account's. `startingBalance`
+must be 0 (or left out): only the envelopes created with their account have one.
 
 - **Returns:** `Promise<number | bigint>` — new envelope id.
 - **Errors:**
@@ -639,6 +649,8 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
     negative or not whole cents; an invalid `creationDate`.
   - `DATE_BEFORE_START` (Envelope.creationDate, Account.creationDate) — before its account's
     creation date (the same day is fine).
+  - `ENVELOPE_STARTING_BALANCE_NOT_ZERO` (Envelope.startingBalance) — a starting balance other
+    than 0.
   - `DUPLICATE` — the name is in use in that account (names are unique per account).
   - `REFERENCE_CROSS_ACCOUNT` — `overflowsTo` is an envelope of another account.
 
@@ -660,11 +672,11 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
   - `NOT_FOUND`.
-  - `FIELD_FINAL` — the update changes `accountId`, or `isDefault` (use `setDefault` instead).
-    Compared against the stored row.
+  - `FIELD_FINAL` — the update changes `accountId` or `startingBalance`, or `isDefault` (use
+    `setDefault` instead). Compared against the stored row.
   - As `create`, plus `ENVELOPE_OVERFLOWS_TO_SELF` (`overflowsTo === envelope.id`) and
     `ENVELOPE_DEFAULT_CAN_OVERFLOW` (the default envelope with a `maxSavingsCents` or an
-    `overflowsTo`: it never overflows). The default's name, budget and starting balance can change.
+    `overflowsTo`: it never overflows). The default's name and budget can change.
   - `DATE_BEFORE_START` — the creation date moved before its account's (Envelope.creationDate,
     Account.creationDate), or past the earliest thing dated in it: a movement (Movement.date), a
     transfer (Transfer.date) or a periodic movement's first instance (PeriodicMovement.startMonth),

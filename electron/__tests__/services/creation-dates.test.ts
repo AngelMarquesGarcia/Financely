@@ -81,12 +81,14 @@ describe('Creation dates — the services', () => {
   beforeEach(() => resetTestDb());
 
   it('account create needs a valid creation date; its default envelope gets the same', () => {
-    expect(() => accountService.create('No date', null as unknown as Date)).toThrow(
-      'FIELD_REQUIRED Account.creationDate',
-    );
-    expect(() => accountService.create('Bad date', new Date('nope'))).toThrow(
-      /^FIELD_INVALID Account\.creationDate=.* \(a valid date\)/,
-    );
+    expect(() =>
+      accountService.create('No date', null as unknown as Date, 0, [
+        { name: 'E', startingBalance: 0 },
+      ]),
+    ).toThrow('FIELD_REQUIRED Account.creationDate');
+    expect(() =>
+      accountService.create('Bad date', new Date('nope'), 0, [{ name: 'E', startingBalance: 0 }]),
+    ).toThrow(/^FIELD_INVALID Account\.creationDate=.* \(a valid date\)/);
     const { id, envelope } = account('2026-03-15');
     expect(iso(accountService.getById(id)!.creationDate)).toBe('2026-03-15');
     expect(iso(envelopeService.getById(envelope)!.creationDate)).toBe('2026-03-15');

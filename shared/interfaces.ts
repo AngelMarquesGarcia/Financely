@@ -7,6 +7,7 @@ import {
   AccountT,
   AccountStats,
   EnvelopeT,
+  NewEnvelopeT,
   TagT,
   TransferT,
   PeriodSummaryT,
@@ -122,13 +123,17 @@ export interface Categories {
 }
 
 export interface Accounts {
-  /** Creates it with its default envelope (same name, same creation date). */
+  /**
+   * Creates it with its envelopes (created the same day; the first is the default), whose starting
+   * balances add up to `startingBalance`.
+   */
   create(
     name: string,
     creationDate: Date,
+    startingBalance: number,
+    envelopes: NewEnvelopeT[],
     description?: string,
-    startingBalance?: number,
-  ): Promise<IpcResult<number | bigint>>;
+  ): Promise<IpcResult<number>>;
   getAll(): Promise<IpcResult<AccountT[]>>;
   getById(id: number): Promise<IpcResult<AccountT>>;
   update(account: AccountT): Promise<IpcResult<boolean>>;

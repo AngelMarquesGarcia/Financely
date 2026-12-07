@@ -33,6 +33,8 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.PERIODIC_DATE_FUTURE]: "The date can't be after the current month.",
   [AppErrorCode.PERIODIC_ALREADY_INSTANTIATED]: "This month's instance was already created.",
   [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: 'An envelope cannot overflow into itself.',
+  [AppErrorCode.ENVELOPE_STARTING_BALANCE_NOT_ZERO]:
+    'A new envelope starts at 0: only the envelopes created with their account have a starting balance.',
   [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]:
     "The default envelope can't have a savings cap or an overflow target.",
   [AppErrorCode.TRANSFER_SAME_ENVELOPE]: 'A transfer must be between two different envelopes.',
@@ -120,6 +122,8 @@ const TEMPLATES: Partial<Record<AppErrorCode, Template>> = {
     name(d) && d.value != null && name(start) && start.value != null
       ? `${name(d)} (${String(d.value)}) is before ${name(start)} (${String(start.value)}).`
       : null,
+  [AppErrorCode.ENVELOPE_STARTING_BALANCE_NOT_ZERO]: ([d]) =>
+    d?.value != null ? `A new envelope must start at 0, got ${show(d.value)}.` : null,
   [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: ([d]) =>
     d?.value != null ? `Envelope ${show(d.value)} can't overflow into itself.` : null,
   [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]: ([envelope, d]) =>

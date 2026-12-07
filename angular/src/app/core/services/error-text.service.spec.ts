@@ -141,6 +141,13 @@ describe('ErrorTextService', () => {
     expect(service.describe(same)).toBe("A transfer can't go from envelope 5 to itself.");
   });
 
+  it('fills the ENVELOPE_STARTING_BALANCE_NOT_ZERO template', () => {
+    const notZero = new AppError(AppErrorCode.ENVELOPE_STARTING_BALANCE_NOT_ZERO, {
+      details: [{ entity: 'Envelope', field: 'startingBalance', value: 100 }],
+    });
+    expect(service.describe(notZero)).toBe('A new envelope must start at 0, got 100.');
+  });
+
   it('fills the DATE_BEFORE_START template', () => {
     const early = new AppError(AppErrorCode.DATE_BEFORE_START, {
       details: [

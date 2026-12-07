@@ -1,11 +1,17 @@
-import { DatabaseService } from '../repository/database.service';
 import { accountRepository } from '../repository/account-repository.service';
-import { envelopeRepository } from '../repository/envelope-repository.service';
-import { AccountT, AccountStats } from '@shared/types';
+import { AccountT, AccountStats, NewEnvelopeT } from '@shared/types';
 import { Account } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import { dateToISO } from '../repository/date-utils';
-import { checkDate, checkInteger, checkText, dateBeforeStart, duplicate, existing } from './checks';
+import {
+  checkDate,
+  checkFinal,
+  checkInteger,
+  checkText,
+  dateBeforeStart,
+  duplicate,
+  existing,
+} from './checks';
 
 /** The rules of an account's own fields (docs/functional/rules.md, Account). */
 function checkFields(
@@ -21,36 +27,54 @@ function checkFields(
   if (sameName !== undefined && sameName !== id) throw duplicate('Account', 'name', name as string);
 }
 
-export class AccountService {
-  private readonly db = DatabaseService.getInstance().db;
+/**
+ * The envelopes an account is created with: at least one (the first is the default), each a name and
+ * whole cents, names unique, the starting balances adding up to the account's (SPLIT_SUM_MISMATCH).
+ */
+function checkEnvelopes(envelopes: unknown, startingBalance: number): void {
+  if (!Array.isArray(envelopes) || envelopes.length === 0) {
+    throw new AppError(AppErrorCode.FIELD_REQUIRED, {
+      details: [{ entity: 'Account', field: 'envelopes' }],
+    });
+  }
+  const names = new Set<string>();
+  let sum = 0;
+  for (const e of envelopes as Partial<NewEnvelopeT>[]) {
+    checkText(e?.name, 'Envelope', 'name');
+    checkInteger(e.startingBalance, 'Envelope', 'startingBalance', { cents: true });
+    if (names.has(e.name!)) throw duplicate('Envelope', 'name', e.name!);
+    names.add(e.name!);
+    sum += e.startingBalance!;
+  }
+  if (sum !== startingBalance) {
+    throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
+      details: [
+        { entity: 'Account' },
+        { entity: 'Account', field: 'startingBalance', value: startingBalance },
+      ],
+      reason: String(sum),
+    });
+  }
+}
 
-  /** Creates the account with its default envelope (named after it, created the same day). */
+export class AccountService {
+  /**
+   * Creates the account with its envelopes, created the same day: the first is its default. Their
+   * starting balances add up to the account's; both are FINAL.
+   */
   create(
     name: string,
     creationDate: Date,
+    startingBalance: number,
+    envelopes: NewEnvelopeT[],
     description?: string,
-    startingBalance = 0,
-  ): number | bigint {
+  ): number {
     checkFields(name, startingBalance, creationDate, null);
-
-    return this.db.transaction(() => {
-      const accountId = Number(
-        accountRepository.insertAccount({ name, description, startingBalance, creationDate }),
-      );
-      const envelopeId = Number(
-        envelopeRepository.insertEnvelope({
-          name,
-          accountId,
-          startingBalance: 0,
-          budgetCents: null,
-          maxSavingsCents: null,
-          overflowsTo: null,
-          creationDate,
-        }),
-      );
-      envelopeRepository.setDefault(envelopeId, accountId);
-      return accountId;
-    })();
+    checkEnvelopes(envelopes, startingBalance);
+    return accountRepository.insertWithEnvelopes(
+      { name, description, startingBalance, creationDate },
+      envelopes.map((e) => ({ name: e.name, startingBalance: e.startingBalance })),
+    );
   }
 
   getAll(): AccountT[] {
@@ -62,7 +86,8 @@ export class AccountService {
   }
 
   update(account: Account): boolean {
-    existing(accountRepository.getAccountById(account.id), 'Account', account.id);
+    const stored = existing(accountRepository.getAccountById(account.id), 'Account', account.id);
+    checkFinal(stored.startingBalance, account.startingBalance, 'Account', 'startingBalance');
     checkFields(account.name, account.startingBalance, account.creationDate, account.id);
     // DATE_BEFORE_START: not past its envelopes' creation dates (which bound everything dated in
     // them). Earlier is always allowed.

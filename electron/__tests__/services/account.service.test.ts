@@ -20,9 +20,10 @@ import { accountService } from '../../services/account.service';
 import { movementService } from '../../services/movement.service';
 import { envelopeService } from '../../services/envelope.service';
 import { AppErrorCode } from '@shared/error-codes';
-import { Account } from '@shared/domain';
+import { Account, Envelope } from '@shared/domain';
+import { accountRepository } from '../../repository/account-repository.service';
 import { refusal, run } from '../helpers/refusal';
-import { createAccount } from '../helpers/create';
+import { createAccount, createEnvelope } from '../helpers/create';
 
 describe('AccountService', () => {
   beforeAll(() => {
@@ -69,7 +70,11 @@ describe('AccountService', () => {
       details: [{ entity: 'Account', field: 'name' }],
     });
     expect(
-      refusal(() => run(`UPDATE accounts SET starting_balance = 2.5 WHERE id = ?`, id)),
+      refusal(() =>
+        run(
+          `INSERT INTO accounts (name, starting_balance, creation_date) VALUES ('Frac', 2.5, '2000-01-01')`,
+        ),
+      ),
     ).toEqual({
       code: AppErrorCode.FIELD_INVALID,
       details: [{ entity: 'Account', field: 'startingBalance' }],
@@ -197,5 +202,83 @@ describe('AccountService', () => {
     );
     // Balance always reflects real money — the anomalous expense still drained it.
     expect(after.balanceCents - before.balanceCents).toBe(-203000);
+  });
+});
+
+describe('AccountService — starting balances on the envelopes', () => {
+  beforeEach(() => resetTestDb());
+
+  const day = new Date(2026, 0, 1);
+
+  it('creates the account with its envelopes; the first is the default', () => {
+    const id = accountService.create('Bank', day, 1500, [
+      { name: 'Main', startingBalance: 1000 },
+      { name: 'Spare', startingBalance: 500 },
+    ]);
+    const envelopes = envelopeService.getAll().filter((e) => e.accountId === id);
+    expect(envelopes.map((e) => [e.name, e.isDefault, e.startingBalance])).toEqual([
+      ['Main', true, 1000],
+      ['Spare', false, 500],
+    ]);
+  });
+
+  it('refuses no envelopes, a bad one, a repeated name and balances that do not add up', () => {
+    expect(() => accountService.create('Bank', day, 0, [])).toThrow(
+      'FIELD_REQUIRED Account.envelopes',
+    );
+    expect(() =>
+      accountService.create('Bank', day, 0, [{ name: ' ', startingBalance: 0 }]),
+    ).toThrow('FIELD_REQUIRED Envelope.name');
+    expect(() =>
+      accountService.create('Bank', day, 0, [{ name: 'Main', startingBalance: 0.5 }]),
+    ).toThrow('FIELD_INVALID Envelope.startingBalance=0.5 (a whole number of cents)');
+    expect(() =>
+      accountService.create('Bank', day, 0, [
+        { name: 'Main', startingBalance: 0 },
+        { name: 'Main', startingBalance: 0 },
+      ]),
+    ).toThrow('DUPLICATE Envelope.name="Main"');
+    expect(() =>
+      accountService.create('Bank', day, 1000, [
+        { name: 'Main', startingBalance: 600 },
+        { name: 'Spare', startingBalance: 300 },
+      ]),
+    ).toThrow('SPLIT_SUM_MISMATCH Account, Account.startingBalance=1000 (900)');
+  });
+
+  it('the repository re-checks the written starting balances', () => {
+    expect(() =>
+      accountRepository.insertWithEnvelopes(
+        { name: 'Bank', description: undefined, startingBalance: 1000, creationDate: day },
+        [{ name: 'Main', startingBalance: 999 }],
+      ),
+    ).toThrow(/^SPLIT_SUM_MISMATCH Account\.id=\d+, Account\.startingBalance=1000 \(999\)$/);
+  });
+
+  it('starting balances are FINAL: an envelope created later starts at 0', () => {
+    const id = accountService.create('Bank', day, 1000, [{ name: 'Main', startingBalance: 1000 }]);
+    expect(() => createEnvelope('Later', id, 100, null, null, null, day)).toThrow(
+      'ENVELOPE_STARTING_BALANCE_NOT_ZERO Envelope.startingBalance=100',
+    );
+    const account = Account.from(accountService.getById(id)!);
+    expect(() => accountService.update(Account.from({ ...account, startingBalance: 5 }))).toThrow(
+      'FIELD_FINAL Account.startingBalance=5',
+    );
+    const main = envelopeService.getAll().find((e) => e.accountId === id)!;
+    expect(() => envelopeService.update(Envelope.from({ ...main, startingBalance: 5 }))).toThrow(
+      'FIELD_FINAL Envelope.startingBalance=5',
+    );
+    expect(refusal(() => run(`UPDATE accounts SET starting_balance = 5 WHERE id = ?`, id))).toEqual(
+      {
+        code: AppErrorCode.FIELD_FINAL,
+        details: [{ entity: 'Account', field: 'startingBalance' }],
+      },
+    );
+    expect(
+      refusal(() => run(`UPDATE envelopes SET starting_balance = 5 WHERE id = ?`, main.id)),
+    ).toEqual({
+      code: AppErrorCode.FIELD_FINAL,
+      details: [{ entity: 'Envelope', field: 'startingBalance' }],
+    });
   });
 });

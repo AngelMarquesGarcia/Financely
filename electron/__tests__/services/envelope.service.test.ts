@@ -253,7 +253,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
       [`name = 'Savings'`, [], 'DUPLICATE', 'name'],
       [`budget_cents = -1`, [], 'FIELD_INVALID', 'budgetCents'],
       [`max_savings_cents = 1.5`, [], 'FIELD_INVALID', 'maxSavingsCents'],
-      [`starting_balance = 0.5`, [], 'FIELD_INVALID', 'startingBalance'],
+      [`starting_balance = 0.5`, [], 'FIELD_FINAL', 'startingBalance'],
       [`is_default = 2`, [], 'FIELD_INVALID', 'isDefault'],
       [`overflows_to = id`, [], 'ENVELOPE_OVERFLOWS_TO_SELF', 'overflowsTo'],
       [`overflows_to = ?`, [foreign.id], 'REFERENCE_CROSS_ACCOUNT', 'overflowsTo'],

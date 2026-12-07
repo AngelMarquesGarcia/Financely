@@ -9,6 +9,7 @@ import {
   AppSettings,
   AccountT,
   EnvelopeT,
+  NewEnvelopeT,
   TagT,
   PeriodSummaryT,
   PeriodicMovementT,
@@ -152,12 +153,19 @@ contextBridge.exposeInMainWorld('categories', {
 });
 
 contextBridge.exposeInMainWorld('accounts', {
-  create: (name: string, creationDate: Date, description?: string, startingBalance?: number) =>
+  create: (
+    name: string,
+    creationDate: Date,
+    startingBalance: number,
+    envelopes: NewEnvelopeT[],
+    description?: string,
+  ) =>
     ipcRenderer.invoke(Channels.ACCOUNT_CREATE, {
       name,
       creationDate,
-      description,
       startingBalance,
+      envelopes,
+      description,
     }),
   getAll: () => ipcRenderer.invoke(Channels.ACCOUNT_GET_ALL),
   getById: (id: number) => ipcRenderer.invoke(Channels.ACCOUNT_GET_BY_ID, id),

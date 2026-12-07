@@ -14,7 +14,7 @@ ideas are in `known-issues.md`.
      period summaries rework.
   2. Changes to the shape of the data, each with its own enforcement, one commit each: creation
      dates (`DATE_BEFORE_START`, done 2026-12-07), starting balances on the envelopes (account create
-     with its envelopes), the envelope merge, removing `Category.envelopeId`. No period summary
+     with its envelopes, done 2026-12-07), the envelope merge, removing `Category.envelopeId`. No period summary
      changes: what they need is recorded for the rework.
   3. Reassess: the merge if not done, or whatever is here (maybe the period summaries rework).
 - **Not this iteration:** the period summaries rework. The dashboard (apply the themes, redesign its
@@ -47,9 +47,7 @@ Its codes switch with it (`PERIODSUMMARY_NOT_FOUND`, `PERIODSUMMARY_ALREADY_EXIS
 Creation dates and starting balances are no longer part of it (2026-12-06): they're done before,
 in _Order_ step 2; the rework picks up only their effect on summaries (`period-summaries.md`, _Rework
 ideas_). Starting balances (decided 2026-11-24 and 2026-11-28, `functional-overview.md`, _Envelope_)
-are final. Account create becomes "create an account with its envelopes" (the account, plus name and
-starting balance pairs), the starting balances adding up to the account's; any envelope created
-later starts at 0. Converting existing data (the default envelope taking the account's starting
+are final; account create takes its envelopes (done 2026-12-07). Converting existing data (the default envelope taking the account's starting
 balance) changes the first anchor of that envelope's summaries, so they'd need marking stale too.
 
 First question of the rework (2026-11-28): whether summaries are stored at all, or computed on read

@@ -118,6 +118,12 @@ export class EnvelopeService {
       creationDate,
     };
     checkFields(fields, null, false);
+    // Only the envelopes created with their account start with money (account create).
+    if (startingBalance !== 0) {
+      throw new AppError(AppErrorCode.ENVELOPE_STARTING_BALANCE_NOT_ZERO, {
+        details: [{ entity: 'Envelope', field: 'startingBalance', value: startingBalance }],
+      });
+    }
     return envelopeRepository.insertEnvelope(fields);
   }
 
@@ -136,6 +142,7 @@ export class EnvelopeService {
       envelope.id,
     );
     checkFinal(stored.accountId, envelope.accountId, 'Envelope', 'accountId');
+    checkFinal(stored.startingBalance, envelope.startingBalance, 'Envelope', 'startingBalance');
     // Not FINAL, but it only changes through setDefault (which keeps exactly one per account).
     if (envelope.isDefault !== stored.isDefault) {
       throw new AppError(AppErrorCode.FIELD_FINAL, {

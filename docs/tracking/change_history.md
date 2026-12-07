@@ -956,3 +956,10 @@ Primer paso de 1.5 (una entidad cada vez).
 - **Importación:** si la cuenta se creó después del movimiento importado más antiguo, su fecha de creación pasa a ser la de ese movimiento, y lo mismo con cada sobre que use la importación; en la misma transacción, antes de escribir los movimientos.
 - **Valores por defecto y datos de ejemplo:** la cuenta y el sobre que se crean al arrancar llevan la fecha de hoy; los datos de ejemplo los adelantan a su primer día (2026-04-01). Los tests los adelantan a 2000-01-01 y crean cuentas y sobres con esa fecha (`helpers/create.ts`).
 - **Otros cambios:** al editar un movimiento o un periódico, las asignaciones se borran antes de escribir la fila, para que el trigger compare con los sobres nuevos. La transferencia automática del desbordamiento se fecha como pronto en la creación de ambos sobres; si el destino se creó después de ese mes, no se redirige nada (anotado en problemas conocidos). Plantilla de mensaje en el frontend para `DATE_BEFORE_START`. No hace falta ningún índice nuevo.
+
+### Reglas: saldos iniciales de los sobres
+
+- **Una cuenta se crea con sus sobres:** el alta recibe la lista de sobres (nombre y saldo inicial); el primero es el sobre por defecto. Los saldos iniciales de los sobres deben sumar el de la cuenta (`SPLIT_SUM_MISMATCH`, regla de conjunto: el servicio comprueba la entrada y el repositorio vuelve a sumar lo escrito, en la misma transacción).
+- **`ENVELOPE_STARTING_BALANCE_NOT_ZERO`** (código nuevo): un sobre creado después de su cuenta empieza en 0.
+- **Saldos iniciales FINAL:** ni el de la cuenta ni el de un sobre se pueden cambiar (`FIELD_FINAL`, en el servicio y con triggers). La fusión de sobres tendrá su excepción.
+- **Otros cambios:** API, preload y tipos compartidos (`NewEnvelopeT`); plantilla de mensaje en el frontend para el código nuevo; los tests crean las cuentas con un sobre que lleva su saldo inicial.

@@ -120,6 +120,15 @@ export type AccountT = {
   creationDate: Date;
 };
 
+/**
+ * One of the envelopes an account is created with (account create): a name and its starting
+ * balance. The first one is the account's default. Their starting balances add up to the account's.
+ */
+export type NewEnvelopeT = {
+  name: string;
+  startingBalance: number;
+};
+
 /** Aggregate stats across all accounts. All amounts in integer cents. */
 export type AccountStats = {
   totalIncomeCents: number;

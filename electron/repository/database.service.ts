@@ -411,6 +411,19 @@ export class DatabaseService {
        WHEN NEW.account_id IS NOT OLD.account_id
        BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Envelope.accountId'); END`,
     );
+    // Starting balances are FINAL (the account's and its envelopes' add up, checked at create).
+    trigger(
+      'final_account_starting_balance',
+      `BEFORE UPDATE OF starting_balance ON ${tables.accounts}
+       WHEN NEW.starting_balance IS NOT OLD.starting_balance
+       BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Account.startingBalance'); END`,
+    );
+    trigger(
+      'final_envelope_starting_balance',
+      `BEFORE UPDATE OF starting_balance ON ${tables.envelopes}
+       WHEN NEW.starting_balance IS NOT OLD.starting_balance
+       BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Envelope.startingBalance'); END`,
+    );
     trigger(
       'envelope_overflows_to_self',
       `BEFORE UPDATE OF overflows_to ON ${tables.envelopes}
