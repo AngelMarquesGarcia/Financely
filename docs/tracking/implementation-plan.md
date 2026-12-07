@@ -164,8 +164,16 @@ the templates for its codes. Order, simplest first:
       `SPLIT_SUM_MISMATCH` and at least one allocation, re-checked by the repository (decision 7);
       named `CHECK`s on the fields and the allocation amounts; index `movements(account_id, date)`.
       The compound and periodic services' `MOVEMENT_*` codes switched with them.
-- [ ] **Compound movement**: the `COMPOUND_*` rules; children before an anomalous compound (writing
-      order); `ownerYear` ≥ 1970 (new).
+- [x] **Compound movement** (2026-12-07): generic codes (`FIELD_REQUIRED`, `NOT_FOUND`,
+      `REFERENCE_CROSS_ACCOUNT` on `Movement.parentId`, `FIELDS_INCOMPLETE` for a half-set owner
+      month; an owner month outside the children's months is allowed now); `ownerYear` ≥ 1970 (new);
+      account FINAL (service and trigger); named `CHECK`s on the compound's fields, and
+      `COMPOUND_CHILD_PERIODIC` / `COMPOUND_CHILD_TENTATIVE` as `CHECK`s on movements; triggers for
+      `COMPOUND_CHILD_ALREADY_PARENTED`, `COMPOUND_CHILD_SPLIT`, `COMPOUND_CANCELABLE_MULTI_ENVELOPE`,
+      `COMPOUND_ANOMALY_CHILD_CONFLICT` and the compound's account; children marked anomalous before
+      they join or before the compound is (writing order); `COMPOUND_TOO_FEW_CHILDREN` re-counted at
+      the end of `create`; with only new children, the account is their envelope's (it was the
+      default account). No new index (`idx_movements_parent` serves the triggers).
 - [ ] **Periodic movement**: envelopes in its account (gap); account FINAL (gap); `startYear` ≥ 1970
       (new); `template_id` becomes `NO ACTION` (`PERIODIC_DELETE_HAS_INSTANCES`); decision 5.
 

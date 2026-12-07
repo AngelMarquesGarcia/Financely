@@ -350,14 +350,28 @@ export class MovementService {
     if (parentId == null) return;
     const parent = compoundMovementRepository.getById(parentId);
     if (parent == undefined) return; // parent vanished; nothing to enforce
+    const child = { entity: 'Movement', field: 'id', value: next.id };
+    const compound = { entity: 'CompoundMovement', field: 'id', value: parentId };
     if (parent.isAnomalous && !next.isAnomalous) {
-      throw new AppError(AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT);
+      throw new AppError(AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT, {
+        details: [compound, child],
+      });
     }
-    if (next.isSplitMovement()) throw new AppError(AppErrorCode.COMPOUND_CHILD_SPLIT);
+    if (next.isSplitMovement()) {
+      throw new AppError(AppErrorCode.COMPOUND_CHILD_SPLIT, { details: [child] });
+    }
     if (parent.isCancelable) {
       const before = [...stored.envelopeIdMap.keys()][0];
       const after = [...next.envelopeIdMap.keys()][0];
-      if (before !== after) throw new AppError(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE);
+      if (before !== after) {
+        throw new AppError(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE, {
+          details: [
+            compound,
+            { entity: 'Envelope', field: 'id', value: before },
+            { entity: 'Envelope', field: 'id', value: after },
+          ],
+        });
+      }
     }
   }
 

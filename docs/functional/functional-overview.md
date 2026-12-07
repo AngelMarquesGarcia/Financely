@@ -142,7 +142,8 @@ it only re-attributes the group's _statistics_ into one owner month.
 - **Two shapes:** _grouping_ (a trip — children stay individually canonical) and _cancelable_ (a
   dinner repaid by Bizums — the group's **net** is treated as one movement; requires one shared envelope).
 - **Owner month:** where the group's stats collapse to. Defaults to the earliest member's month;
-  user-overridable to any member month, or `null` (no re-attribution).
+  user-overridable to any month (not necessarily a member's: it breaks nothing), or `null` (no
+  re-attribution).
 - **Anomaly inheritance:** an anomalous compound forces all children anomalous; a child can't opt out
   while the parent is anomalous.
 - **Rules:** ≥2 members, all same account; members can't be split/periodic/tentative/already-grouped.

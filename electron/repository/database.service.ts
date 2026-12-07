@@ -255,6 +255,107 @@ export class DatabaseService {
       `BEFORE UPDATE OF envelope_id, movement_id ON ${tables.movementEnvelopes} ${allocationCrossAccount}`,
     );
 
+    // Compound movement (docs/functional/rules.md, Compound movement, and Movement's parentId).
+    trigger(
+      'final_compound_movement_account_id',
+      `BEFORE UPDATE OF account_id ON ${tables.compoundMovements}
+       WHEN NEW.account_id IS NOT OLD.account_id
+       BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:CompoundMovement.accountId'); END`,
+    );
+    // From one compound straight to another (none → one and one → none are fine).
+    trigger(
+      'compound_child_already_parented',
+      `BEFORE UPDATE OF parent_id ON ${tables.movements}
+       WHEN OLD.parent_id IS NOT NULL AND NEW.parent_id IS NOT NULL
+         AND NEW.parent_id IS NOT OLD.parent_id
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_CHILD_ALREADY_PARENTED:Movement.parentId'); END`,
+    );
+    // The compound in the movement's account (a missing one is the foreign key's).
+    const parentCrossAccount = `
+       WHEN NEW.parent_id IS NOT NULL AND EXISTS (SELECT 1 FROM ${tables.compoundMovements}
+         WHERE id = NEW.parent_id AND account_id IS NOT NEW.account_id)
+       BEGIN SELECT RAISE(ABORT, 'REFERENCE_CROSS_ACCOUNT:Movement.parentId'); END`;
+    trigger(
+      'movement_parent_cross_account_insert',
+      `BEFORE INSERT ON ${tables.movements} ${parentCrossAccount}`,
+    );
+    trigger(
+      'movement_parent_cross_account_update',
+      `BEFORE UPDATE OF parent_id ON ${tables.movements} ${parentCrossAccount}`,
+    );
+    // A child has one allocation. "At least one" is a set rule (the repository's), so these refuse a
+    // second: joining with more than one, or adding one to a child that has one. Not on an
+    // allocation's update: only an envelope's delete repoints them (merging into an existing row).
+    trigger(
+      'compound_child_split_parent',
+      `BEFORE UPDATE OF parent_id ON ${tables.movements}
+       WHEN NEW.parent_id IS NOT NULL
+         AND (SELECT COUNT(*) FROM ${tables.movementEnvelopes} WHERE movement_id = NEW.id) > 1
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_CHILD_SPLIT:Movement.parentId'); END`,
+    );
+    trigger(
+      'compound_child_split_allocation',
+      `BEFORE INSERT ON ${tables.movementEnvelopes}
+       WHEN (SELECT parent_id FROM ${tables.movements} WHERE id = NEW.movement_id) IS NOT NULL
+         AND EXISTS (SELECT 1 FROM ${tables.movementEnvelopes} WHERE movement_id = NEW.movement_id)
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_CHILD_SPLIT:Movement.envelopeIdMap'); END`,
+    );
+    // A cancelable compound's children share one envelope: an allocation written for a child, a
+    // movement joining, the compound becoming cancelable. Not on an allocation's update: an
+    // envelope's delete repoints every allocation of the envelope, one row at a time, so the
+    // children would differ halfway through.
+    trigger(
+      'compound_cancelable_allocation',
+      `BEFORE INSERT ON ${tables.movementEnvelopes}
+       WHEN EXISTS (SELECT 1 FROM ${tables.movements} m
+           JOIN ${tables.compoundMovements} c ON c.id = m.parent_id
+           JOIN ${tables.movements} sibling ON sibling.parent_id = c.id AND sibling.id <> m.id
+           JOIN ${tables.movementEnvelopes} a ON a.movement_id = sibling.id
+         WHERE m.id = NEW.movement_id AND c.is_cancelable = 1 AND a.envelope_id <> NEW.envelope_id)
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_CANCELABLE_MULTI_ENVELOPE:Movement.envelopeIdMap'); END`,
+    );
+    trigger(
+      'compound_cancelable_parent',
+      `BEFORE UPDATE OF parent_id ON ${tables.movements}
+       WHEN NEW.parent_id IS NOT NULL
+         AND (SELECT is_cancelable FROM ${tables.compoundMovements} WHERE id = NEW.parent_id) = 1
+         AND EXISTS (SELECT 1 FROM ${tables.movements} sibling
+           JOIN ${tables.movementEnvelopes} a ON a.movement_id = sibling.id
+           WHERE sibling.parent_id = NEW.parent_id AND sibling.id <> NEW.id
+             AND a.envelope_id NOT IN
+               (SELECT envelope_id FROM ${tables.movementEnvelopes} WHERE movement_id = NEW.id))
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_CANCELABLE_MULTI_ENVELOPE:Movement.parentId'); END`,
+    );
+    trigger(
+      'compound_cancelable_compound',
+      `BEFORE UPDATE OF is_cancelable ON ${tables.compoundMovements}
+       WHEN NEW.is_cancelable = 1 AND (SELECT COUNT(DISTINCT a.envelope_id)
+           FROM ${tables.movements} m JOIN ${tables.movementEnvelopes} a ON a.movement_id = m.id
+           WHERE m.parent_id = NEW.id) > 1
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_CANCELABLE_MULTI_ENVELOPE:CompoundMovement.isCancelable'); END`,
+    );
+    // Every child of an anomalous compound is anomalous: on the child (joining, or un-flagged) and on
+    // the compound (flagged while a child isn't). Children are marked first (writing order).
+    const childNotAnomalous = `
+       WHEN NEW.parent_id IS NOT NULL AND NEW.is_anomalous = 0
+         AND (SELECT is_anomalous FROM ${tables.compoundMovements} WHERE id = NEW.parent_id) = 1
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_ANOMALY_CHILD_CONFLICT:Movement.isAnomalous'); END`;
+    trigger(
+      'compound_anomaly_child_insert',
+      `BEFORE INSERT ON ${tables.movements} ${childNotAnomalous}`,
+    );
+    trigger(
+      'compound_anomaly_child_update',
+      `BEFORE UPDATE OF is_anomalous, parent_id ON ${tables.movements} ${childNotAnomalous}`,
+    );
+    trigger(
+      'compound_anomaly_compound',
+      `BEFORE UPDATE OF is_anomalous ON ${tables.compoundMovements}
+       WHEN NEW.is_anomalous = 1 AND EXISTS (SELECT 1 FROM ${tables.movements}
+         WHERE parent_id = NEW.id AND is_anomalous = 0)
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_ANOMALY_CHILD_CONFLICT:CompoundMovement.isAnomalous'); END`,
+    );
+
     // Envelope (docs/functional/rules.md, Envelope).
     trigger(
       'final_envelope_account_id',

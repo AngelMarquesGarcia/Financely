@@ -23,6 +23,7 @@ import { accountService } from '../../services/account.service';
 import { NewCompoundChild, NewCompoundFields } from '@shared/types';
 import { Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import { refusal, run } from '../helpers/refusal';
 
 const one = (envelopeId: number, amount: number) => new Map([[envelopeId, amount]]);
 
@@ -117,7 +118,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
     const { env1 } = refs();
     const a = mov('Solo', APR, env1);
     expect(() => compoundMovementService.create(fields(), [a])).toThrow(
-      AppErrorCode.COMPOUND_TOO_FEW_CHILDREN,
+      'COMPOUND_TOO_FEW_CHILDREN CompoundMovement (1)',
     );
   });
 
@@ -126,7 +127,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
     const a = mov('A', APR, env1);
     const b = mov('B', APR, env1);
     expect(() => compoundMovementService.create(fields({ name: '  ' }), [a, b])).toThrow(
-      AppErrorCode.COMPOUND_NAME_REQUIRED,
+      'FIELD_REQUIRED CompoundMovement.name',
     );
   });
 
@@ -159,7 +160,8 @@ describe('CompoundMovementService — creation & membership rules', () => {
       ),
     );
     expect(() => compoundMovementService.create(fields(), [a, b])).toThrow(
-      AppErrorCode.COMPOUND_CROSS_ACCOUNT,
+      `REFERENCE_CROSS_ACCOUNT Movement.accountId=${accB}, ` +
+        `CompoundMovement.accountId=${defaultAccountId()}: movement ${b}`,
     );
   });
 
@@ -183,7 +185,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
     );
     const b = mov('B', APR, env1);
     expect(() => compoundMovementService.create(fields(), [split, b])).toThrow(
-      AppErrorCode.COMPOUND_CHILD_SPLIT,
+      `COMPOUND_CHILD_SPLIT Movement.id=${split}`,
     );
   });
 
@@ -207,7 +209,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
     );
     const b = mov('B', APR, env1);
     expect(() => compoundMovementService.create(fields(), [tentative, b])).toThrow(
-      AppErrorCode.COMPOUND_CHILD_TENTATIVE,
+      `COMPOUND_CHILD_TENTATIVE Movement.id=${tentative}`,
     );
   });
 
@@ -216,9 +218,9 @@ describe('CompoundMovementService — creation & membership rules', () => {
     const a = mov('A', APR, env1);
     const b = mov('B', APR, env1);
     const c = mov('C', APR, env1);
-    compoundMovementService.create(fields(), [a, b]);
+    const first = Number(compoundMovementService.create(fields(), [a, b]));
     expect(() => compoundMovementService.create(fields(), [a, c])).toThrow(
-      AppErrorCode.COMPOUND_CHILD_ALREADY_PARENTED,
+      `COMPOUND_CHILD_ALREADY_PARENTED Movement.id=${a}, Movement.parentId=${first}`,
     );
   });
 
@@ -227,7 +229,67 @@ describe('CompoundMovementService — creation & membership rules', () => {
     const a = mov('A', APR, env1);
     const b = mov('B', APR, env2);
     expect(() => compoundMovementService.create(fields({ isCancelable: true }), [a, b])).toThrow(
-      AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE,
+      `COMPOUND_CANCELABLE_MULTI_ENVELOPE CompoundMovement, Envelope.id=${env1}, Envelope.id=${env2}`,
+    );
+  });
+
+  it('takes the account from the new children when every child is new', () => {
+    const db = DatabaseService.getInstance().db;
+    const { catId } = refs();
+    const accB = Number(accountService.create('Bank B'));
+    const envB = (
+      db.prepare('SELECT id FROM envelopes WHERE account_id = ? LIMIT 1').get(accB) as {
+        id: number;
+      }
+    ).id;
+    const child = (name: string): NewCompoundChild => ({
+      name,
+      concept: null,
+      quantityCents: 500,
+      isPositive: false,
+      date: APR,
+      categoryId: catId,
+      envelopeIdMap: one(envB, 500),
+      additionalNotes: null,
+    });
+    const id = Number(compoundMovementService.create(fields(), [], [child('A'), child('B')]));
+    expect(compoundMovementService.getById(id)?.accountId).toBe(accB);
+    expect(compoundMovementService.getChildren(id).every((m) => m.accountId === accB)).toBe(true);
+  });
+
+  it('refuses a new child split across envelopes, or with no envelope', () => {
+    const { catId, env1, env2 } = refs();
+    const child = (envelopeIdMap: Map<number, number>): NewCompoundChild => ({
+      name: 'New',
+      concept: null,
+      quantityCents: 500,
+      isPositive: false,
+      date: APR,
+      categoryId: catId,
+      envelopeIdMap,
+      additionalNotes: null,
+    });
+    const split = new Map([
+      [env1, 200],
+      [env2, 300],
+    ]);
+    const ok = child(one(env1, 500));
+    expect(() => compoundMovementService.create(fields(), [], [child(split), ok])).toThrow(
+      'COMPOUND_CHILD_SPLIT Movement: a new child',
+    );
+    expect(() => compoundMovementService.create(fields(), [], [child(new Map()), ok])).toThrow(
+      'FIELD_REQUIRED Movement.envelopeIdMap',
+    );
+    expect(() =>
+      compoundMovementService.create(fields(), [], [child(one(999999, 500)), ok]),
+    ).toThrow('REFERENCE_INVALID Movement.envelopeIdMap=999999, Envelope');
+  });
+
+  it('refuses a missing existing child', () => {
+    const { env1 } = refs();
+    const a = mov('A', APR, env1);
+    expect(() => compoundMovementService.create(fields(), [a, 999999])).toThrow(
+      'NOT_FOUND Movement.id=999999',
     );
   });
 });
@@ -254,13 +316,40 @@ describe('CompoundMovementService — owner month', () => {
     expect(compoundMovementService.getById(id)?.ownerMonth).toBe(4);
   });
 
-  it('rejects an owner month no child falls in', () => {
+  it('accepts an owner month no child falls in (not a rule)', () => {
     const { env1 } = refs();
     const a = mov('Apr', APR, env1);
     const b = mov('May', MAY, env1);
-    expect(() =>
+    const id = Number(
       compoundMovementService.create(fields({ ownerYear: 2026, ownerMonth: 7 }), [a, b]),
-    ).toThrow(AppErrorCode.COMPOUND_OWNER_MONTH_INVALID);
+    );
+    expect(compoundMovementService.getById(id)?.ownerMonth).toBe(7);
+  });
+
+  it('refuses a half-set owner month, a year before 1970 or a month out of range', () => {
+    const { env1 } = refs();
+    const a = mov('Apr', APR, env1);
+    const b = mov('May', MAY, env1);
+    const create =
+      (ownerYear: number | null | undefined, ownerMonth: number | null | undefined) => () =>
+        compoundMovementService.create(fields({ ownerYear, ownerMonth }), [a, b]);
+    expect(create(2026, null)).toThrow(
+      'FIELDS_INCOMPLETE CompoundMovement.ownerYear, CompoundMovement.ownerMonth',
+    );
+    expect(create(undefined, 3)).toThrow(
+      'FIELDS_INCOMPLETE CompoundMovement.ownerMonth, CompoundMovement.ownerYear',
+    );
+    expect(create(1969, 3)).toThrow(
+      'FIELD_INVALID CompoundMovement.ownerYear=1969 (a whole number, at least 1970)',
+    );
+    expect(create(2026, 12)).toThrow(
+      'FIELD_INVALID CompoundMovement.ownerMonth=12 (a whole number from 0 to 11)',
+    );
+    const id = Number(compoundMovementService.create(fields(), [a, b]));
+    const c = compoundMovementService.getById(id)!;
+    expect(() => compoundMovementService.update({ ...c, ownerYear: null })).toThrow(
+      'FIELDS_INCOMPLETE CompoundMovement.ownerMonth, CompoundMovement.ownerYear',
+    );
   });
 
   it('accepts a null owner month (both fields null)', () => {
@@ -292,10 +381,21 @@ describe('CompoundMovementService — anomaly inheritance (D2)', () => {
     const { env1 } = refs();
     const a = mov('A', APR, env1);
     const b = mov('B', APR, env1);
-    compoundMovementService.create(fields({ isAnomalous: true }), [a, b]);
+    const id = Number(compoundMovementService.create(fields({ isAnomalous: true }), [a, b]));
     expect(() =>
       movementService.update(Movement.from({ ...movementService.getById(a)!, isAnomalous: false })),
-    ).toThrow(AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT);
+    ).toThrow(`COMPOUND_ANOMALY_CHILD_CONFLICT CompoundMovement.id=${id}, Movement.id=${a}`);
+  });
+
+  it('marks the children before the compound when an update makes it anomalous', () => {
+    const { env1 } = refs();
+    const a = mov('A', APR, env1);
+    const b = mov('B', APR, env1);
+    const id = Number(compoundMovementService.create(fields(), [a, b]));
+    compoundMovementService.update({ ...compoundMovementService.getById(id)!, isAnomalous: true });
+    expect(compoundMovementService.getById(id)?.isAnomalous).toBe(true);
+    expect(movementService.getById(a)?.isAnomalous).toBe(true);
+    expect(movementService.getById(b)?.isAnomalous).toBe(true);
   });
 
   it('inherits anomalous onto a newly added member', () => {
@@ -332,7 +432,18 @@ describe('CompoundMovementService — add / remove / dissolve', () => {
     );
     const other = mov('Other', APR, env2);
     expect(() => compoundMovementService.addMember(id, other)).toThrow(
-      AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE,
+      `COMPOUND_CANCELABLE_MULTI_ENVELOPE CompoundMovement.id=${id}, Envelope.id=${env1}, Envelope.id=${env2}`,
+    );
+  });
+
+  it('removeMember refuses a movement that is not a member', () => {
+    const { env1 } = refs();
+    const id = Number(
+      compoundMovementService.create(fields(), [mov('A', APR, env1), mov('B', APR, env1)]),
+    );
+    const outside = mov('Outside', APR, env1);
+    expect(() => compoundMovementService.removeMember(id, outside)).toThrow(
+      `COMPOUND_CHILD_NOT_MEMBER Movement.id=${outside}, CompoundMovement.id=${id}`,
     );
   });
 
@@ -400,7 +511,31 @@ describe('CompoundMovementService — update & delete', () => {
     );
     const c = compoundMovementService.getById(id)!;
     expect(() => compoundMovementService.update({ ...c, isCancelable: true })).toThrow(
-      AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE,
+      `COMPOUND_CANCELABLE_MULTI_ENVELOPE CompoundMovement.id=${id}, Envelope.id=${env1}, Envelope.id=${env2}`,
+    );
+  });
+
+  it('refuses a change of account, a blank name and a missing compound', () => {
+    const { env1 } = refs();
+    const id = Number(
+      compoundMovementService.create(fields(), [mov('A', APR, env1), mov('B', APR, env1)]),
+    );
+    const c = compoundMovementService.getById(id)!;
+    const other = Number(accountService.create('Bank B'));
+    expect(() => compoundMovementService.update({ ...c, accountId: other })).toThrow(
+      `FIELD_FINAL CompoundMovement.accountId=${other}`,
+    );
+    expect(() => compoundMovementService.update({ ...c, name: ' ' })).toThrow(
+      'FIELD_REQUIRED CompoundMovement.name',
+    );
+    expect(() => compoundMovementService.update({ ...c, id: 999999 })).toThrow(
+      'NOT_FOUND CompoundMovement.id=999999',
+    );
+    expect(() => compoundMovementService.delete(999999, false)).toThrow(
+      'NOT_FOUND CompoundMovement.id=999999',
+    );
+    expect(() => compoundMovementService.addMember(999999, mov('C', APR, env1))).toThrow(
+      'NOT_FOUND CompoundMovement.id=999999',
     );
   });
 
@@ -425,5 +560,216 @@ describe('CompoundMovementService — update & delete', () => {
     const survivorA = movementService.getById(a)!;
     expect(survivorA.parentId).toBeNull();
     expect(survivorA.isAnomalous).toBe(true); // no auto-revert
+  });
+});
+
+describe('CompoundMovement — the database (raw writes)', () => {
+  beforeEach(() => resetTestDb());
+
+  const compound = (accountId: number, cancelable = 0, anomalous = 0) =>
+    Number(
+      run(
+        `INSERT INTO compound_movements (account_id, name, is_cancelable, is_anomalous)
+         VALUES (?, 'Raw', ?, ?)`,
+        accountId,
+        cancelable,
+        anomalous,
+      ).lastInsertRowid,
+    );
+  /** A confirmed movement with one allocation per envelope (100 each), unparented. */
+  const movement = (envelopes: number[], anomalous = 0) => {
+    const id = Number(
+      run(
+        `INSERT INTO movements (account_id, name, quantity_cents, isPositive, date, category_id, is_anomalous)
+         VALUES (?, 'Raw', ?, 0, '2026-04-10', ?, ?)`,
+        defaultAccountId(),
+        100 * envelopes.length,
+        refs().catId,
+        anomalous,
+      ).lastInsertRowid,
+    );
+    for (const e of envelopes) run('INSERT INTO movement_envelopes VALUES (?, ?, 100)', id, e);
+    return id;
+  };
+  const setParent = (id: number, parentId: number | null) =>
+    run('UPDATE movements SET parent_id = ? WHERE id = ?', parentId, id);
+  const coded = (code: AppErrorCode, entity: string, field: string) => ({
+    code,
+    details: [{ entity, field }],
+  });
+
+  it('refuses a bad field through named CHECKs', () => {
+    const id = compound(defaultAccountId());
+    const bad: [string, AppErrorCode, string][] = [
+      [`name = '  '`, AppErrorCode.FIELD_REQUIRED, 'name'],
+      ['is_cancelable = 2', AppErrorCode.FIELD_INVALID, 'isCancelable'],
+      ['is_anomalous = 2', AppErrorCode.FIELD_INVALID, 'isAnomalous'],
+      ['owner_year = 1969, owner_month = 0', AppErrorCode.FIELD_INVALID, 'ownerYear'],
+      ['owner_year = 2026, owner_month = 12', AppErrorCode.FIELD_INVALID, 'ownerMonth'],
+      ['owner_year = 2026', AppErrorCode.FIELDS_INCOMPLETE, 'ownerYear'],
+    ];
+    for (const [set, code, field] of bad) {
+      expect(refusal(() => run(`UPDATE compound_movements SET ${set} WHERE id = ?`, id))).toEqual(
+        coded(code, 'CompoundMovement', field),
+      );
+    }
+  });
+
+  it('refuses a change of account', () => {
+    const id = compound(defaultAccountId());
+    const other = Number(accountService.create('Bank B'));
+    expect(
+      refusal(() => run('UPDATE compound_movements SET account_id = ? WHERE id = ?', other, id)),
+    ).toEqual(coded(AppErrorCode.FIELD_FINAL, 'CompoundMovement', 'accountId'));
+  });
+
+  it('refuses a periodic instance or a tentative movement as a child', () => {
+    const parent = compound(defaultAccountId());
+    const template = Number(
+      run(
+        `INSERT INTO periodic_movements
+           (account_id, name, quantity_cents, isPositive, day_of_month, category_id, start_year, start_month)
+         VALUES (?, 'Rent', 100, 0, 1, ?, 2026, 0)`,
+        defaultAccountId(),
+        refs().catId,
+      ).lastInsertRowid,
+    );
+    expect(
+      refusal(() =>
+        run(
+          `INSERT INTO movements (account_id, name, quantity_cents, isPositive, date, category_id, template_id, parent_id)
+           VALUES (?, 'Instance', 100, 0, '2026-04-01', ?, ?, ?)`,
+          defaultAccountId(),
+          refs().catId,
+          template,
+          parent,
+        ),
+      ),
+    ).toEqual(coded(AppErrorCode.COMPOUND_CHILD_PERIODIC, 'Movement', 'parentId'));
+
+    const pending = Number(
+      run(
+        `INSERT INTO movements (account_id, name, quantity_cents, isPositive, date, category_id, is_tentative)
+         VALUES (?, 'Pending', 100, 0, '2099-01-01', ?, 1)`,
+        defaultAccountId(),
+        refs().catId,
+      ).lastInsertRowid,
+    );
+    expect(refusal(() => setParent(pending, parent))).toEqual(
+      coded(AppErrorCode.COMPOUND_CHILD_TENTATIVE, 'Movement', 'parentId'),
+    );
+  });
+
+  it("refuses moving a child straight to another compound, or to another account's", () => {
+    const { env1 } = refs();
+    const first = compound(defaultAccountId());
+    const second = compound(defaultAccountId());
+    const child = movement([env1]);
+    setParent(child, first);
+    expect(refusal(() => setParent(child, second))).toEqual(
+      coded(AppErrorCode.COMPOUND_CHILD_ALREADY_PARENTED, 'Movement', 'parentId'),
+    );
+    setParent(child, null);
+
+    const foreign = compound(Number(accountService.create('Bank B')));
+    expect(refusal(() => setParent(child, foreign))).toEqual(
+      coded(AppErrorCode.REFERENCE_CROSS_ACCOUNT, 'Movement', 'parentId'),
+    );
+  });
+
+  it('refuses a split child: joining with two allocations, or a second one added', () => {
+    const { env1, env2 } = refs();
+    const parent = compound(defaultAccountId());
+    const split = movement([env1, env2]);
+    expect(refusal(() => setParent(split, parent))).toEqual(
+      coded(AppErrorCode.COMPOUND_CHILD_SPLIT, 'Movement', 'parentId'),
+    );
+    const child = movement([env1]);
+    setParent(child, parent);
+    expect(
+      refusal(() => run('INSERT INTO movement_envelopes VALUES (?, ?, 50)', child, env2)),
+    ).toEqual(coded(AppErrorCode.COMPOUND_CHILD_SPLIT, 'Movement', 'envelopeIdMap'));
+  });
+
+  it('refuses a cancelable compound spanning envelopes, from either side', () => {
+    const { env1, env2 } = refs();
+    const parent = compound(defaultAccountId(), 1);
+    const a = movement([env1]);
+    const b = movement([env1]);
+    setParent(a, parent);
+    setParent(b, parent);
+    const other = movement([env2]);
+    expect(refusal(() => setParent(other, parent))).toEqual(
+      coded(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE, 'Movement', 'parentId'),
+    );
+    // Rewriting a child's allocation (as an update does) into another envelope.
+    expect(
+      refusal(() => {
+        run('DELETE FROM movement_envelopes WHERE movement_id = ?', b);
+        run('INSERT INTO movement_envelopes VALUES (?, ?, 100)', b, env2);
+      }),
+    ).toEqual(coded(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE, 'Movement', 'envelopeIdMap'));
+
+    const plain = compound(defaultAccountId());
+    setParent(movement([env1]), plain);
+    setParent(movement([env2]), plain);
+    expect(
+      refusal(() => run('UPDATE compound_movements SET is_cancelable = 1 WHERE id = ?', plain)),
+    ).toEqual(
+      coded(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE, 'CompoundMovement', 'isCancelable'),
+    );
+  });
+
+  it("lets an envelope delete repoint a cancelable compound's children", () => {
+    const { env1 } = refs();
+    const db = DatabaseService.getInstance().db;
+    const envelope = Number(
+      run(`INSERT INTO envelopes (name, account_id) VALUES ('Doomed', ?)`, defaultAccountId())
+        .lastInsertRowid,
+    );
+    const parent = compound(defaultAccountId(), 1);
+    setParent(movement([envelope]), parent);
+    setParent(movement([envelope]), parent);
+    run('UPDATE movement_envelopes SET envelope_id = ? WHERE envelope_id = ?', env1, envelope);
+    const envelopes = db
+      .prepare(
+        `SELECT DISTINCT envelope_id AS id FROM movement_envelopes a
+         JOIN movements m ON m.id = a.movement_id WHERE m.parent_id = ?`,
+      )
+      .all(parent);
+    expect(envelopes).toEqual([{ id: env1 }]);
+  });
+
+  it('refuses a child that is not anomalous under an anomalous compound', () => {
+    const { env1 } = refs();
+    const anomalous = compound(defaultAccountId(), 0, 1);
+    const plainChild = movement([env1]);
+    expect(refusal(() => setParent(plainChild, anomalous))).toEqual(
+      coded(AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT, 'Movement', 'isAnomalous'),
+    );
+    const child = movement([env1], 1);
+    setParent(child, anomalous);
+    expect(refusal(() => run('UPDATE movements SET is_anomalous = 0 WHERE id = ?', child))).toEqual(
+      coded(AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT, 'Movement', 'isAnomalous'),
+    );
+    expect(
+      refusal(() =>
+        run(
+          `INSERT INTO movements (account_id, name, quantity_cents, isPositive, date, category_id, parent_id)
+           VALUES (?, 'Raw', 100, 0, '2026-04-10', ?, ?)`,
+          defaultAccountId(),
+          refs().catId,
+          anomalous,
+        ),
+      ),
+    ).toEqual(coded(AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT, 'Movement', 'isAnomalous'));
+
+    const plain = compound(defaultAccountId());
+    setParent(movement([env1]), plain);
+    expect(
+      refusal(() => run('UPDATE compound_movements SET is_anomalous = 1 WHERE id = ?', plain)),
+    ).toEqual(
+      coded(AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT, 'CompoundMovement', 'isAnomalous'),
+    );
   });
 });

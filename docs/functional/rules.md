@@ -370,10 +370,10 @@ that matches no row).
 | `PERIODIC_ENVELOPE_REQUIRED`        | empty: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID`; another account's: `REFERENCE_CROSS_ACCOUNT` (PeriodicMovement.envelopeIdMap)                     |
 | `PERIODIC_NOT_FOUND`                | `NOT_FOUND` (PeriodicMovement)                                                                                                                              |
 | `PERIODIC_DATE_FUTURE`              | Same code; now "after the current month", not "after now"                                                                                                   |
-| `COMPOUND_NAME_REQUIRED`            | `FIELD_REQUIRED` (CompoundMovement.name)                                                                                                                    |
-| `COMPOUND_NOT_FOUND`                | `NOT_FOUND` (CompoundMovement)                                                                                                                              |
-| `COMPOUND_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Movement.parentId)                                                                                                               |
-| `COMPOUND_OWNER_MONTH_INVALID`      | half set: `FIELDS_INCOMPLETE` (CompoundMovement.ownerYear, ownerMonth; gone with `YearMonth`); not a child's month: no longer a rule                        |
+| `COMPOUND_NAME_REQUIRED`            | `FIELD_REQUIRED` (CompoundMovement.name). Switched 2026-12-07                                                                                               |
+| `COMPOUND_NOT_FOUND`                | `NOT_FOUND` (CompoundMovement). Switched 2026-12-07                                                                                                         |
+| `COMPOUND_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Movement.parentId). Switched 2026-12-07                                                                                          |
+| `COMPOUND_OWNER_MONTH_INVALID`      | half set: `FIELDS_INCOMPLETE` (CompoundMovement.ownerYear, ownerMonth; gone with `YearMonth`); not a child's month: no longer a rule. Switched 2026-12-07   |
 | `CATEGORY_NAME_REQUIRED`            | `FIELD_REQUIRED` (Category.name). Switched 2026-12-07                                                                                                       |
 | `CATEGORY_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Category). Switched 2026-12-07                                                                                                            |
 | `CATEGORY_NO_DEFAULT`               | `DEFAULT_MISSING` (Category). Switched 2026-12-07                                                                                                           |

@@ -1,15 +1,57 @@
 import { CompoundMovementT, MovementT, NewCompoundChild, NewCompoundFields } from '@shared/types';
 import { Movement } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
-import { checkDate, notFound } from './checks';
+import {
+  checkBoolean,
+  checkDate,
+  checkFinal,
+  checkInteger,
+  checkText,
+  existing,
+  referenceInvalid,
+} from './checks';
 import { compoundMovementRepository } from '../repository/compound-movement-repository.service';
 import { movementRepository } from '../repository/movement-repository.service';
-import { accountRepository } from '../repository/account-repository.service';
+import { envelopeRepository } from '../repository/envelope-repository.service';
 import { DatabaseService } from '../repository/database.service';
 import { movementService } from './movement.service';
 import { periodSummaryService } from './period-summary.service';
 
 type YM = { year: number; month: number };
+
+type CompoundFields = Pick<CompoundMovementT, 'name' | 'isCancelable' | 'isAnomalous'>;
+
+/** A compound's field rules (docs/functional/rules.md, Compound movement), on create and update. */
+function checkFields(c: CompoundFields): void {
+  checkText(c.name, 'CompoundMovement', 'name');
+  checkBoolean(c.isCancelable, 'CompoundMovement', 'isCancelable');
+  checkBoolean(c.isAnomalous, 'CompoundMovement', 'isAnomalous');
+}
+
+/** The owner month: both null or both set (FIELDS_INCOMPLETE), the year from 1970, the month 0–11. */
+function checkOwner(year: unknown, month: unknown): void {
+  checkInteger(year, 'CompoundMovement', 'ownerYear', { min: 1970, optional: true });
+  checkInteger(month, 'CompoundMovement', 'ownerMonth', { min: 0, max: 11, optional: true });
+  if ((year == null) === (month == null)) return;
+  const [set, unset] = year == null ? ['ownerMonth', 'ownerYear'] : ['ownerYear', 'ownerMonth'];
+  throw new AppError(AppErrorCode.FIELDS_INCOMPLETE, {
+    details: [
+      { entity: 'CompoundMovement', field: set },
+      { entity: 'CompoundMovement', field: unset },
+    ],
+  });
+}
+
+/** The compound as an error detail: its id when it has one. */
+function compoundDetail(id: number | null) {
+  return id == null
+    ? { entity: 'CompoundMovement' }
+    : { entity: 'CompoundMovement', field: 'id', value: id };
+}
+
+function movementDetail(id: number) {
+  return { entity: 'Movement', field: 'id', value: id };
+}
 
 /**
  * Compound movements (CU1 grouping / CU2 cancelable). This service owns the entity and all membership
@@ -30,37 +72,46 @@ export class CompoundMovementService {
     existingChildIds: number[] = [],
     newChildren: NewCompoundChild[] = [],
   ): number | bigint {
-    if (!fields.name.trim()) throw new AppError(AppErrorCode.COMPOUND_NAME_REQUIRED);
-    if (existingChildIds.length + newChildren.length < 2) {
-      throw new AppError(AppErrorCode.COMPOUND_TOO_FEW_CHILDREN);
+    checkFields(fields);
+    const count = existingChildIds.length + newChildren.length;
+    if (count < 2) {
+      throw new AppError(AppErrorCode.COMPOUND_TOO_FEW_CHILDREN, {
+        details: [compoundDetail(null)],
+        reason: String(count),
+      });
     }
 
-    const existing = existingChildIds.map((id) => {
-      const m = movementRepository.getMovementById(id);
-      if (m == undefined) throw notFound('Movement', id);
-      return m;
-    });
+    const existingChildren = existingChildIds.map((id) =>
+      existing(movementRepository.getMovementById(id), 'Movement', id),
+    );
     for (const nc of newChildren) this.assertNewChildShape(nc);
 
+    // The first existing child's account; with only new children, their envelope's (the movement
+    // create checks every new child's envelope against it).
     const accountId =
-      existing.length > 0 ? existing[0].accountId : accountRepository.getDefaultId()!;
-    for (const m of existing) this.assertEligibleExisting(m, accountId);
+      existingChildren.length > 0
+        ? existingChildren[0].accountId
+        : this.newChildAccount(newChildren[0]);
+    for (const m of existingChildren) this.assertEligibleExisting(m, accountId, null);
 
-    // Known before insert: the descriptors the cancelable-envelope and owner-month checks need.
+    // Known before insert: the descriptors the cancelable-envelope check and the owner month need.
     const envelopes = [
-      ...existing.map((m) => this.onlyEnvelope(m.envelopeIdMap)),
+      ...existingChildren.map((m) => this.onlyEnvelope(m.envelopeIdMap)),
       ...newChildren.map((nc) => this.onlyEnvelope(nc.envelopeIdMap)),
     ];
     const months: YM[] = [
-      ...existing.map((m) => this.ymOf(m.date)),
+      ...existingChildren.map((m) => this.ymOf(m.date)),
       ...newChildren.map((nc) => this.ymOf(nc.date)),
     ];
-    if (fields.isCancelable && new Set(envelopes).size > 1) {
-      throw new AppError(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE);
-    }
+    if (fields.isCancelable) this.assertOneEnvelope(null, envelopes);
     const owner = this.resolveOwner(fields.ownerYear, fields.ownerMonth, months);
 
     return this.db.transaction(() => {
+      // An anomalous compound's children are anomalous before they join it (writing order:
+      // COMPOUND_ANOMALY_CHILD_CONFLICT is checked row by row); new ones are born so.
+      if (fields.isAnomalous) {
+        for (const m of existingChildren) if (!m.isAnomalous) this.forceChildAnomalous(m);
+      }
       const compoundId = Number(
         compoundMovementRepository.insert({
           accountId,
@@ -78,11 +129,9 @@ export class CompoundMovementService {
         movementRepository.setParent(Number(newId), compoundId);
       }
       for (const id of existingChildIds) movementRepository.setParent(id, compoundId);
+      // A set rule (docs/functional/rules-enforcement.md): count the children actually written.
+      compoundMovementRepository.recheckChildCount(compoundId);
 
-      // Existing children of an anomalous compound are forced anomalous (D2); new ones were born so.
-      if (fields.isAnomalous) {
-        for (const m of existing) if (!m.isAnomalous) this.forceChildAnomalous(m);
-      }
       const compound = compoundMovementRepository.getById(compoundId)!;
       this.refreshCompoundStats(compound, movementRepository.getByParent(compoundId));
       return compoundId;
@@ -105,15 +154,19 @@ export class CompoundMovementService {
   /** Links an existing movement into the compound (D12 eligibility + D6 envelope + D2 inheritance). */
   addMember(compoundId: number, movementId: number): void {
     const compound = this.getCompoundOrThrow(compoundId);
-    const movement = movementRepository.getMovementById(movementId);
-    if (movement == undefined) throw notFound('Movement', movementId);
-    this.assertEligibleExisting(movement, compound.accountId);
+    const movement = existing(
+      movementRepository.getMovementById(movementId),
+      'Movement',
+      movementId,
+    );
+    this.assertEligibleExisting(movement, compound.accountId, compoundId);
     if (compound.isCancelable)
       this.assertMatchesCompoundEnvelope(compoundId, movement.envelopeIdMap);
 
     this.db.transaction(() => {
-      movementRepository.setParent(movementId, compoundId);
+      // Anomalous before it joins an anomalous compound (writing order).
       if (compound.isAnomalous && !movement.isAnomalous) this.forceChildAnomalous(movement);
+      movementRepository.setParent(movementId, compoundId);
       this.refreshCompoundStats(compound, [movementRepository.getMovementById(movementId)!]);
     })();
   }
@@ -135,10 +188,16 @@ export class CompoundMovementService {
   /** Un-parents a member. Drops below two ⇒ the compound dissolves (survivor un-parented, D16a). */
   removeMember(compoundId: number, movementId: number): void {
     const compound = this.getCompoundOrThrow(compoundId);
-    const movement = movementRepository.getMovementById(movementId);
-    if (movement == undefined) throw notFound('Movement', movementId);
-    if (movement.parentId !== compoundId)
-      throw new AppError(AppErrorCode.COMPOUND_CHILD_NOT_MEMBER);
+    const movement = existing(
+      movementRepository.getMovementById(movementId),
+      'Movement',
+      movementId,
+    );
+    if (movement.parentId !== compoundId) {
+      throw new AppError(AppErrorCode.COMPOUND_CHILD_NOT_MEMBER, {
+        details: [movementDetail(movementId), compoundDetail(compoundId)],
+      });
+    }
 
     this.db.transaction(() => {
       movementRepository.setParent(movementId, null);
@@ -156,32 +215,31 @@ export class CompoundMovementService {
     })();
   }
 
-  /** Updates editable fields (name, notes, cancelable, anomalous, owner month). Account is immutable. */
+  /** Updates editable fields (name, notes, cancelable, anomalous, owner month). Account is FINAL. */
   update(compound: CompoundMovementT): boolean {
-    const stored = compoundMovementRepository.getById(compound.id);
-    if (stored == undefined) throw new AppError(AppErrorCode.COMPOUND_NOT_FOUND);
-    if (!compound.name.trim()) throw new AppError(AppErrorCode.COMPOUND_NAME_REQUIRED);
+    const stored = this.getCompoundOrThrow(compound.id);
+    checkFinal(stored.accountId, compound.accountId, 'CompoundMovement', 'accountId');
+    checkFields(compound);
+    checkOwner(compound.ownerYear, compound.ownerMonth);
 
     const children = movementRepository.getByParent(compound.id);
     if (compound.isCancelable) {
-      const envs = new Set(children.map((m) => this.onlyEnvelope(m.envelopeIdMap)));
-      if (envs.size > 1) throw new AppError(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE);
+      this.assertOneEnvelope(
+        compound.id,
+        children.map((m) => this.onlyEnvelope(m.envelopeIdMap)),
+      );
     }
-    this.assertOwnerValid(
-      compound.ownerYear,
-      compound.ownerMonth,
-      children.map((m) => this.ymOf(m.date)),
-    );
 
     return this.db.transaction(() => {
+      // Children first, then the compound (writing order: COMPOUND_ANOMALY_CHILD_CONFLICT).
+      if (compound.isAnomalous) {
+        for (const m of children) if (!m.isAnomalous) this.forceChildAnomalous(m);
+      }
       const ok = compoundMovementRepository.update({
         ...compound,
         accountId: stored.accountId,
         name: compound.name.trim(),
       });
-      if (compound.isAnomalous) {
-        for (const m of children) if (!m.isAnomalous) this.forceChildAnomalous(m);
-      }
       // Owner month / cancelable may have changed: recompute the children's and both owners' periods.
       this.refreshCompoundStats(compoundMovementRepository.getById(compound.id)!, children);
       periodSummaryService.touchCompoundOwnerPeriods(stored);
@@ -196,8 +254,7 @@ export class CompoundMovementService {
    * re-triggering the auto-dissolve on an already-gone compound.
    */
   delete(id: number, deleteChildren: boolean): boolean {
-    const compound = compoundMovementRepository.getById(id);
-    if (compound == undefined) throw new AppError(AppErrorCode.COMPOUND_NOT_FOUND);
+    const compound = this.getCompoundOrThrow(id);
     return this.db.transaction(() => {
       const children = movementRepository.getByParent(id);
       const ok = compoundMovementRepository.delete(id);
@@ -213,34 +270,90 @@ export class CompoundMovementService {
   // ── internals ─────────────────────────────────────────────────────────────────────────────────
 
   private getCompoundOrThrow(id: number): CompoundMovementT {
-    const c = compoundMovementRepository.getById(id);
-    if (c == undefined) throw new AppError(AppErrorCode.COMPOUND_NOT_FOUND);
-    return c;
+    return existing(compoundMovementRepository.getById(id), 'CompoundMovement', id);
   }
 
-  /** A selectable existing movement must be on the account and be a plain, unattached movement (D12). */
-  private assertEligibleExisting(m: MovementT, accountId: number): void {
-    if (m.accountId !== accountId) throw new AppError(AppErrorCode.COMPOUND_CROSS_ACCOUNT);
-    if (m.envelopeIdMap.size !== 1) throw new AppError(AppErrorCode.COMPOUND_CHILD_SPLIT);
-    if (m.templateId != null) throw new AppError(AppErrorCode.COMPOUND_CHILD_PERIODIC);
-    if (m.isTentative) throw new AppError(AppErrorCode.COMPOUND_CHILD_TENTATIVE);
-    if (m.parentId != null) throw new AppError(AppErrorCode.COMPOUND_CHILD_ALREADY_PARENTED);
+  /**
+   * A selectable existing movement must be on the compound's account and be a plain, unattached
+   * movement (D12). `compoundId` is null while the compound is being created.
+   */
+  private assertEligibleExisting(m: MovementT, accountId: number, compoundId: number | null): void {
+    if (m.accountId !== accountId) {
+      throw new AppError(AppErrorCode.REFERENCE_CROSS_ACCOUNT, {
+        details: [
+          { entity: 'Movement', field: 'accountId', value: m.accountId },
+          { entity: 'CompoundMovement', field: 'accountId', value: accountId },
+        ],
+        message: `movement ${m.id}`,
+      });
+    }
+    const child = [movementDetail(m.id)];
+    if (m.envelopeIdMap.size !== 1) {
+      throw new AppError(AppErrorCode.COMPOUND_CHILD_SPLIT, { details: child });
+    }
+    if (m.templateId != null) {
+      throw new AppError(AppErrorCode.COMPOUND_CHILD_PERIODIC, { details: child });
+    }
+    if (m.isTentative)
+      throw new AppError(AppErrorCode.COMPOUND_CHILD_TENTATIVE, { details: child });
+    if (m.parentId != null) {
+      throw new AppError(AppErrorCode.COMPOUND_CHILD_ALREADY_PARENTED, {
+        details: [
+          movementDetail(m.id),
+          { entity: 'Movement', field: 'parentId', value: m.parentId },
+        ],
+        message: compoundId == null ? undefined : `joining compound ${compoundId}`,
+      });
+    }
   }
 
+  /** A new child has one allocation (its other fields are the movement create's to check). */
   private assertNewChildShape(child: NewCompoundChild): void {
-    if (!(child.envelopeIdMap instanceof Map) || child.envelopeIdMap.size !== 1) {
-      throw new AppError(AppErrorCode.COMPOUND_CHILD_SPLIT);
+    const map: unknown = child?.envelopeIdMap;
+    if (!(map instanceof Map) || map.size === 0) {
+      throw new AppError(AppErrorCode.FIELD_REQUIRED, {
+        details: [{ entity: 'Movement', field: 'envelopeIdMap' }],
+      });
+    }
+    if (map.size !== 1) {
+      throw new AppError(AppErrorCode.COMPOUND_CHILD_SPLIT, {
+        details: [{ entity: 'Movement' }],
+        message: 'a new child',
+      });
     }
     checkDate(child.date, 'Movement', 'date');
   }
 
-  /** The single envelope a cancelable compound's children share, or undefined when it has none yet. */
+  /** The account of a new child's envelope: the compound's when every child is new. */
+  private newChildAccount(child: NewCompoundChild): number {
+    const envelopeId = this.onlyEnvelope(child.envelopeIdMap);
+    checkInteger(envelopeId, 'Movement', 'envelopeIdMap');
+    const accountId = envelopeRepository.getAccountId(envelopeId);
+    if (accountId == undefined) {
+      throw referenceInvalid('Movement', 'envelopeIdMap', envelopeId, 'Envelope');
+    }
+    return accountId;
+  }
+
+  /** A cancelable compound's children share one envelope (COMPOUND_CANCELABLE_MULTI_ENVELOPE). */
+  private assertOneEnvelope(compoundId: number | null, envelopes: number[]): void {
+    const distinct = [...new Set(envelopes)];
+    if (distinct.length <= 1) return;
+    throw new AppError(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE, {
+      details: [
+        compoundDetail(compoundId),
+        ...distinct.map((id) => ({ entity: 'Envelope', field: 'id', value: id })),
+      ],
+    });
+  }
+
+  /** A cancelable compound's new member must use the envelope its children share. */
   private assertMatchesCompoundEnvelope(compoundId: number, map: Map<number, number>): void {
     const children = movementRepository.getByParent(compoundId);
-    if (children.length === 0) return;
-    if (this.onlyEnvelope(children[0].envelopeIdMap) !== this.onlyEnvelope(map)) {
-      throw new AppError(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE);
-    }
+    this.assertOneEnvelope(compoundId, [
+      ...children.map((m) => this.onlyEnvelope(m.envelopeIdMap)),
+      this.onlyEnvelope(map),
+    ]);
   }
 
   private createChildMovement(
@@ -300,25 +413,18 @@ export class CompoundMovementService {
     });
   }
 
-  /** Validates an explicit owner month: null-together, and (when set) within the children's months. */
-  private assertOwnerValid(y: number | null, mo: number | null, months: YM[]): void {
-    if (y == null && mo == null) return;
-    if (y == null || mo == null) throw new AppError(AppErrorCode.COMPOUND_OWNER_MONTH_INVALID);
-    if (!months.some((ym) => ym.year === y && ym.month === mo)) {
-      throw new AppError(AppErrorCode.COMPOUND_OWNER_MONTH_INVALID);
-    }
-  }
-
-  /** Resolves the owner month at create: `undefined` ⇒ earliest child month; otherwise as validated. */
+  /**
+   * The owner month at create: `undefined` (both) ⇒ the earliest child month; otherwise as given,
+   * checked (any month: it needn't be one of the children's, rules.md).
+   */
   private resolveOwner(
     y: number | null | undefined,
     mo: number | null | undefined,
     months: YM[],
   ): { year: number | null; month: number | null } {
     if (y === undefined && mo === undefined) return this.earliest(months);
-    this.assertOwnerValid(y ?? null, mo ?? null, months);
-    if (y == null || mo == null) return { year: null, month: null };
-    return { year: y, month: mo };
+    checkOwner(y ?? null, mo ?? null);
+    return { year: y ?? null, month: mo ?? null };
   }
 
   private onlyEnvelope(map: Map<number, number>): number {

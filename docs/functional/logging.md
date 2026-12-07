@@ -126,7 +126,7 @@ every `frontend` and `backend` code is now `error` (a red toast instead of a yel
 
 1.  _is the error the user's fault?_ If the user made the mistake -> `user` -> warning. If not, then the code is wrong. If the frontend code is wrong -> `frontend` -> error. If the backend code is wrong -> `backend` -> error.
 2.  _could the frontend have prevented it?_ Required fields, formats, ranges, sums within
-    the request, and anything the screen has the data to rule out (e.g. `COMPOUND_CROSS_ACCOUNT`: the
+    the request, and anything the screen has the data to rule out (e.g. `REFERENCE_CROSS_ACCOUNT`: the
     frontend shouldn't let you try): `frontend`. What only the database can tell at that moment
     (duplicates, in use) or a file the user picked: `user`. **When in doubt, `frontend`:** a false `warn`
     costs a look; a missed frontend bug costs more.

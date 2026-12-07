@@ -1,4 +1,5 @@
 import { CompoundMovementT } from '@shared/types';
+import { AppError, AppErrorCode } from '@shared/error-codes';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
 
@@ -90,7 +91,23 @@ export class CompoundMovementRepository {
     ).map(toCompound);
   }
 
-  /** Updates the editable fields; `account_id` is immutable (fixed by the children). */
+  /**
+   * A set rule on what was just written (docs/functional/rules-enforcement.md, _The weak spot: set
+   * rules_): a compound has at least two children. The service checked the input; this counts the
+   * rows, in the same transaction.
+   */
+  recheckChildCount(id: number): void {
+    const { count } = this.db
+      .prepare(`SELECT COUNT(*) AS count FROM ${tables.movements} WHERE parent_id = ?`)
+      .get(id) as { count: number };
+    if (count >= 2) return;
+    throw new AppError(AppErrorCode.COMPOUND_TOO_FEW_CHILDREN, {
+      details: [{ entity: 'CompoundMovement', field: 'id', value: id }],
+      reason: String(count),
+    });
+  }
+
+  /** Updates the editable fields; `account_id` is FINAL (the service and a trigger refuse a change). */
   update(c: CompoundMovementT): boolean {
     return (
       this.db

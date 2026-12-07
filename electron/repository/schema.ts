@@ -71,21 +71,27 @@ export const MovementSchema = `
   template_id INTEGER REFERENCES periodic_movements(id) ON DELETE SET NULL,
   is_tentative INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:Movement.isTentative" CHECK (is_tentative IN (0, 1)),
   is_anomalous INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:Movement.isAnomalous" CHECK (is_anomalous IN (0, 1)),
-  parent_id INTEGER REFERENCES compound_movements(id) ON DELETE SET NULL
+  parent_id INTEGER REFERENCES compound_movements(id) ON DELETE SET NULL,
+  CONSTRAINT "COMPOUND_CHILD_PERIODIC:Movement.parentId" CHECK (parent_id IS NULL OR template_id IS NULL),
+  CONSTRAINT "COMPOUND_CHILD_TENTATIVE:Movement.parentId" CHECK (parent_id IS NULL OR is_tentative = 0)
 `;
 
 /** A lightweight compound grouping its member movements (which reference it via `parent_id`). All
- *  members share `account_id`; a cancelable compound additionally shares one envelope (enforced in
- *  the service). `owner_year`/`owner_month` are null-together (null owner ⇒ no stats re-attribution). */
+ *  members share `account_id` (FINAL); a cancelable compound additionally shares one envelope
+ *  (triggers, docs/functional/rules-enforcement.md). `owner_year`/`owner_month` are null-together
+ *  (null owner ⇒ no stats re-attribution). */
 export const CompoundMovementSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  is_cancelable INTEGER NOT NULL DEFAULT 0,
-  owner_year INTEGER,
-  owner_month INTEGER CHECK(owner_month IS NULL OR (owner_month >= 0 AND owner_month <= 11)),
-  is_anomalous INTEGER NOT NULL DEFAULT 0,
-  notes TEXT
+  name TEXT NOT NULL CONSTRAINT "FIELD_REQUIRED:CompoundMovement.name" CHECK (trim(name) <> ''),
+  is_cancelable INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:CompoundMovement.isCancelable" CHECK (is_cancelable IN (0, 1)),
+  owner_year INTEGER CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerYear"
+    CHECK (owner_year IS NULL OR (typeof(owner_year) = 'integer' AND owner_year >= 1970)),
+  owner_month INTEGER CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth"
+    CHECK (owner_month IS NULL OR (typeof(owner_month) = 'integer' AND owner_month BETWEEN 0 AND 11)),
+  is_anomalous INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:CompoundMovement.isAnomalous" CHECK (is_anomalous IN (0, 1)),
+  notes TEXT,
+  CONSTRAINT "FIELDS_INCOMPLETE:CompoundMovement.ownerYear" CHECK ((owner_year IS NULL) = (owner_month IS NULL))
 `;
 
 /** Per-envelope allocation for a movement. Every movement has ≥1 row; a split has several. The

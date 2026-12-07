@@ -74,8 +74,6 @@ Decided 2026-11-24:
 - Nothing owned by an account (movement, envelope, compound, periodic movement, transfer) moves to
   another account.
 - Movement tags stay separate writes (a movement doesn't hold its tags).
-- A compound's owner month no longer has to be one of its children's months (deprecated: it breaks
-  nothing; at most a frontend warning). `functional-overview.md` still describes the current rule.
 - New codes, docs only so far (marked ✎ in `invariants-v1.md`), e.g. `ACCOUNT_NAME_DUPLICATE`,
   `ENVELOPE_DEFAULT_HAS_SAVINGS_CAP`, `MOVEMENT_DATE_BEFORE_START`, `MOVEMENT_DATE_FUTURE`,
   `TRANSFER_INVALID_ENVELOPE`. Generic codes for the families plus specific ones for the rest

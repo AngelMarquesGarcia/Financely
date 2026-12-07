@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ErrorTextService } from './error-text.service';
-import { AppError, AppErrorCode } from '@shared/error-codes';
+import { AppError, AppErrorCode, type ErrorDetail } from '@shared/error-codes';
 
 describe('ErrorTextService', () => {
   const service = new ErrorTextService();
@@ -64,6 +64,53 @@ describe('ErrorTextService', () => {
       details: [{ entity: 'Movement', field: 'id', value: 8 }],
     });
     expect(service.describe(notTentative)).toBe("Movement 8 isn't tentative.");
+  });
+
+  it('fills the compound templates', () => {
+    const movement = (id: number) => ({ entity: 'Movement', field: 'id', value: id });
+    const compound = (id: number) => ({ entity: 'CompoundMovement', field: 'id', value: id });
+    const envelope = (id: number) => ({ entity: 'Envelope', field: 'id', value: id });
+    const text = (code: AppErrorCode, details: ErrorDetail[], reason?: string) =>
+      service.describe(new AppError(code, { details, reason }));
+
+    expect(
+      text(AppErrorCode.COMPOUND_CHILD_ALREADY_PARENTED, [
+        movement(4),
+        { entity: 'Movement', field: 'parentId', value: 2 },
+      ]),
+    ).toBe('Movement 4 already belongs to compound 2.');
+    expect(text(AppErrorCode.COMPOUND_CHILD_SPLIT, [movement(4)])).toBe(
+      "Movement 4 is split, so it can't be in a compound.",
+    );
+    expect(text(AppErrorCode.COMPOUND_CHILD_PERIODIC, [movement(4)])).toBe(
+      "Movement 4 is a periodic instance, so it can't be in a compound.",
+    );
+    expect(text(AppErrorCode.COMPOUND_CHILD_TENTATIVE, [movement(4)])).toBe(
+      "Movement 4 is tentative, so it can't be in a compound.",
+    );
+    expect(text(AppErrorCode.COMPOUND_CHILD_NOT_MEMBER, [movement(4), compound(2)])).toBe(
+      "Movement 4 isn't in compound 2.",
+    );
+    expect(text(AppErrorCode.COMPOUND_TOO_FEW_CHILDREN, [compound(2)], '1')).toBe(
+      'Compound 2 would have 1 child; it needs at least 2.',
+    );
+    expect(
+      text(AppErrorCode.COMPOUND_TOO_FEW_CHILDREN, [{ entity: 'CompoundMovement' }], '0'),
+    ).toBe('The compound would have 0 children; it needs at least 2.');
+    expect(
+      text(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE, [
+        compound(2),
+        envelope(3),
+        envelope(5),
+      ]),
+    ).toBe('Cancelable compound 2 spans envelopes 3, 5.');
+    expect(text(AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT, [compound(2), movement(4)])).toBe(
+      "Child 4 of anomalous compound 2 isn't anomalous.",
+    );
+    // A trigger's error names no ids: the code's text.
+    expect(
+      text(AppErrorCode.COMPOUND_CHILD_SPLIT, [{ entity: 'Movement', field: 'parentId' }]),
+    ).toBe(service.text(AppErrorCode.COMPOUND_CHILD_SPLIT));
   });
 
   it('fills the transfer template', () => {

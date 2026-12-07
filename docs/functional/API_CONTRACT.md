@@ -405,29 +405,33 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 
 - **What it does:** Creates a compound from ≥2 children — any mix of existing movement ids and
   brand-new on-the-spot movements. All children are forced onto one account (the first existing
-  child's account, or the app default if only new children are given). A cancelable compound
+  child's account, or the first new child's envelope's account if every child is new). A cancelable compound
   additionally requires every child to share one envelope. Atomic (single transaction).
 - **Parameters:**
   - `fields: NewCompoundFields` — `{ name, isCancelable, isAnomalous, notes, ownerYear?, ownerMonth? }`.
     Omit `ownerYear`/`ownerMonth` (`undefined`) to default the owner month to the earliest child's
     month; pass both as `null` for "no re-attribution"; pass both set to pin an explicit owner month
-    (must equal one of the children's months).
+    (any month, not necessarily a child's: year ≥ 1970, month 0–11).
   - `existingChildIds: number[]` — ids of pre-existing movements to fold in.
   - `newChildren: NewCompoundChild[]` — movements to create fresh as members (single-envelope only,
     non-tentative; see [`NewCompoundChild`](../shared/types.ts)).
 - **Returns:** `Promise<number | bigint>` — new compound id.
 - **Errors:**
-  - `COMPOUND_NAME_REQUIRED`.
-  - `COMPOUND_TOO_FEW_CHILDREN` — fewer than 2 children total.
+  - `FIELD_REQUIRED` (CompoundMovement.name), `FIELD_INVALID` (CompoundMovement.isCancelable,
+    isAnomalous, ownerYear, ownerMonth), `FIELDS_INCOMPLETE` (only one of `ownerYear`/`ownerMonth`
+    is `null`).
+  - `COMPOUND_TOO_FEW_CHILDREN` — fewer than 2 children total (re-checked on the written rows).
   - `NOT_FOUND` (Movement) — an `existingChildIds` entry doesn't exist.
-  - `COMPOUND_CROSS_ACCOUNT` — an existing child isn't on the resolved account.
-  - `COMPOUND_CHILD_SPLIT` — an existing (or new) child has more than one envelope.
+  - `REFERENCE_CROSS_ACCOUNT` (Movement.parentId) — an existing child isn't on the resolved account
+    (a new child's envelope on another account: the same code, from the movement create).
+  - `REFERENCE_INVALID` (Movement.envelopeIdMap) — every child is new and the first one's envelope
+    doesn't exist.
+  - `COMPOUND_CHILD_SPLIT` — an existing (or new) child has more than one envelope;
+    `FIELD_REQUIRED` (Movement.envelopeIdMap) for a new one with none.
   - `COMPOUND_CHILD_PERIODIC` — an existing child was generated from a periodic template.
   - `COMPOUND_CHILD_TENTATIVE` — an existing child is still tentative (confirm it first).
   - `COMPOUND_CHILD_ALREADY_PARENTED` — an existing child already belongs to another compound.
   - `COMPOUND_CANCELABLE_MULTI_ENVELOPE` — `isCancelable: true` but children don't share one envelope.
-  - `COMPOUND_OWNER_MONTH_INVALID` — an explicit owner month/year isn't among the children's months
-    (or only one of the pair is `null`).
   - `FIELD_INVALID` (Movement.date) — a `newChildren` entry has an invalid date.
   - Plus any `movement:create`-style validation error for each `newChildren` entry (name/amount/split/etc.).
 
@@ -437,7 +441,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 
 ### `getById(id)`
 
-`compound:getById` — `Promise<CompoundMovementT>`. **Errors:** `COMPOUND_NOT_FOUND`.
+`compound:getById` — `Promise<CompoundMovementT>`. **Errors:** `NOT_FOUND` (CompoundMovement).
 
 ### `getChildren(id)`
 
@@ -450,8 +454,8 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 - **What it does:** Links an already-existing, unattached movement into the compound. Forces it
   anomalous if the compound is anomalous. Refreshes the compound's owner-month stats.
 - **Returns:** `Promise<void>`.
-- **Errors:** `COMPOUND_NOT_FOUND`, `NOT_FOUND` (Movement), plus the same eligibility errors as `create`
-  (`COMPOUND_CROSS_ACCOUNT`, `COMPOUND_CHILD_SPLIT`, `COMPOUND_CHILD_PERIODIC`,
+- **Errors:** `NOT_FOUND` (CompoundMovement, Movement), plus the same eligibility errors as `create`
+  (`REFERENCE_CROSS_ACCOUNT`, `COMPOUND_CHILD_SPLIT`, `COMPOUND_CHILD_PERIODIC`,
   `COMPOUND_CHILD_TENTATIVE`, `COMPOUND_CHILD_ALREADY_PARENTED`, and — if cancelable —
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` when the movement's envelope doesn't match the existing members'.
 
@@ -461,7 +465,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 
 - **What it does:** Creates a brand-new movement directly as a compound member.
 - **Returns:** `Promise<number | bigint>` — new movement id.
-- **Errors:** `COMPOUND_NOT_FOUND`, `COMPOUND_CHILD_SPLIT`, `FIELD_INVALID` (Movement.date),
+- **Errors:** `NOT_FOUND` (CompoundMovement), `COMPOUND_CHILD_SPLIT`, `FIELD_INVALID` (Movement.date),
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` (cancelable envelope mismatch), plus standard movement validation.
 
 ### `removeMember(compoundId, movementId)`
@@ -472,7 +476,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   **auto-dissolves** (the lone survivor, if any, is also un-parented and keeps its own `isAnomalous`
   value). If the removed member was the owner-month anchor, re-anchors to the new earliest month.
 - **Returns:** `Promise<void>`.
-- **Errors:** `COMPOUND_NOT_FOUND`, `NOT_FOUND` (Movement), `COMPOUND_CHILD_NOT_MEMBER` (movement isn't
+- **Errors:** `NOT_FOUND` (CompoundMovement, Movement), `COMPOUND_CHILD_NOT_MEMBER` (movement isn't
   actually a member of this compound).
 
 ### `update(compound)`
@@ -480,11 +484,13 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 `compound:update`
 
 - **What it does:** Updates `name`/`notes`/`isCancelable`/`isAnomalous`/owner month. `accountId` is
-  immutable (silently kept at its stored value regardless of what's passed). Newly-anomalous forces
-  all children anomalous. Refreshes both the (possibly changed) owner-month periods and children's periods.
+  FINAL (`FIELD_FINAL` if it differs from the stored one). Newly-anomalous forces all children
+  anomalous (before the compound is written). Refreshes both the (possibly changed) owner-month periods and children's periods.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `COMPOUND_NOT_FOUND`, `COMPOUND_NAME_REQUIRED`, `COMPOUND_CANCELABLE_MULTI_ENVELOPE`
-  (turning `isCancelable` on when children don't share an envelope), `COMPOUND_OWNER_MONTH_INVALID`.
+- **Errors:** `NOT_FOUND` (CompoundMovement), `FIELD_FINAL` (CompoundMovement.accountId), the
+  field errors of `create` (`FIELD_REQUIRED`, `FIELD_INVALID`, `FIELDS_INCOMPLETE`),
+  `COMPOUND_CANCELABLE_MULTI_ENVELOPE` (turning `isCancelable` on when children don't share an
+  envelope).
 
 ### `delete(id, deleteChildren)`
 
@@ -494,7 +500,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   movement (through the normal movement-delete path); `false` leaves them as ordinary, un-parented
   movements (each keeping its own `isAnomalous` flag). Refreshes the former owner-month stats either way.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `COMPOUND_NOT_FOUND`.
+- **Errors:** `NOT_FOUND` (CompoundMovement).
 
 ---
 
