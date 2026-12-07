@@ -180,8 +180,8 @@ only what the message needs is required.
 **In the code:** `AppError`'s `details` and `reason` (`shared/error-codes.ts`); the templates are
 `TEMPLATES` in the frontend's `ErrorTextService`, so far for the generic codes. A template that
 lacks the details it needs (a foreign key's error names nothing) falls back to the code's fixed
-text. The specific codes get their templates as each entity switches to the new codes
-(`tracking/implementation-plan.md`, 1.5).
+text. Every specific code has its template (added as each entity switched to the new codes,
+2026-12-07).
 
 | Code                                                                          | Details                                                            | Message                                                                                                                                                                         |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -2,6 +2,8 @@
 
 Problems we know about and haven't fixed, ideas recorded so they aren't lost, and closed issues that
 changed a decision. Each entry says whether it's **accepted** (won't be fixed) or still open.
+Each open entry has an id (`KI-n`) so other docs can point at it: a new entry takes the next
+number, and ids aren't reused or renumbered.
 
 Gathered on 2026-11-15 from `change_history.md` ("Known Issues" and "Recomendaciones de mayor
 alcance"), `functional-overview.md`, `style-guide.md`, `notification-service.md` and the README.
@@ -14,64 +16,64 @@ already solved or built were removed.
 
 ### Period summaries
 
-- **Three balance and deletion bugs, reproduced** (2026-11-18), described with their numbers in
+- `KI-1` **Three balance and deletion bugs, reproduced** (2026-11-18), described with their numbers in
   `functional/period-summaries.md` (_Known bugs_): bare `catch {}` blocks that delete a summary on any
   error; a `MODIFIED` or new summary anchoring on a stale `DIRTY` predecessor (saved `CLEAN` with a
   wrong balance); a predecessor deleted while cleaning making the next month anchor on the starting
   balance. (A fourth, `periodSummary:create` not checking its period, was fixed on 2026-11-19.)
-- **After the rework: the app left open past the end of a month gets no rows for the new month**
+- `KI-2` **After the rework: the app left open past the end of a month gets no rows for the new month**
   until the next startup (`functional/period-summaries.md`, _Rework ideas_). Low priority, low
   impact; accepted for now. If it's ever needed: a main-process timer for the 1st plus Electron's
   `powerMonitor` `resume` event, or a check when the window regains focus.
-- **Budget/savings-cap snapshot logic isn't pure.** In `calculatePeriodSummary`
+- `KI-3` **Budget/savings-cap snapshot logic isn't pure.** In `calculatePeriodSummary`
   (`period-summary.service.ts`), the block that freezes an existing snapshot reads from the DB inside
   a calculation function that's also called on creation. Ideally callers would pass the frozen
   snapshot in, with the "freeze vs stamp" decision made at the call site. Left as is: refactoring
   means restructuring the call chain, and the current behaviour is correct.
-- **Envelope snapshot re-stamp touches only the current month**, not future months that already
+- `KI-4` **Envelope snapshot re-stamp touches only the current month**, not future months that already
   exist.
-- **`computeCompoundAdjusted` is N+1-ish.** Fine at the current scale.
-- **To verify:** cancelable compound movements (`isCancelable`) count as a single movement in the
+- `KI-5` **`computeCompoundAdjusted` is N+1-ish.** Fine at the current scale.
+- `KI-6` **To verify:** cancelable compound movements (`isCancelable`) count as a single movement in the
   statistics.
 
 ### Envelopes and transfers
 
-- **`EnvelopeService.update()` persists a whole `Envelope` from the IPC.** Envelope attributes derived
+- `KI-7` **`EnvelopeService.update()` persists a whole `Envelope` from the IPC.** Envelope attributes derived
   from movements (e.g. a running balance) should be computed the way `PeriodSummary` is, not
   hand-edited. Works today because there are no such derived fields yet; will need rework once there
   are. Not blocking.
-- **Auto-overflow is one-way.** Lowering or deleting the income that caused an auto-transfer doesn't
+- `KI-8` **Auto-overflow is one-way.** Lowering or deleting the income that caused an auto-transfer doesn't
   reverse it; the surplus stays moved.
-- **`getAvailableBudget` returns 0 for an envelope without a budget.**
-- **An overflow target created after the month gets nothing** (2026-12-07). The redirect's transfer
+- `KI-9` **`getAvailableBudget` returns 0 for an envelope without a budget.**
+- `KI-10` **An overflow target created after the month gets nothing** (2026-12-07). The redirect's transfer
   can't be dated before either envelope's creation date (`DATE_BEFORE_START`), so it's dated the
   later of the month's first day and both creation dates; when that falls after the month (the
   target, often the default, was created later), the surplus stays where it is.
 
 ### Movements
 
-- **An account with movements can't be deleted** (2026-11-24): `movements.account_id` has no
+- `KI-11` **An account with movements can't be deleted** (2026-11-24): `movements.account_id` has no
   `ON DELETE CASCADE`, so the delete fails as `CONSTRAINT_VIOLATION`. Not verified by a test.
 
 ### Periodic movements
 
-- **A tentative can still be written before a confirmed month** (2026-12-07). The reconcile-first
+- `KI-12` **A tentative can still be written before a confirmed month** (2026-12-07). The reconcile-first
   guard now checks every earlier month for a confirmed movement (`MOVEMENT_TENTATIVE_NOT_LAST`,
   service and triggers), but not the other side: a periodic catch-up generating a tentative for a
   month before confirmed ones isn't refused, since refusing it would stop the generation. Reachable
   by booking confirmed movements in a month before the catch-up runs for earlier ones.
-- **Reactivating a periodic movement also skips the current month.** `setActive(id, true)` sets the
+- `KI-13` **Reactivating a periodic movement also skips the current month.** `setActive(id, true)` sets the
   cursor to the current month, which means "this month's instance already exists". The dormant gap
   isn't back-filled (as intended), but this month's instance isn't generated either, even if it's
   not due yet; the user has to create it early by hand. Setting the cursor to the previous month
   instead would keep the gap unfilled and still generate this month's. Found 2026-11-28.
-- **Idea: instantiate periodic movements from the create-movement window.** Something like an
+- `KI-14` **Idea: instantiate periodic movements from the create-movement window.** Something like an
   "Instantiate periodic movement" button, so catching the app up at the start of the month can all
   be done from one window. For future consideration.
 
 ### Import
 
-- **The import file picker opens before the tentative guard runs.**
+- `KI-15` **The import file picker opens before the tentative guard runs.**
 
 ---
 
@@ -81,15 +83,15 @@ already solved or built were removed.
 
 Accepted edge cases; not to be fixed.
 
-- **Hidden toasts keep counting down.** Toasts beyond `MAX_VISIBLE_NOTIFICATIONS` wait hidden, but
+- `KI-16` **Hidden toasts keep counting down.** Toasts beyond `MAX_VISIBLE_NOTIFICATIONS` wait hidden, but
   their countdown runs, so they can expire without ever being seen.
-- **A repeat can make a big popup overlap the next one.** The ×N badge appearing narrows the text,
+- `KI-17` **A repeat can make a big popup overlap the next one.** The ×N badge appearing narrows the text,
   which can wrap onto a new line; the popup grows downward but Sonner doesn't move the notifications
   below it, so they overlap slightly.
 
 ### Contrast (paper theme)
 
-- **Coloured text on light paper is under 4.5:1.** Kept as is for now (decided 2026-11-12). Positive
+- `KI-18` **Coloured text on light paper is under 4.5:1.** Kept as is for now (decided 2026-11-12). Positive
   and negative text on light-paper cards (where list amounts sit) is 4.3:1, and white text on info
   (info badges) is 4.4:1. All three pass only for large text. If it needs fixing, these are the
   smallest darkenings that pass on both light paper and white:
@@ -102,7 +104,7 @@ Accepted edge cases; not to be fixed.
 
   Each is a one-line change in `angular/src/tailwind.css` and in the design HTML's `:root` block.
 
-- **Repeated-notification count is under 4.5:1 on error and info.** The "×N" count uses the type
+- `KI-19` **Repeated-notification count is under 4.5:1 on error and info.** The "×N" count uses the type
   colour as background with ink text: success 13.4:1 and warning 8.0:1 pass, error 3.9:1 and info
   4.0:1 pass only for large text. The darker alternatives above make this worse (ink on `#D13429` is
   3.6:1), since they move the colour towards ink. Possible fixes: paper text with a 1px border in the
@@ -112,11 +114,13 @@ Accepted edge cases; not to be fixed.
 
 ## Build and packaging
 
-- **Packaged build: a hard reload blanks the page.** A manual reload (Ctrl+R / DevTools) in the
+- `KI-20` **Packaged build: a hard reload blanks the page.** A manual reload (Ctrl+R / DevTools) in the
   packaged app loads a blank screen: same cause as the wipe/seed bug fixed on 2026-07-10 (`file://`
   plus `<base href="./">` drops `index.html`). The app's own refreshes navigate client-side and are
   covered; a user-forced reload isn't. Possible fixes: `loadFile` plus a fixed `APP_BASE_HREF`, an
-  `app://` protocol, or disabling the reload shortcut in the packaged build.
+  `app://` protocol, or disabling the reload shortcut in the packaged build. Also happens with
+  `npm run start:local` (`--local` loads the same files; seen 2026-12-07: `ERR_FILE_NOT_FOUND` on
+  `dist/renderer/browser/dashboard`).
 
 ---
 
@@ -124,12 +128,12 @@ Accepted edge cases; not to be fixed.
 
 Recorded so they aren't lost; none is blocking. (From the July change history.)
 
-- **i18n.** The backend already reports errors as `AppErrorCode`s, not text, so the frontend decides
+- `KI-21` **i18n.** The backend already reports errors as `AppErrorCode`s, not text, so the frontend decides
   every user-facing string. Missing: a translation library (e.g. `ngx-translate` or `transloco`), the
   text catalogues, and routing every user-facing string (error texts included) through it.
-- **Confirm account deletion by typing its name.** Important to avoid accidental destructive deletes
+- `KI-22` **Confirm account deletion by typing its name.** Important to avoid accidental destructive deletes
   (cascades to envelopes, movements and tags).
-- **Bulk editing of "this month's movements", excluding budgets from the total, keyboard shortcuts:**
+- `KI-23` **Bulk editing of "this month's movements", excluding budgets from the total, keyboard shortcuts:**
   parking lot.
 
 ---

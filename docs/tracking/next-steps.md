@@ -6,18 +6,11 @@ ideas are in `known-issues.md`.
 
 ## Order
 
-- **Now: enforcing the rules** (order agreed 2026-12-06; _Enforcing the rules_ below). The
-  concrete steps and the decisions they need are in `implementation-plan.md`:
-  1. Enforcement for the current shape of the data: transactions, then one rule as a trigger end to
-     end (with the `defaults` table and error details), then the rest, and the indexes. Done
-     2026-12-07 (phase 1 of the plan), except the `PERIODSUMMARY_*` codes, which switch with the
-     period summaries rework.
-  2. Changes to the shape of the data, each with its own enforcement, one commit each: creation
-     dates (`DATE_BEFORE_START`, done 2026-12-07), starting balances on the envelopes (account create
-     with its envelopes, done 2026-12-07), the envelope merge, removing `Category.envelopeId` (all done 2026-12-07). The
-     `YearMonth` type is left for later (_Enforcing the rules_). No period summary
-     changes: what they need is recorded for the rework.
-  3. Reassess: the merge if not done, or whatever is here (maybe the period summaries rework).
+- **Done 2026-12-07: enforcing the rules** (the implementation plan, deleted when finished; each
+  step is in `change_history.md`, 06/12 and 07/12). Every rule in `rules.md` is enforced except the
+  period summaries' (with their rework) and the gaps listed in `rules-enforcement.md`, _Gaps_. What's
+  left of it: _Enforcing the rules_ below.
+- **Now: reassess** what comes next (the period summaries rework, or the frontend).
 - **Not this iteration:** the period summaries rework. The dashboard (apply the themes, redesign its
   components, build their expanded versions), then more pages.
 
@@ -45,6 +38,15 @@ Its codes switch with it (`PERIODSUMMARY_NOT_FOUND`, `PERIODSUMMARY_ALREADY_EXIS
 `PERIODSUMMARY_PERIOD_EMPTY`; `rules.md`, _From today's codes_), as do the summaries' named
 `CHECK`s and `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`.
 
+Its IPC surface too (checked 2026-12-07). `upsert` has no caller: it came with the first
+`PeriodSummary` commit (`53a3e59`) as part of a generic CRUD set, and only a test uses it. `update`
+is a raw overwrite of the whole row (no recompute, no checks), and its only real use is the notes,
+for which `PeriodSummaryService.editNotes` exists but isn't wired to a channel. Proposal: remove
+`upsert`, and replace `update` with a notes-only channel (`editNotes`). Also, `create` is typed
+`create(summary: PeriodSummaryT)` in `shared/interfaces.ts` and `preload.ts`, but the handler takes a
+`PeriodT` (it works because a summary carries the period's fields); `API_CONTRACT.md`'s
+`create(period)` is the right one.
+
 Creation dates and starting balances are no longer part of it (2026-12-06): they're done before,
 in _Order_ step 2; the rework picks up only their effect on summaries (`period-summaries.md`, _Rework
 ideas_). Starting balances (decided 2026-11-24 and 2026-11-28, `functional-overview.md`, _Envelope_)
@@ -56,47 +58,27 @@ First question of the rework (2026-11-28): whether summaries are stored at all, 
 
 ### Enforcing the rules
 
-The rules and their codes are in `functional/rules.md`; how each is enforced, the weak spots and
-every write path are in `functional/rules-enforcement.md` (both 2026-12-03). Leaning: enforce them in the database (`CHECK`s,
-foreign keys, triggers), with the awkward set rules (sums, at-least-one) checked in the repository
-method that writes the set. One `save` per repository as the only write path is mostly dropped.
-Next (agreed 2026-12-06): write one rule as a trigger end to end (trigger → `toFailure` → `AppError`
-with details → IPC → frontend message, plus a test), then the rest. Indexes:
-left to Claude (2026-12-06): add what the foreign keys and the rule checks need.
+Done 2026-12-07 (how: `functional/rules-enforcement.md`). Left over:
 
-Decided 2026-11-24:
-
-- New entities carry `id: null` (`id: number | null`), not `-1` or an optional id.
-- Nothing owned by an account (movement, envelope, compound, periodic movement, transfer) moves to
-  another account.
-- Movement tags stay separate writes (a movement doesn't hold its tags).
-- New codes, docs only so far (marked ✎ in `invariants-v1.md`), e.g. `ACCOUNT_NAME_DUPLICATE`,
-  `ENVELOPE_DEFAULT_HAS_SAVINGS_CAP`, `MOVEMENT_DATE_BEFORE_START`, `MOVEMENT_DATE_FUTURE`,
-  `TRANSFER_INVALID_ENVELOPE`. Generic codes for the families plus specific ones for the rest
-  (agreed 2026-11-28). Open: how errors carry their details (more `AppError` fields, separate
-  error classes, or the message; `rules.md`, _Open_).
-- Set rules (sums, at-least-one): the service checks the input, and the write method that can break
-  one runs a query on the written state before returning, and throws (confirmed 2026-12-06).
+- The `PERIODSUMMARY_*` codes, the summaries' named `CHECK`s and
+  `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`: with the period summaries rework (above).
+- A `YearMonth` type (decided 2026-11-28, left for later on 2026-12-07): the compound's owner month
+  and the periodic movement's start and cursor become one field each, and their `FIELDS_INCOMPLETE`
+  goes (`rules.md`, _Open_). Touches the schema, shared types, compound and periodic services, and
+  the frontend.
+- New entities carry `id: null` (`id: number | null`), not `-1` or an optional id (decided
+  2026-11-24, not implemented: the `*T` types still have `id: number`). Fits with _Domain classes in
+  the renderer_.
+- Kept as decided 2026-11-24: movement tags stay separate writes (a movement doesn't hold its tags).
+- Transactions: review the services' and repositories' own transactions (now savepoints inside the
+  request's), and whether some belong in the service layer.
 - Possible later upgrade: the transaction wrapper runs the set-rule checks just before committing,
   limited to the rows that changed (triggers record them in a temporary table).
-- Also part of the codes review: settle the `*_NOT_FOUND` (404) convention.
-- Dates in the future aren't a rule (2026-11-25: intent, not integrity). `PERIODIC_DATE_FUTURE` is
-  the exception, agreed 2026-12-06 (`rules.md`). Open: stored summaries "up to the current month" would make them one (`period-summaries.md`, _Rework ideas_, _Rules to settle_).
-- Decided 2026-11-28 (the envelope names per account, `ENVELOPE_DEFAULT_CAN_OVERFLOW` and the
-  whole tentative suffix check are done, 2026-12-07):
-  - a `YearMonth` type (owner month, cursor): left for later (2026-12-07, after phase 2);
-  - `ACCOUNT_STARTING_BALANCE_MISMATCH` is `SPLIT_SUM_MISMATCH`;
-  - booleans NOT NULL, default false in SQL;
-  - envelopes are merged, not deleted (`functional-overview.md`, _Envelope_; done 2026-12-07).
-
-  Decided 2026-12-06: a generic `ID_INVALID`, and error details as `(entity, field, value)` lists
-  plus an optional reason, with a message template per code.
-
-- Next on this: review `rules.md` (its _Open_ list, the (new) rules), then decide which rules
-  to keep and how to enforce them.
-- Transactions: implemented 2026-12-06 (`rules-enforcement.md`, _Transactions_). Pending: review
-  the services' and repositories' own transactions (now savepoints inside the request's), and
-  whether some belong in the service layer.
+- Dates in the future aren't a rule (2026-11-25: intent, not integrity); `PERIODIC_DATE_FUTURE` is
+  the exception. Open: stored summaries "up to the current month" would make them one
+  (`period-summaries.md`, _Rework ideas_, _Rules to settle_).
+- The merge marks B's summaries `MODIFIED` and its two summary queries by envelope scan (no index):
+  revisit with the rework.
 
 ### Splitting `ElectronService`
 
@@ -164,6 +146,16 @@ Define which pages the app has and what each holds, to know which components are
 - Move the dashboard's hand-built pieces (cards, buttons, selects) to spartan equivalents and the
   shared theme variables.
 - Envelope editing UI, so the default envelope's budget (now editable in the backend) can be set.
+- Account and envelope UI for what the backend gained on 2026-12-07: create an account with its
+  envelopes (name and starting balance pairs, the first is the default), the creation dates, the
+  envelope merge, and delete only for an envelope nothing uses (`ENVELOPE_IN_USE` otherwise).
+- Dev-only data buttons in the new frontend (e.g. on a `/test` page): "seed example data" and
+  "delete all data" (`window.database.seedExampleData()` / `dropAllTables()`). Only `angular_old`'s
+  settings page had them, and it no longer works against the backend; until then, run
+  `await database.seedExampleData()` in the DevTools console and reload.
+- `SPLIT_SUM_MISMATCH` on a create (account with its envelopes, a new movement) has no id, so the
+  frontend falls back to the fixed text; give its template a variant without the id ("The starting
+  balances add up to 50, not 100.").
 - Navbar: replaces the dashboard's temporary month stepper; account and filter selectors.
 - Import the user's Excel data (CSVs in the July stash on `main`; never imported).
 - Optional `start:sandbox` npm script that runs the app against a throwaway database.

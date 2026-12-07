@@ -9,9 +9,9 @@ and what to watch for while working on the code, is in [rules-enforcement.md](./
   sheet. Generic rules count once: "an envelope must have a name" and "a movement must have an
   amount" are both `FIELD_REQUIRED`.
 
-Built 2026-11-25 as `invariants-v3.md` from [v2](./invariants-v2.md) and [v1](./invariants-v1.md);
-renamed 2026-12-03 (v1 and v2 stay until the other docs are closed). Most codes here aren't in
-`error-codes.ts` yet: _From today's codes_ maps them.
+Built 2026-11-25 as `invariants-v3.md` from v2 and v1 (deleted 2026-12-07; in git history, commit
+`b7e2adc`); renamed 2026-12-03. Every code here is in `error-codes.ts` since 2026-12-07; _From
+today's codes_ records what the old codes became.
 
 ## Integrity, not intent
 
@@ -60,7 +60,7 @@ true. In TypeScript the domain types keep them required and `from()` fills in th
   Moving it earlier is always allowed. Importing movements dated before it moves it back to the
   earliest one (2026-12-07).
 - _On delete:_ everything it owns is deleted. (Today its movements block the delete:
-  `known-issues.md`.)
+  `known-issues.md`, KI-11.)
 
 ### Defaults
 
@@ -352,7 +352,7 @@ in doubt, `frontend`. **\*** Accepted as that fault, but it depends on how the f
 ### From today's codes
 
 Every code in `shared/error-codes.ts` before the switch and what it becomes (2026-11-28), for the
-switch in the code (`tracking/implementation-plan.md`, 1.5); _Switched_ marks the ones done, gone from
+switch in the code (done 2026-12-07); _Switched_ marks the ones done, gone from
 `error-codes.ts`. Where a code covers two cases, both are given ("missing" is no value; "names none" is a value
 that matches no row).
 

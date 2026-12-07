@@ -25,23 +25,26 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
 
 ## Schema (tables → key columns)
 
-- `accounts(id→envelopes.default_for DEFERRED, name UNIQUE, description, starting_balance)`
-- `envelopes(id, name UNIQUE, account_id→accounts CASCADE, is_default, default_for (computed), starting_balance, budget_cents, max_savings_cents, overflows_to→envelopes SET NULL)`
+- `accounts(id→envelopes.default_for DEFERRED, name UNIQUE, description, starting_balance (FINAL), creation_date)`
+- `envelopes(id, name, account_id→accounts CASCADE, is_default, default_for (computed), starting_balance (FINAL), budget_cents, max_savings_cents, overflows_to→envelopes SET NULL, creation_date, UNIQUE(account_id, name))`
 - `categories(id, name UNIQUE, color, emoji)`
 - `defaults(id = 1, account_id→accounts, category_id→categories)` — one row: the default account and category
 - `movements(id, account_id, name, concept, quantity_cents, isPositive, date, category_id, additional_notes, template_id→periodic NO ACTION (FINAL), is_tentative, is_anomalous, parent_id→compound SET NULL)`
-- `movement_envelope(movement_id→movements CASCADE, envelope_id, amount_cents>0, PK(movement,envelope))` — **the split allocation**; every movement has ≥1 row summing to `quantity_cents`.
+- `movement_envelope(movement_id→movements CASCADE, envelope_id→envelopes NO ACTION, amount_cents>0, PK(movement,envelope))` — **the split allocation**; every movement has ≥1 row summing to `quantity_cents`.
 - `tags(id, type, name, color, UNIQUE(type,name))`, `movement_tags(movement_id, tag_id)`
 - `compound_movements(id, account_id CASCADE, name, is_cancelable, owner_year, owner_month, is_anomalous, notes)`
-- `periodic_movements(id, account_id CASCADE, name UNIQUE, quantity_cents, isPositive, day_of_month 1-31, category_id, active, start_year/month, last_created_year/month)` + `periodic_movement_envelope` (default split) + `periodic_movement_tags`
-- `transfers(id, from_envelope_id, to_envelope_id, account_id, quantity_cents>0, date, is_auto, notes)`
+- `periodic_movements(id, account_id CASCADE, name UNIQUE, quantity_cents, isPositive, day_of_month 1-31, category_id, active, start_year/month, last_created_year/month)` + `periodic_movement_envelope` (default split; envelope_id→envelopes NO ACTION) + `periodic_movement_tags`
+- `transfers(id, from_envelope_id, to_envelope_id (both →envelopes NO ACTION), account_id, quantity_cents>0, date, is_auto, notes)` — every column FINAL
+- `write_flags(name PK)` — empty except inside an envelope merge, which sets `'merge'` so the triggers let its FINAL writes through (`rules-enforcement.md`, _FINAL fields_)
 - `period_summaries(account_id, envelope_id, year, month, …aggregates…, ending_balance_cents, net_transfers_cents, budget_cents, max_savings_cents, notes, dirty_state, tentative, + without_anom_* (7), + compound_adj_* (7), + compound_adj_wo_anom_* (7))`
 
 Defaults (`rules-enforcement.md`, _Defaults_): the default account and category are the `defaults`
 row; the default envelope is the one whose computed `default_for` holds its account's id (unique),
 and each account's id points at one, checked at the COMMIT, so an account is created with its default
 envelope in one transaction. Migrations: a `meta.schema_version` + ordered `if (current < N)`
-blocks applied at startup (`ensureSchema`, non-destructive).
+blocks applied at startup (`ensureSchema`, non-destructive). While the version stays 1 there are no
+migrations: a table that doesn't match the schema stops the start with a message to delete the
+database (`checkTablesMatchSchema`).
 
 ## Period summary engine
 

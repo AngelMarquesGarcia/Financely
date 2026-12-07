@@ -21,8 +21,6 @@ use them) and `tracking/` (what was done and what's left).
 | `technical-reference.md`     | Backend internals: data flow, schema, period summary engine, splits, overflow, periodic generation, compound re-attribution, CSV, invariants                  |
 | `rules.md`                   | The rules: each entity's fields with their rules, then every code with its rule (the inventory); _integrity, not intent_; today's codes → new; open questions |
 | `rules-enforcement.md`       | How the rules are enforced and what to watch for: set rules (the weak spot), per-code checks, SQLite behaviour and error mapping, defaults, write paths       |
-| `invariants-v1.md`           | Superseded by `rules.md` and `rules-enforcement.md`; to delete once the other docs are closed                                                                 |
-| `invariants-v2.md`           | Superseded, as v1                                                                                                                                             |
 | `API_CONTRACT.md`            | The IPC API: every `window.*` method with its parameters, behaviour and errors                                                                                |
 | `period-summaries.md`        | How period summaries are created, kept up to date (dirty states, lazy cleaning) and deleted, with sequence diagrams and known bugs                            |
 | `CompoundMovement-spec.md`   | Spec for compound movements: concept, use cases, decisions, implementation (Spanish)                                                                          |
@@ -38,7 +36,6 @@ use them) and `tracking/` (what was done and what's left).
 | **tracking/**                |                                                                                                                                                               |
 | `change_history.md`          | Dated log of changes and decisions, append-only (Spanish; the reference for the report)                                                                       |
 | `next-steps.md`              | Pending decisions and queued work, in order                                                                                                                   |
-| `implementation-plan.md`     | The current implementation plan (enforcing the rules), step by step; deleted when done                                                                        |
 | `known-issues.md`            | Known problems, broader recommendations, and closed issues that explain a decision                                                                            |
 
 ---

@@ -243,7 +243,7 @@ sequenceDiagram
 
 ## Derived values
 
-Moved from `invariants-v1.md` (2026-12-03). Values computed from others: they hold if the code that computes them is right, not because a write
+Moved from `invariants-v1.md` (2026-12-03; deleted 2026-12-07). Values computed from others: they hold if the code that computes them is right, not because a write
 is checked. No code; a mismatch would be an integrity failure. None is a sensible database check (it
 would recompute the summary in SQL). **⚑ all**, to review whether any needs a code or a check.
 

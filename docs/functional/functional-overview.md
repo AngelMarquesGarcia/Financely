@@ -32,7 +32,8 @@ The top-level money pool; owns envelopes (and, through them, movements).
   movements moves it back to the earliest one.
 - **Create:** the account is created with its envelopes (each a name and a starting balance; the
   first is its non-deletable default), the starting balances adding up to the account's. Deleting an
-  account cascades → envelopes → movements → allocations/tags.
+  account cascades → envelopes → movements → allocations/tags. _(Affected by `known-issues.md`,
+  KI-11.)_
 - **Manual:** CRUD, `setDefault`, view aggregate stats (`getStats`: totals, balance, envelope count,
   with an anomaly-excluded income/expense variant).
 
@@ -206,7 +207,7 @@ stored (used when the selection isn't a clean whole-envelope-month). Carries no 
 
 | Trigger                          | Automatic effect                                                            |
 | -------------------------------- | --------------------------------------------------------------------------- |
-| Create account                   | Default envelope created                                                    |
+| Create account                   | Its envelopes created with it (the first is the default)                    |
 | Movement create/update/delete    | Affected period summary created/updated/deleted; later periods marked dirty |
 | Read a dirty period              | Ending-balance chain recomputed lazily                                      |
 | Income create / confirm / raised | Over-cap surplus auto-transferred to overflow target                        |
@@ -233,8 +234,7 @@ Tracked in [known-issues.md](../tracking/known-issues.md) (Backend).
 - **Rules engine** — auto-categorization/assignment, tentative inbox from rules, preview, priority,
   rule-from-movement. (The tentative/confirm plumbing already exists.)
 - **Bank-CSV import** — column mapping, duplicate detection, reconciliation, per-bank profiles, drag-drop.
-- **Visualizations** — treemap, Sankey, balance line, heatmap, stacked bars, waterfall (Plotly). _This
-  and the general frontend consolidation are the current next step._
+- **Visualizations** — treemap, Sankey, balance line, heatmap, stacked bars, waterfall (Plotly). What's next is in [next-steps.md](../tracking/next-steps.md).
 - **Statistics/forecast** — auto-anomaly detection (>2σ), end-of-month forecast, savings goals, budget alerts.
 - **Envelope extras** — notional vs. real balance, exclude-envelope-from-total, month-close snapshots/rollover.
 - **Data/model** — audit log / soft delete, subcategories (`parent_id`), possible category↔tag unification.

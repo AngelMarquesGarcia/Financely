@@ -2,8 +2,8 @@
 
 How the rules in [rules.md](./rules.md) are checked, and what to pay attention to while working on
 the code that writes. The rules themselves (what exists, which fields they bind) are in `rules.md`;
-this file is the how. Written 2026-12-03 from `invariants-v1.md` and `invariants-v2.md`, as the
-proposal: most of it isn't implemented yet. It stays as the reference once it is.
+this file is the how. Written 2026-12-03 from `invariants-v1.md` and `invariants-v2.md` (deleted
+2026-12-07) as the proposal; implemented 2026-12-06 to 2026-12-07, and kept as the reference.
 
 **Keep it up to date:** a new rule gets a row in _Per code_; a new method that writes gets a row in
 _Write paths_ and is checked against the set rules below.
@@ -63,9 +63,10 @@ check is the only one:
 
 ## Per code
 
-Where each rule is checked. Implemented entity by entity (`tracking/implementation-plan.md`, 1.5):
-so far the defaults (1.4), every entity but the period summaries (Account, Category, Tag, Envelope, Transfer, Movement, Compound movement, Periodic movement; 2026-12-07), the creation dates (`DATE_BEFORE_START`, phase 2.1) and the starting balances on the envelopes
-(phase 2.2) and the envelope merge (phase 2.3; 2026-12-07). The services' field checks are the helpers in
+Where each rule is checked. Implemented entity by entity (2026-12-06 to 2026-12-07; the steps are in
+`tracking/change_history.md`): the defaults, every entity but the period summaries (Account,
+Category, Tag, Envelope, Transfer, Movement, Compound movement, Periodic movement), the creation
+dates (`DATE_BEFORE_START`), the starting balances on the envelopes and the envelope merge. The services' field checks are the helpers in
 `electron/services/checks.ts`. Each code's error details and message are in
 `error-handling.md`, _Error details_. **Broken by** is the writes that could break it, in
 generic terms; _Write paths_ below lists the actual methods.
@@ -107,7 +108,7 @@ generic terms; _Write paths_ below lists the actual methods.
 | `COMPOUND_ANOMALY_CHILD_CONFLICT`                                       | compound update; a child's update                      | Yes: a child's update reads its compound; marking the compound marks its children first            | Triggers on both tables (a child's insert, `is_anomalous` and `parent_id`; the compound's `is_anomalous`). Done 2026-12-07                                      |
 | `PERIODIC_DELETE_HAS_INSTANCES`                                         | periodic delete                                        | Yes: before deleting                                                                               | The foreign key from `movements.template_id`, `NO ACTION`, and the trigger `guard_delete_periodic_with_instances` (for the code). Done 2026-12-07               |
 | `PERIODIC_ALREADY_INSTANTIATED`                                         | early instance, skip                                   | Yes                                                                                                | No: it's about the cursor and the instances together. Done 2026-12-07 (service)                                                                                 |
-| `PERIODIC_DATE_FUTURE`                                                  | an instance created by hand                            | Yes: a month after the current one (decision 5)                                                    | A trigger on movement insert with a `template_id` (`periodic_date_future`, against `date('now', 'localtime')`; generated ones are never later). Done 2026-12-07 |
+| `PERIODIC_DATE_FUTURE`                                                  | an instance created by hand                            | Yes: a month after the current one (decided 2026-12-06)                                            | A trigger on movement insert with a `template_id` (`periodic_date_future`, against `date('now', 'localtime')`; generated ones are never later). Done 2026-12-07 |
 | `TRANSFER_SAME_ENVELOPE`                                                | transfer create                                        | Yes                                                                                                | `CHECK(from_envelope_id <> to_envelope_id)`. Done 2026-12-07                                                                                                    |
 | (new) `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`                             | summary save                                           | No: the engine builds these rows itself, from no user input (pending the rework)                   | `CHECK(envelope_id IS NOT NULL OR (net_transfers_cents = 0 AND budget_cents IS NULL AND max_savings_cents IS NULL))`. Pending the rework                        |
 
@@ -190,7 +191,7 @@ still there and the account delete fails. `NO ACTION` checks at the end of the s
 allocations are gone too. Both refuse deleting an envelope still in use. Tried 2026-12-03: with
 `RESTRICT` the account delete passed or failed depending on the order the tables were created; with
 `NO ACTION` it always passed. All of them are `NO ACTION` since 2026-12-07 (the envelope ones with
-the merge, 2.3); deleting an envelope in use gets its code from `guard_delete_envelope_in_use`.
+the merge); deleting an envelope in use gets its code from `guard_delete_envelope_in_use`.
 
 ### FINAL fields
 
@@ -230,7 +231,7 @@ every connection.
 
 ## Creation dates
 
-**Implemented 2026-12-07** (phase 2.1; tests: `electron/__tests__/services/creation-dates.test.ts`).
+**Implemented 2026-12-07** (tests: `electron/__tests__/services/creation-dates.test.ts`).
 Accounts and envelopes have a `creation_date` (`NOT NULL`, `date(x) IS x`); nothing is dated before
 the creation date of what it belongs to (`DATE_BEFORE_START`). Triggers in `createStartDateTriggers`
 (`database.service.ts`), the services first:
@@ -421,7 +422,7 @@ movement with instances can't be deleted (`template_id` is `NO ACTION`); a compo
 
 ## Gaps in today's code
 
-Where today's code doesn't check what it should (from `invariants-v1.md`, 2026-11-22, revised 2026-11-24; tracked in `known-issues.md`). Fixed 2026-12-07: periodic movements changing account
+Where today's code doesn't check what it should (first listed 2026-11-22, revised 2026-11-24; tracked in `known-issues.md`). Fixed 2026-12-07: periodic movements changing account
 (as movements, envelopes and compounds: `FIELD_FINAL` in the service and a trigger), and periodic
 movement envelopes from another account.
 
