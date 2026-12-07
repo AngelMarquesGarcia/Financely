@@ -56,7 +56,7 @@ check is the only one:
 ## Per code
 
 Where each rule is checked. Implemented entity by entity (`tracking/implementation-plan.md`, 1.5):
-so far the defaults (1.4) and Account. The services' field checks are the helpers in
+so far the defaults (1.4), Account and Category. The services' field checks are the helpers in
 `electron/services/checks.ts`. Each code's error details and message are in
 `error-handling.md`, _Error details_. **Broken by** is the writes that could break it, in
 generic terms; _Write paths_ below lists the actual methods.

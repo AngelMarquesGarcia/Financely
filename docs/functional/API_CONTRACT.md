@@ -497,7 +497,8 @@ Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../share
 
 `category:create` — `Promise<number | bigint>`.
 
-- **Errors:** `CATEGORY_NAME_REQUIRED`.
+- **Errors:** `FIELD_REQUIRED` (empty name), `DUPLICATE` (a name in use), `REFERENCE_INVALID` (an
+  `envelopeId` that names no envelope).
 
 ### `getAll()`
 
@@ -505,13 +506,13 @@ Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../share
 
 ### `getById(id)`
 
-`category:getById` — `Promise<CategoryT>`. **Errors:** `CATEGORY_NOT_FOUND`.
+`category:getById` — `Promise<CategoryT>`. **Errors:** `NOT_FOUND`.
 
 ### `update(category)`
 
 `category:update` — `Promise<boolean>`.
 
-- **Errors:** `CATEGORY_NAME_REQUIRED`. (Unlike envelopes, updating the **default** category's
+- **Errors:** `NOT_FOUND`, then as `create`. (Unlike envelopes, updating the **default** category's
   fields — e.g. renaming "Uncategorized" — is allowed; only _deleting_ it is blocked.)
 
 ### `delete(id)`
@@ -521,7 +522,7 @@ Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../share
 - **What it does:** Reassigns every movement in this category to the default category, then deletes
   it (one transaction).
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `DEFAULT_DELETE` (this category is the default — can't delete it),
+- **Errors:** `NOT_FOUND`; `DEFAULT_DELETE` (this category is the default — can't delete it),
   `DEFAULT_MISSING` (no default category to reassign into — can't occur: the `defaults` row can't
   be deleted).
 

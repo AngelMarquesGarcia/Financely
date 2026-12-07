@@ -132,6 +132,12 @@ export class DatabaseService {
       .run();
     //#endregion
 
+    // A category's movements: the foreign key check when it's deleted, and moving them to the default.
+    this.db
+      .prepare(
+        `CREATE INDEX IF NOT EXISTS idx_movements_category ON ${tables.movements}(category_id)`,
+      )
+      .run();
     // An account's envelopes: listing them, and the cascade when the account is deleted.
     this.db
       .prepare(

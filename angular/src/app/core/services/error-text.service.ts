@@ -48,8 +48,6 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
     'This template already generated movements. Deactivate it instead of deleting.',
   [AppErrorCode.PERIODIC_DATE_FUTURE]: 'The date cannot be in the future.',
   [AppErrorCode.PERIODIC_ALREADY_INSTANTIATED]: "This month's instance was already created.",
-  [AppErrorCode.CATEGORY_NAME_REQUIRED]: 'Category name cannot be empty.',
-  [AppErrorCode.CATEGORY_NOT_FOUND]: 'Category not found.',
   [AppErrorCode.ENVELOPE_NAME_REQUIRED]: 'Envelope name cannot be empty.',
   [AppErrorCode.ENVELOPE_ACCOUNT_REQUIRED]: 'An envelope must belong to an account.',
   [AppErrorCode.ENVELOPE_UPDATE_DEFAULT]:

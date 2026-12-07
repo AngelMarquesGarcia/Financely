@@ -3,6 +3,20 @@ import { categoryRepository } from '../repository/category-repository.service';
 import { CategoryT } from '@shared/types';
 import { Category } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { envelopeRepository } from '../repository/envelope-repository.service';
+import { checkText, duplicate, existing, referenceInvalid } from './checks';
+
+/** The rules of a category's own fields (docs/functional/rules.md, Category). */
+function checkFields(name: unknown, envelopeId: number | null, id: number | null): void {
+  checkText(name, 'Category', 'name');
+  const sameName = categoryRepository.getIdByName(name as string);
+  if (sameName !== undefined && sameName !== id)
+    throw duplicate('Category', 'name', name as string);
+  // Deprecated (to be removed: rules.md), but while it's stored it must point at an envelope.
+  if (envelopeId != null && envelopeRepository.getAccountId(envelopeId) === undefined) {
+    throw referenceInvalid('Category', 'envelopeId', envelopeId, 'Envelope');
+  }
+}
 
 export class CategoryService {
   private readonly db = DatabaseService.getInstance().db;
@@ -13,7 +27,7 @@ export class CategoryService {
     emoji?: string,
     envelopeId: number | null = null,
   ): number | bigint {
-    if (!name.trim()) throw new AppError(AppErrorCode.CATEGORY_NAME_REQUIRED);
+    checkFields(name, envelopeId, null);
     return categoryRepository.insertCategory({ name, color, emoji, envelopeId });
   }
 
@@ -26,11 +40,13 @@ export class CategoryService {
   }
 
   update(category: Category): boolean {
-    if (!category.name.trim()) throw new AppError(AppErrorCode.CATEGORY_NAME_REQUIRED);
+    existing(categoryRepository.getCategoryById(category.id), 'Category', category.id);
+    checkFields(category.name, category.envelopeId, category.id);
     return categoryRepository.updateCategory(category);
   }
 
   delete(id: number): boolean {
+    existing(categoryRepository.getCategoryById(id), 'Category', id);
     if (categoryRepository.isDefault(id)) {
       throw new AppError(AppErrorCode.DEFAULT_DELETE, {
         details: [{ entity: 'Category', field: 'id', value: id }],
@@ -49,11 +65,7 @@ export class CategoryService {
   }
 
   setDefault(id: number): void {
-    if (!categoryRepository.getCategoryById(id)) {
-      throw new AppError(AppErrorCode.NOT_FOUND, {
-        details: [{ entity: 'Category', field: 'id', value: id }],
-      });
-    }
+    existing(categoryRepository.getCategoryById(id), 'Category', id);
     categoryRepository.setDefault(id);
   }
 }

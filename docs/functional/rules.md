@@ -374,10 +374,10 @@ that matches no row).
 | `COMPOUND_NOT_FOUND`                | `NOT_FOUND` (CompoundMovement)                                                                                                          |
 | `COMPOUND_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Movement.parentId)                                                                                           |
 | `COMPOUND_OWNER_MONTH_INVALID`      | half set: `FIELDS_INCOMPLETE` (CompoundMovement.ownerYear, ownerMonth; gone with `YearMonth`); not a child's month: no longer a rule    |
-| `CATEGORY_NAME_REQUIRED`            | `FIELD_REQUIRED` (Category.name)                                                                                                        |
+| `CATEGORY_NAME_REQUIRED`            | `FIELD_REQUIRED` (Category.name). Switched 2026-12-07                                                                                   |
 | `CATEGORY_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Category). Switched 2026-12-07                                                                                        |
 | `CATEGORY_NO_DEFAULT`               | `DEFAULT_MISSING` (Category). Switched 2026-12-07                                                                                       |
-| `CATEGORY_NOT_FOUND`                | `NOT_FOUND` (Category)                                                                                                                  |
+| `CATEGORY_NOT_FOUND`                | `NOT_FOUND` (Category). Switched 2026-12-07                                                                                             |
 | `ACCOUNT_NAME_REQUIRED`             | `FIELD_REQUIRED` (Account.name). Switched 2026-12-07                                                                                    |
 | `ACCOUNT_DELETE_DEFAULT`            | `DEFAULT_DELETE` (Account). Switched 2026-12-07                                                                                         |
 | `ACCOUNT_NOT_FOUND`                 | `NOT_FOUND` (Account). Switched 2026-12-07                                                                                              |

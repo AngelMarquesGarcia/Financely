@@ -36,7 +36,8 @@ export const EnvelopeSchema = `
 
 export const CategorySchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT UNIQUE NOT NULL,
+  name TEXT UNIQUE NOT NULL
+    CONSTRAINT "FIELD_REQUIRED:Category.name" CHECK (trim(name) <> ''),
   color TEXT,
   emoji TEXT,
   envelope_id INTEGER REFERENCES envelopes(id) ON DELETE SET NULL

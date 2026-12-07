@@ -132,7 +132,10 @@ the templates for its codes. Order, simplest first:
       `envelopes(account_id)`. Field checks shared by every entity: `electron/services/checks.ts`.
       `startingBalance` FINAL waits for 2.2 (starting balances FINAL, with the envelopes'): nothing
       else on an account is FINAL.
-- [ ] **Category**: name, colour.
+- [x] **Category** (2026-12-07): name NOT EMPTY (a named `CHECK`) and unique (`DUPLICATE` from the
+      service); `envelopeId`, while it's stored, must name an envelope (`REFERENCE_INVALID`);
+      `NOT_FOUND` on get, update and delete; index `movements(category_id)`. The colour has no rule
+      (`rules.md`: optional, any text).
 - [ ] **Tag**: `color` NOT EMPTY (new); unique `(type, name)`.
 - [ ] **Envelope**: name unique per account (today unique app-wide: becomes `UNIQUE(account_id,
 name)`); `ENVELOPE_DEFAULT_CAN_OVERFLOW` (`setDefault` clears both); `ENVELOPE_OVERFLOWS_TO_SELF`;

@@ -54,6 +54,14 @@ export class CategoryRepository {
     return this.db.prepare(`DELETE FROM ${tables.categories} WHERE id = ?`).run(id).changes === 1;
   }
 
+  /** The category with this name, if any (names are unique). */
+  getIdByName(name: string): number | undefined {
+    const row = this.db.prepare(`SELECT id FROM ${tables.categories} WHERE name = ?`).get(name) as
+      | { id: number }
+      | undefined;
+    return row?.id;
+  }
+
   isDefault(id: number): boolean {
     return this.getDefault() === id;
   }

@@ -893,3 +893,9 @@ Primer paso de 1.5 (una entidad cada vez).
 - `NOT_FOUND` al leer, actualizar, borrar o marcar como predeterminada una cuenta que no existe. Desaparecen `ACCOUNT_NAME_REQUIRED` y `ACCOUNT_NOT_FOUND`.
 - Índice nuevo `envelopes(account_id)`: los sobres de una cuenta y el borrado en cascada.
 - El saldo inicial pasará a ser final con los de los sobres (paso 2.2).
+
+### Reglas: categorías
+
+- El nombre no puede estar vacío (también un `CHECK` con nombre) ni repetido (`DUPLICATE` desde el servicio, con el valor). Mientras exista `envelopeId`, debe apuntar a un sobre (`REFERENCE_INVALID`).
+- `NOT_FOUND` al leer, actualizar o borrar una categoría que no existe. Desaparecen `CATEGORY_NAME_REQUIRED` y `CATEGORY_NOT_FOUND`.
+- Índice nuevo `movements(category_id)`: la comprobación de la clave foránea al borrar una categoría y el paso de sus movimientos a la predeterminada.
