@@ -5,6 +5,43 @@ import { envelopeRepository } from '../repository/envelope-repository.service';
 import { envelopeService } from './envelope.service';
 import { periodSummaryService } from './period-summary.service';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { checkDate, checkInteger, existing, referenceInvalid } from './checks';
+
+/**
+ * A new transfer's rules (docs/functional/rules.md, Transfer); there's no update, every field is
+ * FINAL. Its account is the source envelope's, so both envelopes are in it once they match.
+ */
+function checkFields(
+  fromEnvelopeId: unknown,
+  toEnvelopeId: unknown,
+  quantityCents: unknown,
+  date: unknown,
+): { accountId: number } {
+  const envelope = (field: string, id: unknown) => {
+    checkInteger(id, 'Transfer', field);
+    const found = envelopeService.getById(id as number);
+    if (found == undefined) throw referenceInvalid('Transfer', field, id as number, 'Envelope');
+    return found;
+  };
+  const from = envelope('fromEnvelopeId', fromEnvelopeId);
+  const to = envelope('toEnvelopeId', toEnvelopeId);
+  if (from.id === to.id) {
+    throw new AppError(AppErrorCode.TRANSFER_SAME_ENVELOPE, {
+      details: [{ entity: 'Transfer', field: 'fromEnvelopeId', value: from.id }],
+    });
+  }
+  if (to.accountId !== from.accountId) {
+    throw new AppError(AppErrorCode.REFERENCE_CROSS_ACCOUNT, {
+      details: [
+        { entity: 'Transfer', field: 'accountId', value: from.accountId },
+        { entity: 'Envelope', field: 'accountId', value: to.accountId },
+      ],
+    });
+  }
+  checkInteger(quantityCents, 'Transfer', 'quantityCents', { cents: true, min: 1 });
+  checkDate(date, 'Transfer', 'date');
+  return { accountId: from.accountId };
+}
 
 export class TransferService {
   create(
@@ -15,20 +52,7 @@ export class TransferService {
     isAuto = false,
     notes: string | null = null,
   ): number | bigint {
-    if (fromEnvelopeId === toEnvelopeId) throw new AppError(AppErrorCode.TRANSFER_SAME_ENVELOPE);
-    if (!Number.isInteger(quantityCents) || quantityCents <= 0)
-      throw new AppError(AppErrorCode.TRANSFER_AMOUNT_INVALID);
-    if (!(date instanceof Date) || isNaN(date.getTime()))
-      throw new AppError(AppErrorCode.TRANSFER_DATE_INVALID);
-
-    const from = envelopeService.getById(fromEnvelopeId);
-    if (from == undefined) throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND);
-    const to = envelopeService.getById(toEnvelopeId);
-    if (to == undefined) throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND);
-    if (from.accountId == null || from.accountId !== to.accountId)
-      throw new AppError(AppErrorCode.TRANSFER_CROSS_ACCOUNT);
-
-    const accountId = from.accountId;
+    const { accountId } = checkFields(fromEnvelopeId, toEnvelopeId, quantityCents, date);
     const id = transferRepository.insert({
       fromEnvelopeId,
       toEnvelopeId,
@@ -48,8 +72,7 @@ export class TransferService {
   }
 
   delete(id: number): boolean {
-    const stored = transferRepository.getById(id);
-    if (stored == undefined) throw new AppError(AppErrorCode.TRANSFER_NOT_FOUND);
+    const stored = existing(transferRepository.getById(id), 'Transfer', id);
     const ok = transferRepository.delete(id);
     if (ok) {
       // Re-touch both periods so their netTransfers recompute without the deleted row. A period left

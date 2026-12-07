@@ -386,13 +386,13 @@ that matches no row).
 | `ENVELOPE_UPDATE_DEFAULT`           | Split: `FIELD_FINAL` (Envelope.accountId, startingBalance) and `ENVELOPE_DEFAULT_CAN_OVERFLOW` (overflowsTo); the name is editable now. Switched 2026-12-07 |
 | `ENVELOPE_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Envelope). Switched 2026-12-07                                                                                                            |
 | `ENVELOPE_ACCOUNT_NO_DEFAULT`       | `DEFAULT_MISSING` (Envelope, with the account). Switched 2026-12-07                                                                                         |
-| `ENVELOPE_NOT_FOUND`                | `NOT_FOUND` (Envelope)                                                                                                                                      |
+| `ENVELOPE_NOT_FOUND`                | `NOT_FOUND` (Envelope). Switched 2026-12-07                                                                                                                 |
 | `ENVELOPE_BUDGET_NEGATIVE`          | `FIELD_INVALID` (Envelope.budgetCents). Switched 2026-12-07                                                                                                 |
 | `ENVELOPE_MAXSAVINGS_NEGATIVE`      | `FIELD_INVALID` (Envelope.maxSavingsCents). Switched 2026-12-07                                                                                             |
-| `TRANSFER_AMOUNT_INVALID`           | `FIELD_INVALID` (Transfer.quantityCents)                                                                                                                    |
-| `TRANSFER_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Transfer.fromEnvelopeId or toEnvelopeId)                                                                                         |
-| `TRANSFER_DATE_INVALID`             | `FIELD_INVALID` (Transfer.date)                                                                                                                             |
-| `TRANSFER_NOT_FOUND`                | `NOT_FOUND` (Transfer)                                                                                                                                      |
+| `TRANSFER_AMOUNT_INVALID`           | `FIELD_INVALID` (Transfer.quantityCents). Switched 2026-12-07                                                                                               |
+| `TRANSFER_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Transfer.fromEnvelopeId or toEnvelopeId). Switched 2026-12-07                                                                    |
+| `TRANSFER_DATE_INVALID`             | `FIELD_INVALID` (Transfer.date). Switched 2026-12-07                                                                                                        |
+| `TRANSFER_NOT_FOUND`                | `NOT_FOUND` (Transfer). Switched 2026-12-07                                                                                                                 |
 | `PERIODSUMMARY_NOT_FOUND`           | `NOT_FOUND` (PeriodSummary)                                                                                                                                 |
 | `PERIODSUMMARY_ALREADY_EXISTS`      | `DUPLICATE` (PeriodSummary: accountId, envelopeId, year, month)                                                                                             |
 | `PERIODSUMMARY_PERIOD_EMPTY`        | Gone (_Deprecated_)                                                                                                                                         |

@@ -147,7 +147,13 @@ the templates for its codes. Order, simplest first:
       FINAL (service and trigger); `isDefault` only through `setDefault` (`FIELD_FINAL` in update);
       amounts `FIELD_INVALID` (named `CHECK`s); `NOT_FOUND`; index `envelopes(overflows_to)`.
       `ENVELOPE_NOT_FOUND` stays until Transfer (its last user). `ENVELOPE_IN_USE` waits for 2.3.
-- [ ] **Transfer**: `TRANSFER_SAME_ENVELOPE` as a `CHECK`; both envelopes in its account.
+- [x] **Transfer** (2026-12-07): `TRANSFER_SAME_ENVELOPE` as a named `CHECK`; both envelopes in its
+      account (`REFERENCE_CROSS_ACCOUNT`, service and triggers); a missing envelope is
+      `REFERENCE_INVALID`; amount (≥ 1 cent), date (`date(x) IS x`) and `isAuto` named `CHECK`s;
+      every column FINAL (a trigger per column: transfers are never updated; the merge will need its
+      flag for the envelope columns); `NOT_FOUND` on delete; indexes `transfers(from_envelope_id)`
+      and `transfers(to_envelope_id)` (both used, as a MULTI-INDEX OR, by `getForEnvelope` and the
+      summaries' net transfers). `ENVELOPE_NOT_FOUND` and the other `TRANSFER_*` codes are gone.
 - [ ] **Movement**: decision 2; envelopes in its account (gap); update checks the category, that it
       exists, the tentative rule (gap); `MOVEMENT_TENTATIVE_NOT_LAST` as the full suffix check
       (replaces `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`; closes its known issue); `is_tentative` can't go

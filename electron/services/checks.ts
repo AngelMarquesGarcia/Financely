@@ -76,6 +76,18 @@ export function checkBoolean(value: unknown, entity: string, field: string): voi
   });
 }
 
+/** A valid date (a `Date` that isn't Invalid Date). Missing: FIELD_REQUIRED; otherwise FIELD_INVALID. */
+export function checkDate(value: unknown, entity: string, field: string): void {
+  if (value === null || value === undefined) {
+    throw new AppError(AppErrorCode.FIELD_REQUIRED, { details: [{ entity, field }] });
+  }
+  if (value instanceof Date && !isNaN(value.getTime())) return;
+  throw new AppError(AppErrorCode.FIELD_INVALID, {
+    details: [{ entity, field, value: detailValue(value) }],
+    reason: 'a valid date',
+  });
+}
+
 /** FINAL: the update must keep the stored value. FIELD_FINAL with the value it was given. */
 export function checkFinal(stored: unknown, next: unknown, entity: string, field: string): void {
   if ((stored ?? null) === (next ?? null)) return;

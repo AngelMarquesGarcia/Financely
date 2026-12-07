@@ -299,8 +299,8 @@ channels that take a period from the frontend, and nothing checked the account a
   envelope's starting balance as anchor). Not reproduced; read from the code.
 
 **The fix:** the `create` and `getByPeriod` handlers check the period on entry
-(`periodSummaryService.checkPeriod`): the account exists (`ACCOUNT_NOT_FOUND`), and the envelope
-exists and belongs to that account (`ENVELOPE_NOT_FOUND`, a missing membership). The lookups
+(`periodSummaryService.checkPeriod`): the account exists (`NOT_FOUND`), and the envelope
+exists and belongs to that account (`NOT_FOUND` on the Envelope, a missing membership). The lookups
 further in (`buildSummary`, `startingBalanceFor`) then can't fail from a request, so a missing
 account or envelope there is `INTEGRITY_CHECK_FAILED` (the _Not found_ rule in
 `functional/logging.md`). The check is in the handlers, not in `create` itself: internal callers

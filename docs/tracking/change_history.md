@@ -914,3 +914,11 @@ Primer paso de 1.5 (una entidad cada vez).
 - **La cuenta de un sobre no cambia** (`FIELD_FINAL`, servicio y trigger), e `isDefault` solo cambia con `setDefault`.
 - Presupuesto, tope y saldo inicial: enteros de céntimos (los dos primeros, no negativos), con `CHECK` con nombre. `NOT_FOUND` al leer, actualizar, borrar o marcar como predeterminado un sobre que no existe. Desaparecen `ENVELOPE_NAME_REQUIRED`, `ENVELOPE_ACCOUNT_REQUIRED`, `ENVELOPE_BUDGET_NEGATIVE` y `ENVELOPE_MAXSAVINGS_NEGATIVE`.
 - Índice nuevo `envelopes(overflows_to)`. Plantillas de mensaje en el frontend para `ENVELOPE_OVERFLOWS_TO_SELF` y `ENVELOPE_DEFAULT_CAN_OVERFLOW`.
+
+### Reglas: transferencias
+
+- **Una transferencia nunca se edita:** todos sus campos son finales, con un trigger por columna que rechaza cualquier `UPDATE` (`FIELD_FINAL`). La fusión de sobres, cuando se implemente, necesitará su marca para reasignar los sobres de origen y destino.
+- **Ambos sobres en su cuenta:** la cuenta de la transferencia es la del sobre de origen; un destino de otra cuenta da `REFERENCE_CROSS_ACCOUNT` (servicio y triggers). Un sobre que no existe da `REFERENCE_INVALID`.
+- `TRANSFER_SAME_ENVELOPE` pasa a ser también un `CHECK` con nombre. Importe (entero de céntimos, al menos 1), fecha (`date(x) IS x`, que también rechaza `2026-02-30`) e `isAuto` con `CHECK`s con nombre; en el servicio, el nuevo `checkDate` de `checks.ts`.
+- `NOT_FOUND` al borrar una transferencia que no existe. Desaparecen `ENVELOPE_NOT_FOUND`, `TRANSFER_AMOUNT_INVALID`, `TRANSFER_CROSS_ACCOUNT`, `TRANSFER_DATE_INVALID` y `TRANSFER_NOT_FOUND`.
+- Índices nuevos `transfers(from_envelope_id)` y `transfers(to_envelope_id)`, que SQLite usa juntos (MULTI-INDEX OR) en las transferencias de un sobre y en el neto de transferencias de los resúmenes. Plantilla de mensaje en el frontend para `TRANSFER_SAME_ENVELOPE`.

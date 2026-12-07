@@ -94,7 +94,8 @@ A.creationDate` (so none of A's rows predates B).
    the periodic allocations: amounts are added where an owner has both, the rest are repointed. Each
    movement's sum is unchanged; a compound child keeps exactly one allocation.
 4. **Transfers:** delete those between A and B (inside one envelope they net to zero, and would
-   break `TRANSFER_SAME_ENVELOPE`), then repoint the rest from A to B.
+   break `TRANSFER_SAME_ENVELOPE`), then repoint the rest from A to B (through the merge's flag:
+   a transfer's envelopes are FINAL, `rules-enforcement.md`, _FINAL fields_).
 5. **Overflow targets:** `overflows_to = A` becomes B; B's own becomes null if it was A.
 6. **Delete A.** Nothing links to it any more, so the `NO ACTION` foreign keys let it go.
 7. **Summaries:** drop A's; mark B's from A's creation month on `MODIFIED`, so the usual cleaning

@@ -173,7 +173,7 @@ The rule applies to every method, not only to requests. How the code follows it:
   and envelope as parameters. To revisit with the rework, where every month has a row.
 - **The two channels that take a period** (`periodSummary:create`, `periodSummary:getByPeriod`)
   check it in the handler (`periodSummaryService.checkPeriod`): the account exists
-  (`NOT_FOUND`), and the envelope exists and belongs to that account (`ENVELOPE_NOT_FOUND`,
+  (`NOT_FOUND`), and the envelope exists and belongs to that account (`NOT_FOUND` on the Envelope,
   a missing membership as in the 404 row). `create` used not to check (bug 4 in
   `period-summaries.md`). Internal callers don't: their periods come from stored movements.
 
@@ -210,7 +210,7 @@ _Defaults_).
 created with one (`ENVELOPE_ACCOUNT_REQUIRED`), there's always a default account, and deleting an
 account cascades to its envelopes. Nothing documented a reason for the column being nullable. The
 `accountId` types are `number`, and `ENVELOPE_NO_ACCOUNT` and `ENVELOPE_ORPHAN_DEFAULT` were removed;
-deleting an envelope that doesn't exist throws `ENVELOPE_NOT_FOUND` (`SCHEMA_VERSION` stays 1).
+deleting an envelope that doesn't exist throws `NOT_FOUND` (`SCHEMA_VERSION` stays 1).
 
 ### Which errors the main log records
 

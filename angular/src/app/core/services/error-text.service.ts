@@ -48,17 +48,10 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
     'This template already generated movements. Deactivate it instead of deleting.',
   [AppErrorCode.PERIODIC_DATE_FUTURE]: 'The date cannot be in the future.',
   [AppErrorCode.PERIODIC_ALREADY_INSTANTIATED]: "This month's instance was already created.",
-  [AppErrorCode.ENVELOPE_NOT_FOUND]: 'Envelope not found.',
   [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: 'An envelope cannot overflow into itself.',
   [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]:
     "The default envelope can't have a savings cap or an overflow target.",
   [AppErrorCode.TRANSFER_SAME_ENVELOPE]: 'A transfer must be between two different envelopes.',
-  [AppErrorCode.TRANSFER_AMOUNT_INVALID]:
-    'Transfer amount must be a positive whole number of cents.',
-  [AppErrorCode.TRANSFER_CROSS_ACCOUNT]:
-    'Transfers are only allowed between envelopes of the same account.',
-  [AppErrorCode.TRANSFER_DATE_INVALID]: 'The transfer date is invalid.',
-  [AppErrorCode.TRANSFER_NOT_FOUND]: 'Transfer not found.',
   [AppErrorCode.MOVEMENT_NOT_FOUND]: 'Movement not found.',
   [AppErrorCode.PERIODSUMMARY_NOT_FOUND]: 'Monthly summary not found.',
   [AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS]: 'This month already has a summary.',
@@ -152,6 +145,8 @@ const TEMPLATES: Partial<Record<AppErrorCode, Template>> = {
     envelope?.value != null && d?.field
       ? `Default envelope ${show(envelope.value)} can't have ${d.field} set.`
       : null,
+  [AppErrorCode.TRANSFER_SAME_ENVELOPE]: ([d]) =>
+    d?.value != null ? `A transfer can't go from envelope ${show(d.value)} to itself.` : null,
   [AppErrorCode.SPLIT_SUM_MISMATCH]: ([owner, total], reason) =>
     owner?.entity &&
     owner.value !== undefined &&

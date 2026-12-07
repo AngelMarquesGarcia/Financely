@@ -52,6 +52,13 @@ describe('ErrorTextService', () => {
     expect(service.describe(self)).toBe("Envelope 4 can't overflow into itself.");
   });
 
+  it('fills the transfer template', () => {
+    const same = new AppError(AppErrorCode.TRANSFER_SAME_ENVELOPE, {
+      details: [{ entity: 'Transfer', field: 'fromEnvelopeId', value: 5 }],
+    });
+    expect(service.describe(same)).toBe("A transfer can't go from envelope 5 to itself.");
+  });
+
   it("falls back to the code's text when the details don't fill the template", () => {
     const fk = new AppError(AppErrorCode.REFERENCE_INVALID);
     expect(service.describe(fk)).toBe(service.text(AppErrorCode.REFERENCE_INVALID));

@@ -357,11 +357,16 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
 - **Use when:** User manually moves money between envelopes of the same account (e.g. "move €50 from
   Food to Savings").
 - **Errors:**
-  - `TRANSFER_SAME_ENVELOPE` — source and destination are the same envelope.
-  - `TRANSFER_AMOUNT_INVALID` — `quantityCents` not a positive integer.
-  - `TRANSFER_DATE_INVALID` — `date` not a valid `Date`.
-  - `ENVELOPE_NOT_FOUND` — either envelope id doesn't exist.
-  - `TRANSFER_CROSS_ACCOUNT` — the envelopes belong to different accounts.
+  - `FIELD_REQUIRED` (Transfer.fromEnvelopeId, toEnvelopeId, date) — missing.
+  - `REFERENCE_INVALID` (Transfer.fromEnvelopeId or toEnvelopeId) — no such envelope.
+  - `TRANSFER_SAME_ENVELOPE` (Transfer.fromEnvelopeId) — source and destination are the same
+    envelope.
+  - `REFERENCE_CROSS_ACCOUNT` (Transfer.accountId, Envelope.accountId) — the destination is in
+    another account than the source (the transfer's account is the source's).
+  - `FIELD_INVALID` (Transfer.quantityCents) — not a whole number of cents, at least 1.
+  - `FIELD_INVALID` (Transfer.date) — not a valid `Date`.
+- **Note:** a transfer is never edited (every field FINAL; the database refuses any update with
+  `FIELD_FINAL`). To change one, delete it and create another.
 
 ### `getAll()`
 
@@ -377,7 +382,7 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
 
 - **What it does:** Deletes the transfer, refreshes both periods' `netTransfers`.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `TRANSFER_NOT_FOUND`.
+- **Errors:** `NOT_FOUND` (Transfer).
 - **Note:** deleting a transfer created by the auto-overflow redirect does **not** reverse the
   original surplus movement — it's a one-way effect (see [known-issues.md](../tracking/known-issues.md)).
 
@@ -768,7 +773,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 - **Returns:** `Promise<number | bigint>`.
 - **Errors:**
   - `NOT_FOUND` (Account) — the period's account doesn't exist.
-  - `ENVELOPE_NOT_FOUND` — the period's envelope doesn't exist, or belongs to another account.
+  - `NOT_FOUND` (Envelope) — the period's envelope doesn't exist, or belongs to another account.
   - `PERIODSUMMARY_ALREADY_EXISTS` — a summary for this period already exists.
   - `PERIODSUMMARY_PERIOD_EMPTY` — the period has no movements and no transfers to summarize.
 
@@ -809,7 +814,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 - **Returns:** `Promise<PeriodSummaryT | null>` — cleaned on read if dirty; `null` when the period
   has no summary (no activity, or it's an orphan that just self-deleted while cleaning).
 - **Use when:** A specific month view for an account or envelope (`envelopeId: null` = account-level rollup).
-- **Errors:** `NOT_FOUND` (Account), `ENVELOPE_NOT_FOUND` — the period's account or envelope doesn't
+- **Errors:** `NOT_FOUND` (Account, Envelope) — the period's account or envelope doesn't
   exist (the envelope also when it belongs to another account).
 
 ### `update(summary)`

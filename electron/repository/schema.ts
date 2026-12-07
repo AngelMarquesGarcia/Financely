@@ -133,10 +133,11 @@ export const TransferSchema = `
   from_envelope_id INTEGER NOT NULL REFERENCES envelopes(id) ON DELETE CASCADE,
   to_envelope_id INTEGER NOT NULL REFERENCES envelopes(id) ON DELETE CASCADE,
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  quantity_cents INTEGER NOT NULL CHECK(quantity_cents > 0),
-  date TEXT NOT NULL,
-  is_auto INTEGER NOT NULL DEFAULT 0,
-  notes TEXT
+  quantity_cents INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:Transfer.quantityCents" CHECK (typeof(quantity_cents) = 'integer' AND quantity_cents > 0),
+  date TEXT NOT NULL CONSTRAINT "FIELD_INVALID:Transfer.date" CHECK (date(date) IS date),
+  is_auto INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:Transfer.isAuto" CHECK (is_auto IN (0, 1)),
+  notes TEXT,
+  CONSTRAINT "TRANSFER_SAME_ENVELOPE:Transfer.fromEnvelopeId" CHECK (from_envelope_id <> to_envelope_id)
 `;
 
 export const PeriodSummarySchema = `

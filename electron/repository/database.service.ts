@@ -153,6 +153,14 @@ export class DatabaseService {
         `CREATE INDEX IF NOT EXISTS idx_envelopes_overflows_to ON ${tables.envelopes}(overflows_to)`,
       )
       .run();
+    // An envelope's transfers, either way (a MULTI-INDEX OR), and the cascades when it's deleted.
+    for (const column of ['from_envelope_id', 'to_envelope_id']) {
+      this.db
+        .prepare(
+          `CREATE INDEX IF NOT EXISTS idx_transfers_${column.replace('_id', '')} ON ${tables.transfers}(${column})`,
+        )
+        .run();
+    }
     // An account's envelopes: listing them, and the cascade when the account is deleted.
     this.db
       .prepare(
@@ -231,6 +239,40 @@ export class DatabaseService {
       'envelope_overflows_cross_account_update',
       `BEFORE UPDATE OF overflows_to ON ${tables.envelopes} ${overflowsCrossAccount}`,
     );
+
+    // Transfer (docs/functional/rules.md, Transfer): never updated, so every column is FINAL.
+    const transferFields: [string, string][] = [
+      ['from_envelope_id', 'fromEnvelopeId'],
+      ['to_envelope_id', 'toEnvelopeId'],
+      ['account_id', 'accountId'],
+      ['quantity_cents', 'quantityCents'],
+      ['date', 'date'],
+      ['is_auto', 'isAuto'],
+      ['notes', 'notes'],
+    ];
+    for (const [column, field] of transferFields) {
+      trigger(
+        `final_transfer_${column}`,
+        `BEFORE UPDATE OF ${column} ON ${tables.transfers}
+         WHEN NEW.${column} IS NOT OLD.${column}
+         BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Transfer.${field}'); END`,
+      );
+    }
+    // Both envelopes in the transfer's account (a missing one is the foreign key's).
+    for (const [column, field] of transferFields.slice(0, 2)) {
+      const body = `
+         WHEN EXISTS (SELECT 1 FROM ${tables.envelopes}
+           WHERE id = NEW.${column} AND account_id IS NOT NEW.account_id)
+         BEGIN SELECT RAISE(ABORT, 'REFERENCE_CROSS_ACCOUNT:Transfer.${field}'); END`;
+      trigger(
+        `transfer_${column}_cross_account_insert`,
+        `BEFORE INSERT ON ${tables.transfers} ${body}`,
+      );
+      trigger(
+        `transfer_${column}_cross_account_update`,
+        `BEFORE UPDATE OF ${column}, account_id ON ${tables.transfers} ${body}`,
+      );
+    }
 
     // Defaults. The foreign keys refuse the same deletes; these give the code.
     trigger(

@@ -24,6 +24,7 @@ import { accountService } from '../../services/account.service';
 import { periodSummaryService } from '../../services/period-summary.service';
 import { Period, Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import { refusal, run } from '../helpers/refusal';
 
 // Seed (see database.service.ts#initDatabase): default account with envelopes 'Unassigned'
 // (default), 'Monthly Expenses', 'Savings'. Savings receives 220000 salary in April (month 3)
@@ -70,25 +71,117 @@ describe('TransferService', () => {
   it('create rejects a transfer to the same envelope', () => {
     const e = envByName('Savings').id;
     expect(() => transferService.create(e, e, 5000, new Date(2026, 3, 10))).toThrow(
-      AppErrorCode.TRANSFER_SAME_ENVELOPE,
+      `TRANSFER_SAME_ENVELOPE Transfer.fromEnvelopeId=${e}`,
     );
   });
 
-  it('create rejects a non-positive amount', () => {
+  it('create rejects an amount that is not a positive whole number of cents', () => {
     const from = envByName('Savings').id;
     const to = envByName('Monthly Expenses').id;
-    expect(() => transferService.create(from, to, 0, new Date(2026, 3, 10))).toThrow(
-      AppErrorCode.TRANSFER_AMOUNT_INVALID,
+    for (const bad of [0, -5, 1.5]) {
+      expect(() => transferService.create(from, to, bad, new Date(2026, 3, 10))).toThrow(
+        `FIELD_INVALID Transfer.quantityCents=${bad} (a whole number of cents, at least 1)`,
+      );
+    }
+  });
+
+  it('create rejects a missing or invalid date', () => {
+    const from = envByName('Savings').id;
+    const to = envByName('Monthly Expenses').id;
+    expect(() => transferService.create(from, to, 5000, new Date('nope'))).toThrow(
+      /^FIELD_INVALID Transfer\.date=.* \(a valid date\)/,
     );
+    expect(() => transferService.create(from, to, 5000, null as unknown as Date)).toThrow(
+      'FIELD_REQUIRED Transfer.date',
+    );
+  });
+
+  it('create rejects an envelope that does not exist', () => {
+    const from = envByName('Savings').id;
+    expect(() => transferService.create(from, 9999, 5000, new Date(2026, 3, 10))).toThrow(
+      'REFERENCE_INVALID Transfer.toEnvelopeId=9999, Envelope',
+    );
+    expect(() =>
+      transferService.create(null as unknown as number, from, 5000, new Date(2026, 3, 10)),
+    ).toThrow('FIELD_REQUIRED Transfer.fromEnvelopeId');
   });
 
   it('create rejects a cross-account transfer', () => {
-    const from = envByName('Savings').id;
+    const from = envByName('Savings');
     accountService.create('Other Bank');
     const otherEnv = envByName('Other Bank');
-    expect(() => transferService.create(from, otherEnv.id, 5000, new Date(2026, 3, 10))).toThrow(
-      AppErrorCode.TRANSFER_CROSS_ACCOUNT,
+    expect(() => transferService.create(from.id, otherEnv.id, 5000, new Date(2026, 3, 10))).toThrow(
+      `REFERENCE_CROSS_ACCOUNT Transfer.accountId=${from.accountId}, Envelope.accountId=${otherEnv.accountId}`,
     );
+  });
+
+  // ── what the database refuses on its own (raw writes) ───────────────────────
+  describe('the database', () => {
+    const insert = (from: number, to: number, account: number, cents: unknown, date: unknown) =>
+      run(
+        `INSERT INTO transfers (from_envelope_id, to_envelope_id, account_id, quantity_cents, date)
+         VALUES (?, ?, ?, ?, ?)`,
+        from,
+        to,
+        account,
+        cents,
+        date,
+      );
+
+    it('refuses the same envelope, a bad amount and a bad date', () => {
+      const acc = defaultAccountId();
+      const a = envByName('Savings').id;
+      const b = envByName('Monthly Expenses').id;
+      expect(refusal(() => insert(a, a, acc, 100, '2026-04-10'))).toEqual({
+        code: AppErrorCode.TRANSFER_SAME_ENVELOPE,
+        details: [{ entity: 'Transfer', field: 'fromEnvelopeId' }],
+      });
+      for (const cents of [0, 1.5, 'abc']) {
+        expect(refusal(() => insert(a, b, acc, cents, '2026-04-10'))).toEqual({
+          code: AppErrorCode.FIELD_INVALID,
+          details: [{ entity: 'Transfer', field: 'quantityCents' }],
+        });
+      }
+      for (const date of ['2026-02-30', '2026-4-1', 'soon']) {
+        expect(refusal(() => insert(a, b, acc, 100, date))).toEqual({
+          code: AppErrorCode.FIELD_INVALID,
+          details: [{ entity: 'Transfer', field: 'date' }],
+        });
+      }
+    });
+
+    it("refuses an envelope from another account than the transfer's", () => {
+      const acc = defaultAccountId();
+      const a = envByName('Savings').id;
+      accountService.create('Other Bank');
+      const other = envByName('Other Bank');
+      expect(refusal(() => insert(a, other.id, acc, 100, '2026-04-10'))).toEqual({
+        code: AppErrorCode.REFERENCE_CROSS_ACCOUNT,
+        details: [{ entity: 'Transfer', field: 'toEnvelopeId' }],
+      });
+      expect(refusal(() => insert(other.id, a, acc, 100, '2026-04-10'))).toEqual({
+        code: AppErrorCode.REFERENCE_CROSS_ACCOUNT,
+        details: [{ entity: 'Transfer', field: 'fromEnvelopeId' }],
+      });
+    });
+
+    it('refuses any update: every field is FINAL', () => {
+      const a = envByName('Savings').id;
+      const b = envByName('Monthly Expenses').id;
+      const id = Number(transferService.create(a, b, 5000, new Date(2026, 3, 10)));
+      const updates: [string, string, unknown][] = [
+        ['quantity_cents', 'quantityCents', 1],
+        ['date', 'date', '2026-04-11'],
+        ['notes', 'notes', 'changed'],
+        ['is_auto', 'isAuto', 1],
+        ['to_envelope_id', 'toEnvelopeId', envByName('Unassigned').id],
+      ];
+      for (const [column, field, value] of updates) {
+        expect(
+          refusal(() => run(`UPDATE transfers SET ${column} = ? WHERE id = ?`, value, id)),
+        ).toEqual({ code: AppErrorCode.FIELD_FINAL, details: [{ entity: 'Transfer', field }] });
+      }
+    });
   });
 
   // ── getForEnvelope / delete ─────────────────────────────────────────────────
@@ -107,7 +200,7 @@ describe('TransferService', () => {
     const id = Number(transferService.create(a, b, 5000, new Date(2026, 3, 10)));
     expect(transferService.delete(id)).toBe(true);
     expect(transferRepository.getById(id)).toBeUndefined();
-    expect(() => transferService.delete(999999)).toThrow(AppErrorCode.TRANSFER_NOT_FOUND);
+    expect(() => transferService.delete(999999)).toThrow('NOT_FOUND Transfer.id=999999');
   });
 
   // ── balance-chain integration ───────────────────────────────────────────────
