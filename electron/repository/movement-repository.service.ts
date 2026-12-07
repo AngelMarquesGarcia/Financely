@@ -1,4 +1,5 @@
 import { MovementT, MovementFilter, PeriodT } from '@shared/types';
+import { AppError, AppErrorCode } from '@shared/error-codes';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
 import { dateToISO, isoToDate } from './date-utils';
@@ -103,6 +104,7 @@ export class MovementRepository {
       }).lastInsertRowid;
       for (const [envelopeId, amount] of m.envelopeIdMap)
         insertAlloc.run(Number(id), envelopeId, amount);
+      this.recheckAllocations(Number(id), m.quantityCents);
       return id;
     })(mov);
   }
@@ -244,6 +246,49 @@ export class MovementRepository {
   }
 
   /** Guard source: does any tentative movement exist in this account for the given month? */
+  /**
+   * The set rules on what was just written (docs/functional/rules-enforcement.md, _The weak spot: set
+   * rules_): at least one allocation, adding up to the movement's amount. The service checked the
+   * input; this checks the rows, in the same transaction.
+   */
+  private recheckAllocations(movementId: number, quantityCents: number): void {
+    const { count, total } = this.db
+      .prepare(
+        `SELECT COUNT(*) AS count, COALESCE(SUM(amount_cents), 0) AS total
+         FROM ${tables.movementEnvelopes} WHERE movement_id = ?`,
+      )
+      .get(movementId) as { count: number; total: number };
+    if (count === 0) {
+      throw new AppError(AppErrorCode.FIELD_REQUIRED, {
+        details: [{ entity: 'Movement', field: 'envelopeIdMap' }],
+      });
+    }
+    if (total !== quantityCents) {
+      throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
+        details: [
+          { entity: 'Movement', field: 'id', value: movementId },
+          { entity: 'Movement', field: 'quantityCents', value: quantityCents },
+        ],
+        reason: String(total),
+      });
+    }
+  }
+
+  /** The account's earliest tentative movement dated before `before` (an ISO date), except `id`. */
+  firstTentativeBefore(
+    accountId: number,
+    before: string,
+    id: number | null,
+  ): { id: number; date: string } | undefined {
+    return this.db
+      .prepare(
+        `SELECT id, date FROM ${tables.movements}
+         WHERE account_id = ? AND date < ? AND is_tentative = 1 AND id IS NOT ?
+         ORDER BY date LIMIT 1`,
+      )
+      .get(accountId, before, id) as { id: number; date: string } | undefined;
+  }
+
   hasTentativeInAccountMonth(accountId: number, year: number, month: number): boolean {
     const row = this.db
       .prepare(
@@ -372,6 +417,7 @@ export class MovementRepository {
       // Re-write the allocation regardless (the split may change while the movement row does not).
       delAlloc.run(m.id);
       for (const [envelopeId, amount] of m.envelopeIdMap) insertAlloc.run(m.id, envelopeId, amount);
+      if (changed) this.recheckAllocations(m.id, m.quantityCents);
       return changed;
     })(mov);
   }

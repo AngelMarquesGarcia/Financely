@@ -273,6 +273,7 @@ describe('TransferService', () => {
     const cat = firstCategoryId();
 
     movementService.create(
+      defaultAccountId(),
       'Big income',
       null,
       100000,
@@ -301,6 +302,7 @@ describe('TransferService', () => {
     const capped = Number(envelopeService.create('Capped', acc, 0, 30000, 60000)); // threshold 90000
     const cat = firstCategoryId();
     movementService.create(
+      defaultAccountId(),
       'Modest',
       null,
       50000,
@@ -318,6 +320,7 @@ describe('TransferService', () => {
     const env = Number(envelopeService.create('Uncapped', acc, 0, 30000, null));
     const cat = firstCategoryId();
     movementService.create(
+      defaultAccountId(),
       'Huge',
       null,
       999999,
@@ -336,6 +339,7 @@ describe('TransferService', () => {
     const capped = Number(envelopeService.create('Capped', acc, 0, 30000, 60000, sink));
     const cat = firstCategoryId();
     movementService.create(
+      defaultAccountId(),
       'Big income',
       null,
       100000,
@@ -358,6 +362,7 @@ describe('TransferService', () => {
     const cat = firstCategoryId();
     const movId = Number(
       movementService.create(
+        defaultAccountId(),
         'Income',
         null,
         50000,

@@ -16,6 +16,7 @@ jest.mock('electron', () => ({
 
 import { DatabaseService } from '../../repository/database.service';
 import { resetTestDb } from '../helpers/reset-db';
+import { defaultAccountId } from '../helpers/default-account';
 import { compoundMovementService } from '../../services/compound-movement.service';
 import { movementService } from '../../services/movement.service';
 import { accountService } from '../../services/account.service';
@@ -47,6 +48,7 @@ function mov(
   const { catId } = refs();
   return Number(
     movementService.create(
+      defaultAccountId(),
       name,
       null,
       amount,
@@ -142,6 +144,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
     );
     const b = Number(
       movementService.create(
+        accB,
         'OnB',
         null,
         1000,
@@ -153,7 +156,6 @@ describe('CompoundMovementService — creation & membership rules', () => {
         false,
         null,
         false,
-        accB,
       ),
     );
     expect(() => compoundMovementService.create(fields(), [a, b])).toThrow(
@@ -165,6 +167,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
     const { catId, env1, env2 } = refs();
     const split = Number(
       movementService.create(
+        defaultAccountId(),
         'Split',
         null,
         1000,
@@ -188,6 +191,7 @@ describe('CompoundMovementService — creation & membership rules', () => {
     const { catId, env1 } = refs();
     const tentative = Number(
       movementService.create(
+        defaultAccountId(),
         'Tent',
         null,
         1000,

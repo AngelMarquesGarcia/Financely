@@ -1,6 +1,7 @@
 import { PeriodicMovementT, TagT } from '@shared/types';
 import { PeriodicMovement } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { checkDate, checkInteger } from './checks';
 import { periodicMovementRepository } from '../repository/periodic-movement-repository.service';
 import { movementRepository } from '../repository/movement-repository.service';
 import { tagRepository } from '../repository/tag-repository.service';
@@ -141,9 +142,7 @@ export class PeriodicMovementService {
     if (t == undefined) throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
     const now = new Date();
     const target = date ?? now;
-    if (!(target instanceof Date) || isNaN(target.getTime())) {
-      throw new AppError(AppErrorCode.MOVEMENT_DATE_INVALID);
-    }
+    checkDate(target, 'Movement', 'date');
     if (target > now) throw new AppError(AppErrorCode.PERIODIC_DATE_FUTURE);
 
     // For this to be reachable the app is open, so startup's generateDueForAll has already caught the
@@ -197,9 +196,7 @@ export class PeriodicMovementService {
   ): number | bigint {
     const t = periodicMovementRepository.getById(id);
     if (t == undefined) throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
-    if (!(date instanceof Date) || isNaN(date.getTime())) {
-      throw new AppError(AppErrorCode.MOVEMENT_DATE_INVALID);
-    }
+    checkDate(date, 'Movement', 'date');
     if (date > new Date()) throw new AppError(AppErrorCode.PERIODIC_DATE_FUTURE);
     return this.instantiate(PeriodicMovement.from(t), date, false, amountCents, envelopeIdMap);
   }
@@ -216,6 +213,7 @@ export class PeriodicMovementService {
     const map = this.resolveInstanceMap(template, amountCents, envelopeIdMap);
     const mov = template.generateInstance(date, isTentative, amountCents, map);
     const newId = movementService.create(
+      mov.accountId,
       mov.name,
       mov.concept,
       mov.quantityCents,
@@ -227,7 +225,6 @@ export class PeriodicMovementService {
       mov.isAnomalous,
       mov.templateId,
       mov.isTentative,
-      mov.accountId,
     );
     for (const tagId of periodicMovementRepository.getTagIds(template.id)) {
       tagRepository.addTagToMovement(tagId, Number(newId));
@@ -252,7 +249,14 @@ export class PeriodicMovementService {
       const [envelopeId] = template.envelopeIdMap.keys();
       return new Map([[envelopeId, amountCents]]);
     }
-    throw new AppError(AppErrorCode.MOVEMENT_SPLIT_SUM_MISMATCH);
+    // The template's split adds up to its own amount, not the custom one.
+    throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
+      details: [
+        { entity: 'Movement' },
+        { entity: 'Movement', field: 'quantityCents', value: amountCents },
+      ],
+      reason: String(template.quantityCents),
+    });
   }
 
   /**
@@ -302,12 +306,18 @@ export class PeriodicMovementService {
       ) {
         throw new AppError(AppErrorCode.PERIODIC_ENVELOPE_REQUIRED);
       }
-      if (!Number.isInteger(amount) || amount <= 0) {
-        throw new AppError(AppErrorCode.MOVEMENT_SPLIT_AMOUNT_INVALID);
-      }
+      checkInteger(amount, 'PeriodicMovement', 'envelopeIdMap', { cents: true, min: 1 });
       sum += amount;
     }
-    if (sum !== quantityCents) throw new AppError(AppErrorCode.MOVEMENT_SPLIT_SUM_MISMATCH);
+    if (sum !== quantityCents) {
+      throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
+        details: [
+          { entity: 'PeriodicMovement' },
+          { entity: 'PeriodicMovement', field: 'quantityCents', value: quantityCents },
+        ],
+        reason: String(sum),
+      });
+    }
   }
 }
 

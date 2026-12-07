@@ -160,10 +160,10 @@ severity. A failure is only ever a `warning` or an `error`; `info` and `success`
 test: **is it the user's doing, or the code's?** (revised 2026-11-19; each code's fault is in
 `rules.md`, _Rules inventory_; the faults in `logging.md`, _Fault_).
 
-| Severity  | When                                                                                                                                              | Examples                                                                          |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `warning` | The user's doing (fault `user`): a valid request the data refuses; the user can fix it                                                            | `PERIODIC_NAME_DUPLICATE`, `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`, `ENVELOPE_IN_USE` |
-| `error`   | The code's: a request the frontend shouldn't have sent (fault `frontend`, e.g. not found, a missing field) or a backend failure (fault `backend`) | `MOVEMENT_NAME_REQUIRED`, `ENVELOPE_NOT_FOUND`, `UNKNOWN`, `BACKUP_FAILED`        |
+| Severity  | When                                                                                                                                              | Examples                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `warning` | The user's doing (fault `user`): a valid request the data refuses; the user can fix it                                                            | `PERIODIC_NAME_DUPLICATE`, `MOVEMENT_TENTATIVE_NOT_LAST`, `ENVELOPE_IN_USE` |
+| `error`   | The code's: a request the frontend shouldn't have sent (fault `frontend`, e.g. not found, a missing field) or a backend failure (fault `backend`) | `FIELD_REQUIRED`, `NOT_FOUND`, `UNKNOWN`, `BACKUP_FAILED`                   |
 
 The severity is a guide: the frontend can show any error with a different one.
 

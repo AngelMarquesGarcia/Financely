@@ -46,6 +46,7 @@ describe('FilterSummaryService', () => {
     const cat = firstCategoryId();
     // Feb: two expenses of 1000 (avg 1000). Mar: nothing. Apr: one expense of 4000 (avg 4000).
     movementService.create(
+      acc,
       'F1',
       null,
       1000,
@@ -57,9 +58,9 @@ describe('FilterSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'F2',
       null,
       1000,
@@ -71,9 +72,9 @@ describe('FilterSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'A1',
       null,
       4000,
@@ -85,7 +86,6 @@ describe('FilterSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
 
     const result = filterSummaryService.generateFilterSummary({
@@ -124,6 +124,7 @@ describe('FilterSummaryService', () => {
     const { acc, def } = freshDefault('FSAnom');
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'FebOk',
       null,
       1000,
@@ -135,9 +136,9 @@ describe('FilterSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'AprOk',
       null,
       1000,
@@ -149,9 +150,9 @@ describe('FilterSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'AprAnom',
       null,
       5000,
@@ -163,7 +164,6 @@ describe('FilterSummaryService', () => {
       true,
       null,
       false,
-      acc,
     );
 
     const result = filterSummaryService.generateFilterSummary({
@@ -188,6 +188,7 @@ describe('FilterSummaryService', () => {
     const tagId = Number(tagService.create('test', 'FSTag', '#fff'));
     const movId = Number(
       movementService.create(
+        acc,
         'Split',
         null,
         3000,
@@ -202,7 +203,6 @@ describe('FilterSummaryService', () => {
         false,
         null,
         false,
-        acc,
       ),
     );
     tagService.addToMovement(tagId, movId);
@@ -235,6 +235,7 @@ describe('FilterSummaryService', () => {
     const { acc, def } = freshDefault('FSDefault');
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'Now',
       null,
       1000,
@@ -246,9 +247,9 @@ describe('FilterSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'Old',
       null,
       9999,
@@ -260,7 +261,6 @@ describe('FilterSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
 
     const result = filterSummaryService.generateFilterSummary({ accountId: acc });

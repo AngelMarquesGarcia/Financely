@@ -93,8 +93,9 @@ Movement.quantityCents=-5`). The logger doesn't build a message; only the fronte
 ### Fault: whose error it is
 
 **A code names a rule.** Each `AppErrorCode` says which domain rule was broken
-(`MOVEMENT_NAME_REQUIRED`: a movement has a name; `TRANSFER_CROSS_ACCOUNT`: a transfer stays within
-one account), so the code alone tells the frontend what to show and whoever reads the log what to
+(`MOVEMENT_TENTATIVE_NOT_LAST`: tentatives come last; `TRANSFER_SAME_ENVELOPE`: a transfer moves
+money between two envelopes; the generic ones, with their details: `FIELD_REQUIRED` on
+`Movement.name`), so the code alone tells the frontend what to show and whoever reads the log what to
 check. A new rule gets a new code. A generic code (`INTEGRITY_CHECK_FAILED`, `UNKNOWN`) names no rule,
 so it carries what the rule would have said: a message saying which check failed, or the original
 error as its cause.

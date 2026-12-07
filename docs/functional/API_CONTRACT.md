@@ -85,33 +85,32 @@ Full flow in [`error-handling.md`](error-handling.md). Every handler is register
 
 The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 
-### `create(name, concept, quantityCents, isPositive, date, categoryId, envelopeIdMap, additionalNotes, isAnomalous)`
+### `create(accountId, name, concept, quantityCents, isPositive, date, categoryId, envelopeIdMap, additionalNotes, isAnomalous)`
 
 `movement:create`
 
-- **What it does:** Creates a movement (manual, confirmed, non-periodic, non-compound). Validates
-  the split, resolves the movement's account to the app's default account (there is no `accountId`
-  parameter on this call — every manually-created movement goes to the default account), creates or
+- **What it does:** Creates a movement (manual, confirmed, non-periodic, non-compound) on the given
+  account (the frontend fills it from the selected account; required since 2026-12-07, before every
+  manual movement went to the default account). Validates the fields and the split, creates or
   dirties every affected envelope-period, and — for confirmed income — fires the overflow-redirect
   check on each affected period.
 - **Returns:** `Promise<number | bigint>` — the new movement's id.
 - **Use when:** Any manual movement entry (income or expense) from a form.
-- **Errors:**
-  - `MOVEMENT_NAME_REQUIRED` — blank/whitespace name.
-  - `MOVEMENT_AMOUNT_INVALID` — `quantityCents` not a positive integer.
-  - `MOVEMENT_DATE_INVALID` — `date` isn't a valid `Date`.
-  - `MOVEMENT_CATEGORY_REQUIRED` — `categoryId` not a positive integer.
-  - `MOVEMENT_ENVELOPE_REQUIRED` — `envelopeIdMap` is empty or not a `Map`.
-  - `MOVEMENT_SPLIT_ENVELOPE_INVALID` — a map key isn't a positive integer.
-  - `MOVEMENT_SPLIT_AMOUNT_INVALID` — a map value isn't a positive integer.
-  - `MOVEMENT_SPLIT_SUM_MISMATCH` — allocations don't sum to `quantityCents`.
-  - `MOVEMENT_PREVIOUS_MONTH_TENTATIVE` — the default account's previous month still has an
-    unreviewed tentative movement (reconcile-first guard; this call is always "confirmed" — there is
-    no way to create a tentative movement through this channel, only via periodic generation/import).
-  - `REFERENCE_INVALID` — `categoryId`/envelope ids don't reference existing rows (FK failure;
-    not pre-validated here, unlike the periodic-template path).
-- **Notes:** There is no way to target a non-default account or create a split/anomalous _tentative_
-  movement through this call — those paths (periodic instantiation, import, compound children) go
+- **Errors** (details in `error-handling.md`, _Error details_):
+  - `FIELD_REQUIRED` (Movement.accountId, name, date, categoryId, envelopeIdMap) — missing; a blank
+    name or an empty `envelopeIdMap`.
+  - `REFERENCE_INVALID` (Movement.accountId, categoryId, envelopeIdMap) — no such account, category
+    or envelope.
+  - `REFERENCE_CROSS_ACCOUNT` (Movement.accountId, Envelope.accountId) — an envelope from another
+    account.
+  - `FIELD_INVALID` (Movement.quantityCents, envelopeIdMap) — not a whole number of cents, at least
+    1; (Movement.date) not a valid `Date`; (Movement.isPositive, isAnomalous) not a boolean.
+  - `SPLIT_SUM_MISMATCH` (Movement) — the allocations don't add up to `quantityCents`.
+  - `MOVEMENT_TENTATIVE_NOT_LAST` (Movement.date, and the tentative's id) — an earlier month of the
+    account still has an unreviewed tentative movement (any earlier month, not just the previous
+    one; this call is always "confirmed": tentatives come from periodic generation and import).
+- **Notes:** Creating a split/anomalous _tentative_ movement, or one linked to a template, isn't
+  possible through this call — those paths (periodic instantiation, import, compound children) go
   through `MovementService.create`'s extra internal parameters, which aren't exposed over this channel.
 
 ### `getAll(filter?)`
@@ -134,7 +133,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 `movement:getById`
 
 - **Returns:** `Promise<MovementT>`.
-- **Errors:** `MOVEMENT_NOT_FOUND`.
+- **Errors:** `NOT_FOUND` (Movement).
 - **Use when:** Loading a single movement for a detail view or edit form.
 
 ### `update(movement)`
@@ -153,9 +152,13 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   call always resolves to `undefined`, not the `boolean` the `Movements` interface declares. Do not
   branch on this call's resolved value; refetch (`getById`/`getAll`) to confirm the write.
 - **Errors:**
-  - `MOVEMENT_NAME_REQUIRED`, `MOVEMENT_AMOUNT_INVALID`, `MOVEMENT_DATE_INVALID`,
-    `MOVEMENT_ENVELOPE_REQUIRED`, `MOVEMENT_SPLIT_ENVELOPE_INVALID`, `MOVEMENT_SPLIT_AMOUNT_INVALID`,
-    `MOVEMENT_SPLIT_SUM_MISMATCH` — same validation as `create`.
+  - `NOT_FOUND` (Movement) — no movement with that id.
+  - The field errors of `create` (now including the category and the envelopes' account).
+  - `FIELD_FINAL` (Movement.accountId, templateId) — changed; (Movement.isTentative) set to false:
+    that's `confirm`'s job.
+  - `MOVEMENT_NOT_TENTATIVE` (Movement.id) — set `isTentative` back to true on a confirmed movement.
+  - `MOVEMENT_TENTATIVE_NOT_LAST` — a confirmed movement's new date falls after a month with a
+    tentative.
   - `COMPOUND_ANOMALY_CHILD_CONFLICT` — tried to un-flag `isAnomalous` while the parent compound is anomalous.
   - `COMPOUND_CHILD_SPLIT` — tried to turn a compound child into a multi-envelope split.
   - `COMPOUND_CANCELABLE_MULTI_ENVELOPE` — tried to change a cancelable-compound child's envelope.
@@ -169,7 +172,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 - **What it does:** Deletes the movement. Marks its (still-existing) periods dirty. If it was a
   compound child, dissolves the compound if membership drops below 2, and refreshes owner-month stats.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `MOVEMENT_NOT_FOUND`.
+- **Errors:** `NOT_FOUND` (Movement).
 
 ### `deleteMany(ids)`
 
@@ -179,7 +182,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   single-`delete` path). Handles compound dissolution/owner-refresh for every affected parent.
 - **Returns:** `Promise<number>` — rows actually removed.
 - **Use when:** Multi-select delete from a movements list.
-- **Errors:** `MOVEMENT_ID_INVALID` — `ids` isn't an array of positive integers.
+- **Errors:** `ID_INVALID` (Movement.id) — `ids` isn't an array of positive integers.
 
 ### `confirm(id)`
 
@@ -192,9 +195,9 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 - **Returns:** `Promise<boolean>`.
 - **Use when:** User approves a row in the "review tentative movements" inbox/list.
 - **Errors:**
-  - `MOVEMENT_NOT_FOUND`.
-  - `MOVEMENT_NOT_TENTATIVE` — already confirmed.
-  - `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`.
+  - `NOT_FOUND` (Movement).
+  - `MOVEMENT_NOT_TENTATIVE` (Movement.id) — already confirmed.
+  - `MOVEMENT_TENTATIVE_NOT_LAST` — an earlier month still has a tentative.
 
 ### `suggestNames(prefix, limit?)`
 
@@ -244,7 +247,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
     (existence is actually checked here, unlike plain `movement:create`).
   - `PERIODIC_CATEGORY_REQUIRED` — same, for `categoryId`.
   - `PERIODIC_ENVELOPE_REQUIRED` — split empty, or an envelope id doesn't exist.
-  - `MOVEMENT_SPLIT_AMOUNT_INVALID` / `MOVEMENT_SPLIT_SUM_MISMATCH` — split validation, same rules as movements.
+  - `FIELD_INVALID` (PeriodicMovement.envelopeIdMap) / `SPLIT_SUM_MISMATCH` (PeriodicMovement) — split
+    validation, same rules as movements.
 
 ### `getAll()`
 
@@ -309,10 +313,10 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **Returns:** `Promise<number | bigint>` — new movement id.
 - **Errors:**
   - `PERIODIC_NOT_FOUND`.
-  - `MOVEMENT_DATE_INVALID` — `date` not a valid `Date`.
+  - `FIELD_INVALID` (Movement.date) — `date` not a valid `Date`.
   - `PERIODIC_DATE_FUTURE` — `date` is after now.
   - `PERIODIC_ALREADY_INSTANTIATED` — this month's instance already exists.
-  - `MOVEMENT_SPLIT_SUM_MISMATCH` — `amountCents` given without `envelopeIdMap` on a template whose
+  - `SPLIT_SUM_MISMATCH` (Movement) — `amountCents` given without `envelopeIdMap` on a template whose
     default split has more than one envelope (the backend can't auto-derive new per-envelope shares).
   - Plus any error `movement:create`'s underlying validation can raise (split/date/etc., via the
     resolved instance).
@@ -337,8 +341,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
   does **not** advance the generation cursor, so it's safe to call repeatedly (e.g. "I paid the gym
   twice this month").
 - **Returns:** `Promise<number | bigint>` — new movement id.
-- **Errors:** `PERIODIC_NOT_FOUND`, `MOVEMENT_DATE_INVALID`, `PERIODIC_DATE_FUTURE`,
-  `MOVEMENT_SPLIT_SUM_MISMATCH` (same multi-envelope caveat as above).
+- **Errors:** `PERIODIC_NOT_FOUND`, `FIELD_INVALID` (Movement.date), `PERIODIC_DATE_FUTURE`,
+  `SPLIT_SUM_MISMATCH` (same multi-envelope caveat as above).
 
 ---
 
@@ -415,7 +419,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 - **Errors:**
   - `COMPOUND_NAME_REQUIRED`.
   - `COMPOUND_TOO_FEW_CHILDREN` — fewer than 2 children total.
-  - `MOVEMENT_NOT_FOUND` — an `existingChildIds` entry doesn't exist.
+  - `NOT_FOUND` (Movement) — an `existingChildIds` entry doesn't exist.
   - `COMPOUND_CROSS_ACCOUNT` — an existing child isn't on the resolved account.
   - `COMPOUND_CHILD_SPLIT` — an existing (or new) child has more than one envelope.
   - `COMPOUND_CHILD_PERIODIC` — an existing child was generated from a periodic template.
@@ -424,7 +428,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   - `COMPOUND_CANCELABLE_MULTI_ENVELOPE` — `isCancelable: true` but children don't share one envelope.
   - `COMPOUND_OWNER_MONTH_INVALID` — an explicit owner month/year isn't among the children's months
     (or only one of the pair is `null`).
-  - `MOVEMENT_DATE_INVALID` — a `newChildren` entry has an invalid date.
+  - `FIELD_INVALID` (Movement.date) — a `newChildren` entry has an invalid date.
   - Plus any `movement:create`-style validation error for each `newChildren` entry (name/amount/split/etc.).
 
 ### `getAll()`
@@ -446,7 +450,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 - **What it does:** Links an already-existing, unattached movement into the compound. Forces it
   anomalous if the compound is anomalous. Refreshes the compound's owner-month stats.
 - **Returns:** `Promise<void>`.
-- **Errors:** `COMPOUND_NOT_FOUND`, `MOVEMENT_NOT_FOUND`, plus the same eligibility errors as `create`
+- **Errors:** `COMPOUND_NOT_FOUND`, `NOT_FOUND` (Movement), plus the same eligibility errors as `create`
   (`COMPOUND_CROSS_ACCOUNT`, `COMPOUND_CHILD_SPLIT`, `COMPOUND_CHILD_PERIODIC`,
   `COMPOUND_CHILD_TENTATIVE`, `COMPOUND_CHILD_ALREADY_PARENTED`, and — if cancelable —
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` when the movement's envelope doesn't match the existing members'.
@@ -457,7 +461,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 
 - **What it does:** Creates a brand-new movement directly as a compound member.
 - **Returns:** `Promise<number | bigint>` — new movement id.
-- **Errors:** `COMPOUND_NOT_FOUND`, `COMPOUND_CHILD_SPLIT`, `MOVEMENT_DATE_INVALID`,
+- **Errors:** `COMPOUND_NOT_FOUND`, `COMPOUND_CHILD_SPLIT`, `FIELD_INVALID` (Movement.date),
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` (cancelable envelope mismatch), plus standard movement validation.
 
 ### `removeMember(compoundId, movementId)`
@@ -468,7 +472,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   **auto-dissolves** (the lone survivor, if any, is also un-parented and keeps its own `isAnomalous`
   value). If the removed member was the owner-month anchor, re-anchors to the new earliest month.
 - **Returns:** `Promise<void>`.
-- **Errors:** `COMPOUND_NOT_FOUND`, `MOVEMENT_NOT_FOUND`, `COMPOUND_CHILD_NOT_MEMBER` (movement isn't
+- **Errors:** `COMPOUND_NOT_FOUND`, `NOT_FOUND` (Movement), `COMPOUND_CHILD_NOT_MEMBER` (movement isn't
   actually a member of this compound).
 
 ### `update(compound)`

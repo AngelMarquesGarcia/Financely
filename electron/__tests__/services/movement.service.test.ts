@@ -16,7 +16,11 @@ jest.mock('electron', () => ({
 
 import { DatabaseService } from '../../repository/database.service';
 import { resetTestDb } from '../helpers/reset-db';
+import { defaultAccountId } from '../helpers/default-account';
 import { movementService } from '../../services/movement.service';
+import { accountService } from '../../services/account.service';
+import { movementRepository } from '../../repository/movement-repository.service';
+import { refusal, run } from '../helpers/refusal';
 import { Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
 
@@ -34,40 +38,100 @@ describe('MovementService — validation and CRUD', () => {
 
   // ── Validation guards ──────────────────────────────────────────────────────
 
-  it('create throws MOVEMENT_NAME_REQUIRED for empty name', () => {
+  it('create throws FIELD_REQUIRED for empty name', () => {
     expect(() =>
-      movementService.create('', null, 1000, true, new Date(), 1, one(1, 1000), null),
-    ).toThrow(AppErrorCode.MOVEMENT_NAME_REQUIRED);
+      movementService.create(
+        defaultAccountId(),
+        '',
+        null,
+        1000,
+        true,
+        new Date(),
+        1,
+        one(1, 1000),
+        null,
+      ),
+    ).toThrow('FIELD_REQUIRED Movement.name');
   });
 
-  it('create throws MOVEMENT_AMOUNT_INVALID for negative cents', () => {
+  it('create throws FIELD_INVALID for negative cents', () => {
     expect(() =>
-      movementService.create('Test', null, -100, true, new Date(), 1, one(1, 100), null),
-    ).toThrow(AppErrorCode.MOVEMENT_AMOUNT_INVALID);
+      movementService.create(
+        defaultAccountId(),
+        'Test',
+        null,
+        -100,
+        true,
+        new Date(),
+        1,
+        one(1, 100),
+        null,
+      ),
+    ).toThrow('FIELD_INVALID Movement.quantityCents=-100 (a whole number of cents, at least 1)');
   });
 
-  it('create throws MOVEMENT_AMOUNT_INVALID for non-integer cents', () => {
+  it('create throws FIELD_INVALID for non-integer cents', () => {
     expect(() =>
-      movementService.create('Test', null, 10.5, true, new Date(), 1, one(1, 10), null),
-    ).toThrow(AppErrorCode.MOVEMENT_AMOUNT_INVALID);
+      movementService.create(
+        defaultAccountId(),
+        'Test',
+        null,
+        10.5,
+        true,
+        new Date(),
+        1,
+        one(1, 10),
+        null,
+      ),
+    ).toThrow('FIELD_INVALID Movement.quantityCents=10.5');
   });
 
-  it('create throws MOVEMENT_DATE_INVALID for invalid date', () => {
+  it('create throws FIELD_INVALID for invalid date', () => {
     expect(() =>
-      movementService.create('Test', null, 1000, true, new Date('invalid'), 1, one(1, 1000), null),
-    ).toThrow(AppErrorCode.MOVEMENT_DATE_INVALID);
+      movementService.create(
+        defaultAccountId(),
+        'Test',
+        null,
+        1000,
+        true,
+        new Date('invalid'),
+        1,
+        one(1, 1000),
+        null,
+      ),
+    ).toThrow(/^FIELD_INVALID Movement\.date=.*\(a valid date\)/);
   });
 
-  it('create throws MOVEMENT_CATEGORY_REQUIRED for id 0', () => {
+  it('create throws REFERENCE_INVALID for category 0', () => {
     expect(() =>
-      movementService.create('Test', null, 1000, true, new Date(), 0, one(1, 1000), null),
-    ).toThrow(AppErrorCode.MOVEMENT_CATEGORY_REQUIRED);
+      movementService.create(
+        defaultAccountId(),
+        'Test',
+        null,
+        1000,
+        true,
+        new Date(),
+        0,
+        one(1, 1000),
+        null,
+      ),
+    ).toThrow('REFERENCE_INVALID Movement.categoryId=0, Category');
   });
 
-  it('create throws MOVEMENT_ENVELOPE_REQUIRED for an empty allocation map', () => {
+  it('create throws FIELD_REQUIRED for an empty allocation map', () => {
     expect(() =>
-      movementService.create('Test', null, 1000, true, new Date(), 1, new Map(), null),
-    ).toThrow(AppErrorCode.MOVEMENT_ENVELOPE_REQUIRED);
+      movementService.create(
+        defaultAccountId(),
+        'Test',
+        null,
+        1000,
+        true,
+        new Date(),
+        1,
+        new Map(),
+        null,
+      ),
+    ).toThrow('FIELD_REQUIRED Movement.envelopeIdMap');
   });
 
   // ── Happy path ─────────────────────────────────────────────────────────────
@@ -83,6 +147,7 @@ describe('MovementService — validation and CRUD', () => {
     );
 
     const id = movementService.create(
+      defaultAccountId(),
       'Rent',
       'Monthly rent',
       50000,
@@ -106,6 +171,7 @@ describe('MovementService — validation and CRUD', () => {
 
     const id = Number(
       movementService.create(
+        defaultAccountId(),
         'Laptop',
         null,
         150000,
@@ -126,7 +192,7 @@ describe('MovementService — validation and CRUD', () => {
 
   // ── update ─────────────────────────────────────────────────────────────────
 
-  it('update throws MOVEMENT_NAME_REQUIRED for blank name', () => {
+  it('update throws FIELD_REQUIRED for a blank name', () => {
     const db = DatabaseService.getInstance().db;
     const row = db.prepare('SELECT * FROM movements LIMIT 1').get() as { id: number } | undefined;
     if (!row) return;
@@ -149,7 +215,7 @@ describe('MovementService — validation and CRUD', () => {
           parentId: null,
         }),
       ),
-    ).toThrow(AppErrorCode.MOVEMENT_NAME_REQUIRED);
+    ).toThrow('FIELD_REQUIRED Movement.name');
   });
 
   // ── delete ─────────────────────────────────────────────────────────────────
@@ -165,6 +231,7 @@ describe('MovementService — validation and CRUD', () => {
     );
     const id = Number(
       movementService.create(
+        defaultAccountId(),
         'Temp',
         null,
         100,
@@ -178,8 +245,8 @@ describe('MovementService — validation and CRUD', () => {
     expect(movementService.delete(id)).toBe(true);
   });
 
-  it('delete throws MOVEMENT_NOT_FOUND for a non-existent id', () => {
-    expect(() => movementService.delete(999999)).toThrow(AppErrorCode.MOVEMENT_NOT_FOUND);
+  it('delete throws NOT_FOUND for a non-existent id', () => {
+    expect(() => movementService.delete(999999)).toThrow('NOT_FOUND Movement.id=999999');
   });
 
   // ── getAll ─────────────────────────────────────────────────────────────────
@@ -207,6 +274,7 @@ describe('MovementService — validation and CRUD', () => {
     const ids = [
       Number(
         movementService.create(
+          defaultAccountId(),
           'Bulk A',
           null,
           100,
@@ -219,6 +287,7 @@ describe('MovementService — validation and CRUD', () => {
       ),
       Number(
         movementService.create(
+          defaultAccountId(),
           'Bulk B',
           null,
           200,
@@ -231,6 +300,7 @@ describe('MovementService — validation and CRUD', () => {
       ),
       Number(
         movementService.create(
+          defaultAccountId(),
           'Bulk C',
           null,
           300,
@@ -270,6 +340,7 @@ describe('MovementService — validation and CRUD', () => {
       (db.prepare('SELECT id FROM envelopes LIMIT 1').get() as { id: number }).id,
     );
     movementService.create(
+      defaultAccountId(),
       'Ahorramas',
       null,
       100,
@@ -280,6 +351,7 @@ describe('MovementService — validation and CRUD', () => {
       null,
     );
     movementService.create(
+      defaultAccountId(),
       'Ahorro vivienda',
       null,
       100,
@@ -323,6 +395,7 @@ describe('MovementService — split across envelopes (CU3)', () => {
       envId2,
       id: Number(
         movementService.create(
+          defaultAccountId(),
           'Salary',
           null,
           2000,
@@ -351,6 +424,7 @@ describe('MovementService — split across envelopes (CU3)', () => {
     const { catId, envId, envId2 } = refs();
     expect(() =>
       movementService.create(
+        defaultAccountId(),
         'Bad',
         null,
         2000,
@@ -363,13 +437,14 @@ describe('MovementService — split across envelopes (CU3)', () => {
         ]),
         null,
       ),
-    ).toThrow(AppErrorCode.MOVEMENT_SPLIT_SUM_MISMATCH);
+    ).toThrow(AppErrorCode.SPLIT_SUM_MISMATCH);
   });
 
   it('rejects a split with a non-positive share', () => {
     const { catId, envId, envId2 } = refs();
     expect(() =>
       movementService.create(
+        defaultAccountId(),
         'Bad',
         null,
         2000,
@@ -382,7 +457,7 @@ describe('MovementService — split across envelopes (CU3)', () => {
         ]),
         null,
       ),
-    ).toThrow(AppErrorCode.MOVEMENT_SPLIT_AMOUNT_INVALID);
+    ).toThrow('FIELD_INVALID Movement.envelopeIdMap=0');
   });
 
   it('returns the split under each envelope with its partial amount', () => {
@@ -433,6 +508,7 @@ describe('MovementService — tentative instances, confirm and the previous-mont
     const { catId, envId } = refs();
     const id = Number(
       movementService.create(
+        defaultAccountId(),
         'Salary',
         null,
         1000,
@@ -455,6 +531,7 @@ describe('MovementService — tentative instances, confirm and the previous-mont
     const { catId, envId } = refs();
     const id = Number(
       movementService.create(
+        defaultAccountId(),
         'Manual',
         null,
         1000,
@@ -471,6 +548,7 @@ describe('MovementService — tentative instances, confirm and the previous-mont
   it('a tentative creation is exempt from the previous-month guard', () => {
     const { catId, envId } = refs();
     movementService.create(
+      defaultAccountId(),
       'Mar',
       null,
       1000,
@@ -486,6 +564,7 @@ describe('MovementService — tentative instances, confirm and the previous-mont
     // April tentative is allowed even though March is still tentative
     const id = Number(
       movementService.create(
+        defaultAccountId(),
         'Apr',
         null,
         1000,
@@ -505,6 +584,7 @@ describe('MovementService — tentative instances, confirm and the previous-mont
   it('a confirmed creation is blocked when the previous month has a tentative', () => {
     const { catId, envId } = refs();
     movementService.create(
+      defaultAccountId(),
       'Mar',
       null,
       1000,
@@ -519,6 +599,7 @@ describe('MovementService — tentative instances, confirm and the previous-mont
     );
     expect(() =>
       movementService.create(
+        defaultAccountId(),
         'Apr',
         null,
         1000,
@@ -528,13 +609,14 @@ describe('MovementService — tentative instances, confirm and the previous-mont
         one(envId, 1000),
         null,
       ),
-    ).toThrow(AppErrorCode.MOVEMENT_PREVIOUS_MONTH_TENTATIVE);
+    ).toThrow(AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST);
   });
 
   it('confirm is blocked out of order, then allowed once the earlier month is clean', () => {
     const { catId, envId } = refs();
     const mar = Number(
       movementService.create(
+        defaultAccountId(),
         'Mar',
         null,
         1000,
@@ -550,6 +632,7 @@ describe('MovementService — tentative instances, confirm and the previous-mont
     );
     const apr = Number(
       movementService.create(
+        defaultAccountId(),
         'Apr',
         null,
         1000,
@@ -564,11 +647,208 @@ describe('MovementService — tentative instances, confirm and the previous-mont
       ),
     );
     // April cannot be confirmed while March is still tentative
-    expect(() => movementService.confirm(apr)).toThrow(
-      AppErrorCode.MOVEMENT_PREVIOUS_MONTH_TENTATIVE,
-    );
+    expect(() => movementService.confirm(apr)).toThrow(AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST);
     // confirm March first (its previous month is clean), then April succeeds
     expect(movementService.confirm(mar)).toBe(true);
     expect(movementService.confirm(apr)).toBe(true);
+  });
+});
+
+describe('MovementService — the rules (docs/functional/rules.md, Movement)', () => {
+  beforeEach(() => resetTestDb());
+
+  const db = () => DatabaseService.getInstance().db;
+  const catId = () =>
+    Number((db().prepare('SELECT id FROM categories LIMIT 1').get() as { id: number }).id);
+  const envOf = (accountId: number) =>
+    (
+      db().prepare('SELECT id FROM envelopes WHERE account_id = ? LIMIT 1').get(accountId) as {
+        id: number;
+      }
+    ).id;
+  const create = (
+    accountId: number,
+    envelopeId: number,
+    date: string,
+    isTentative = false,
+    amount = 1000,
+  ) =>
+    Number(
+      movementService.create(
+        accountId,
+        'Rule',
+        null,
+        amount,
+        false,
+        new Date(date),
+        catId(),
+        one(envelopeId, amount),
+        null,
+        false,
+        null,
+        isTentative,
+      ),
+    );
+
+  it("refuses an envelope from another account than the movement's", () => {
+    const acc = defaultAccountId();
+    const other = Number(accountService.create('Other'));
+    expect(() => create(acc, envOf(other), '2024-03-10')).toThrow(
+      `REFERENCE_CROSS_ACCOUNT Movement.accountId=${acc}, Envelope.accountId=${other}`,
+    );
+    // Booked on the envelope's own account, it's fine (decision 2: the request names the account).
+    expect(create(other, envOf(other), '2024-03-10')).toBeGreaterThan(0);
+  });
+
+  it('refuses an account, category or envelope that does not exist', () => {
+    const acc = defaultAccountId();
+    expect(() => create(9999, envOf(acc), '2024-03-10')).toThrow(
+      'REFERENCE_INVALID Movement.accountId=9999, Account',
+    );
+    expect(() => create(acc, 9999, '2024-03-10')).toThrow(
+      'REFERENCE_INVALID Movement.envelopeIdMap=9999, Envelope',
+    );
+    expect(() =>
+      movementService.create(
+        acc,
+        'X',
+        null,
+        10,
+        false,
+        new Date(),
+        9999,
+        one(envOf(acc), 10),
+        null,
+      ),
+    ).toThrow('REFERENCE_INVALID Movement.categoryId=9999, Category');
+  });
+
+  it('the tentative suffix covers every earlier month, not just the previous one', () => {
+    const acc = defaultAccountId();
+    const env = envOf(acc);
+    create(acc, env, '2024-01-10', true); // January tentative, February empty
+    expect(() => create(acc, env, '2024-03-10')).toThrow(
+      /^MOVEMENT_TENTATIVE_NOT_LAST Movement\.date="2024-03-10", Movement\.id=\d+/,
+    );
+    // The same month as the tentative is fine.
+    expect(create(acc, env, '2024-01-20')).toBeGreaterThan(0);
+  });
+
+  it('update checks existence, the category, the template and the tentative rules', () => {
+    const acc = defaultAccountId();
+    const env = envOf(acc);
+    const id = create(acc, env, '2024-01-10');
+    const stored = () => Movement.from(movementService.getById(id)!);
+    const with_ = (patch: Partial<Movement>) => Object.assign(stored(), patch) as Movement;
+
+    expect(() => movementService.update(with_({ id: 999999 }))).toThrow(
+      'NOT_FOUND Movement.id=999999',
+    );
+    expect(() => movementService.update(with_({ categoryId: 9999 }))).toThrow(
+      'REFERENCE_INVALID Movement.categoryId=9999, Category',
+    );
+    expect(() => movementService.update(with_({ templateId: 5 }))).toThrow(
+      'FIELD_FINAL Movement.templateId=5',
+    );
+    expect(() => movementService.update(with_({ isTentative: true }))).toThrow(
+      `MOVEMENT_NOT_TENTATIVE Movement.id=${id}`,
+    );
+
+    const tentative = create(acc, env, '2024-02-10', true);
+    expect(() =>
+      movementService.update(
+        Object.assign(Movement.from(movementService.getById(tentative)!), { isTentative: false }),
+      ),
+    ).toThrow('FIELD_FINAL Movement.isTentative=false');
+    // Moving the confirmed one past the tentative's month breaks the suffix.
+    expect(() => movementService.update(with_({ date: new Date('2024-03-05') }))).toThrow(
+      AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST,
+    );
+  });
+
+  it('the repository re-checks the allocations it wrote', () => {
+    const acc = defaultAccountId();
+    const env = envOf(acc);
+    const base = Movement.from(movementService.getById(create(acc, env, '2024-01-10'))!);
+    const { id: _id, ...fields } = { ...base, envelopeIdMap: one(env, 999) };
+    expect(() => movementRepository.insertMovement(fields)).toThrow(
+      /^SPLIT_SUM_MISMATCH Movement\.id=\d+, Movement\.quantityCents=1000 \(999\)/,
+    );
+    expect(() =>
+      movementRepository.insertMovement({ ...fields, envelopeIdMap: new Map() }),
+    ).toThrow('FIELD_REQUIRED Movement.envelopeIdMap');
+  });
+
+  describe('the database (raw writes)', () => {
+    const insert = (accountId: number, date: string, tentative: 0 | 1) =>
+      run(
+        `INSERT INTO movements (account_id, name, quantity_cents, isPositive, date, category_id, is_tentative)
+         VALUES (?, 'Raw', 100, 0, ?, ?, ?)`,
+        accountId,
+        date,
+        catId(),
+        tentative,
+      );
+
+    it('refuses a bad name, amount, date or boolean through named CHECKs', () => {
+      const acc = defaultAccountId();
+      const bad: [string, string][] = [
+        [`name = '  '`, 'name'],
+        ['quantity_cents = 0', 'quantityCents'],
+        ['quantity_cents = 1.5', 'quantityCents'],
+        [`date = '2024-02-30'`, 'date'],
+        ['isPositive = 2', 'isPositive'],
+        ['is_anomalous = 2', 'isAnomalous'],
+      ];
+      const id = Number(insert(acc, '2024-01-10', 0).lastInsertRowid);
+      for (const [set, field] of bad) {
+        const expected =
+          field === 'name' ? AppErrorCode.FIELD_REQUIRED : AppErrorCode.FIELD_INVALID;
+        expect(refusal(() => run(`UPDATE movements SET ${set} WHERE id = ?`, id))).toEqual({
+          code: expected,
+          details: [{ entity: 'Movement', field }],
+        });
+      }
+    });
+
+    it('refuses is_tentative going back to 1, and a confirmed row after a tentative month', () => {
+      const acc = defaultAccountId();
+      const confirmed = Number(insert(acc, '2024-01-10', 0).lastInsertRowid);
+      expect(
+        refusal(() => run('UPDATE movements SET is_tentative = 1 WHERE id = ?', confirmed)),
+      ).toEqual({
+        code: AppErrorCode.MOVEMENT_NOT_TENTATIVE,
+        details: [{ entity: 'Movement', field: 'isTentative' }],
+      });
+      insert(acc, '2024-02-10', 1);
+      expect(refusal(() => insert(acc, '2024-04-01', 0))).toEqual({
+        code: AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST,
+        details: [{ entity: 'Movement', field: 'date' }],
+      });
+      expect(
+        refusal(() => run(`UPDATE movements SET date = '2024-03-01' WHERE id = ?`, confirmed)),
+      ).toEqual({
+        code: AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST,
+        details: [{ entity: 'Movement', field: 'date' }],
+      });
+    });
+
+    it("refuses an allocation to another account's envelope, or of a bad amount", () => {
+      const acc = defaultAccountId();
+      const other = Number(accountService.create('Other'));
+      const id = Number(insert(acc, '2024-01-10', 0).lastInsertRowid);
+      expect(
+        refusal(() => run('INSERT INTO movement_envelopes VALUES (?, ?, 100)', id, envOf(other))),
+      ).toEqual({
+        code: AppErrorCode.REFERENCE_CROSS_ACCOUNT,
+        details: [{ entity: 'Movement', field: 'envelopeIdMap' }],
+      });
+      expect(
+        refusal(() => run('INSERT INTO movement_envelopes VALUES (?, ?, 0)', id, envOf(acc))),
+      ).toEqual({
+        code: AppErrorCode.FIELD_INVALID,
+        details: [{ entity: 'Movement', field: 'envelopeIdMap' }],
+      });
+    });
   });
 });

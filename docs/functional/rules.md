@@ -155,7 +155,7 @@ One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-
 **General:**
 
 - `SPLIT_SUM_MISMATCH(envelopeIdMap, quantityCents)`.
-- `MOVEMENT_TENTATIVE_NOT_LAST(isTentative, date)` (today `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`).
+- `MOVEMENT_TENTATIVE_NOT_LAST(isTentative, date)` (was `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`).
 - `COMPOUND_CHILD_SPLIT(parentId, envelopeIdMap)`.
 - `COMPOUND_CHILD_PERIODIC(parentId, templateId)`.
 - `COMPOUND_CHILD_TENTATIVE(parentId, isTentative)`.
@@ -292,27 +292,27 @@ in doubt, `frontend`. **\*** Accepted as that fault, but it depends on how the f
 
 ### Entity rules
 
-| Code                                                                      | Rule                                                                                                                             | Fault      |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `ENVELOPE_STARTING_BALANCE_NOT_ZERO`                                      | An envelope created on its own (not with its account) must start at 0.                                                           | `frontend` |
-| `ENVELOPE_OVERFLOWS_TO_SELF`                                              | An envelope must not overflow into itself.                                                                                       | `frontend` |
-| `ENVELOPE_DEFAULT_CAN_OVERFLOW`                                           | A default envelope must not have a savings cap or an overflow target (it never overflows).                                       | `frontend` |
-| `ENVELOPE_IN_USE`                                                         | An envelope must not be deleted while a movement, periodic movement or transfer links to it (merge it instead).                  | `user`     |
-| `ENVELOPE_MERGE_INTO_SELF`                                                | An envelope must not be merged into itself.                                                                                      | `frontend` |
-| `MOVEMENT_NOT_TENTATIVE`                                                  | `isTentative` may only go from true to false: only a tentative movement can be confirmed, and a confirmed one never goes back.   | `frontend` |
-| `MOVEMENT_TENTATIVE_NOT_LAST` (today `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`) | Tentative movements must form a suffix per account: no confirmed movement may come after a month that still has a tentative one. | `user`\*   |
-| `COMPOUND_CHILD_ALREADY_PARENTED`                                         | A movement's compound may only change from none to one or back, never straight from one compound to another.                     | `frontend` |
-| `COMPOUND_CHILD_SPLIT`                                                    | A movement in a compound must have exactly one allocation.                                                                       | `frontend` |
-| `COMPOUND_CHILD_PERIODIC`                                                 | A movement in a compound must not be a periodic instance.                                                                        | `frontend` |
-| `COMPOUND_CHILD_TENTATIVE`                                                | A movement in a compound must not be tentative.                                                                                  | `frontend` |
-| `COMPOUND_TOO_FEW_CHILDREN`                                               | A compound must have at least two children.                                                                                      | `frontend` |
-| `COMPOUND_CANCELABLE_MULTI_ENVELOPE`                                      | A cancelable compound's children must all share one envelope.                                                                    | `frontend` |
-| `COMPOUND_ANOMALY_CHILD_CONFLICT`                                         | Every child of an anomalous compound must be anomalous.                                                                          | `frontend` |
-| `PERIODIC_DELETE_HAS_INSTANCES`                                           | A periodic movement with existing instances must not be deleted.                                                                 | `user`\*   |
-| `PERIODIC_ALREADY_INSTANTIATED`                                           | This month's instance must not be created early, or skipped, once it already exists.                                             | `frontend` |
-| `PERIODIC_DATE_FUTURE`                                                    | An instance created by hand must not be dated after the current month.                                                           | `frontend` |
-| `TRANSFER_SAME_ENVELOPE`                                                  | A transfer's two envelopes must be different.                                                                                    | `frontend` |
-| (new) `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`                               | An account-level summary (no envelope) must have net transfers of 0 and no budget or savings cap.                                | `backend`  |
+| Code                                                                    | Rule                                                                                                                             | Fault      |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `ENVELOPE_STARTING_BALANCE_NOT_ZERO`                                    | An envelope created on its own (not with its account) must start at 0.                                                           | `frontend` |
+| `ENVELOPE_OVERFLOWS_TO_SELF`                                            | An envelope must not overflow into itself.                                                                                       | `frontend` |
+| `ENVELOPE_DEFAULT_CAN_OVERFLOW`                                         | A default envelope must not have a savings cap or an overflow target (it never overflows).                                       | `frontend` |
+| `ENVELOPE_IN_USE`                                                       | An envelope must not be deleted while a movement, periodic movement or transfer links to it (merge it instead).                  | `user`     |
+| `ENVELOPE_MERGE_INTO_SELF`                                              | An envelope must not be merged into itself.                                                                                      | `frontend` |
+| `MOVEMENT_NOT_TENTATIVE`                                                | `isTentative` may only go from true to false: only a tentative movement can be confirmed, and a confirmed one never goes back.   | `frontend` |
+| `MOVEMENT_TENTATIVE_NOT_LAST` (was `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`) | Tentative movements must form a suffix per account: no confirmed movement may come after a month that still has a tentative one. | `user`\*   |
+| `COMPOUND_CHILD_ALREADY_PARENTED`                                       | A movement's compound may only change from none to one or back, never straight from one compound to another.                     | `frontend` |
+| `COMPOUND_CHILD_SPLIT`                                                  | A movement in a compound must have exactly one allocation.                                                                       | `frontend` |
+| `COMPOUND_CHILD_PERIODIC`                                               | A movement in a compound must not be a periodic instance.                                                                        | `frontend` |
+| `COMPOUND_CHILD_TENTATIVE`                                              | A movement in a compound must not be tentative.                                                                                  | `frontend` |
+| `COMPOUND_TOO_FEW_CHILDREN`                                             | A compound must have at least two children.                                                                                      | `frontend` |
+| `COMPOUND_CANCELABLE_MULTI_ENVELOPE`                                    | A cancelable compound's children must all share one envelope.                                                                    | `frontend` |
+| `COMPOUND_ANOMALY_CHILD_CONFLICT`                                       | Every child of an anomalous compound must be anomalous.                                                                          | `frontend` |
+| `PERIODIC_DELETE_HAS_INSTANCES`                                         | A periodic movement with existing instances must not be deleted.                                                                 | `user`\*   |
+| `PERIODIC_ALREADY_INSTANTIATED`                                         | This month's instance must not be created early, or skipped, once it already exists.                                             | `frontend` |
+| `PERIODIC_DATE_FUTURE`                                                  | An instance created by hand must not be dated after the current month.                                                           | `frontend` |
+| `TRANSFER_SAME_ENVELOPE`                                                | A transfer's two envelopes must be different.                                                                                    | `frontend` |
+| (new) `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`                             | An account-level summary (no envelope) must have net transfers of 0 and no budget or savings cap.                                | `backend`  |
 
 ### Codes that aren't rules on the stored data
 
@@ -350,17 +350,17 @@ that matches no row).
 
 | Today's code                        | v3 code (entity.field)                                                                                                                                      |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MOVEMENT_NAME_REQUIRED`            | `FIELD_REQUIRED` (Movement.name)                                                                                                                            |
-| `MOVEMENT_AMOUNT_INVALID`           | `FIELD_INVALID` (Movement.quantityCents)                                                                                                                    |
-| `MOVEMENT_DATE_INVALID`             | `FIELD_INVALID` (Movement.date; also thrown for compound children and periodic instances)                                                                   |
-| `MOVEMENT_CATEGORY_REQUIRED`        | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (Movement.categoryId)                                                                            |
-| `MOVEMENT_ENVELOPE_REQUIRED`        | `FIELD_REQUIRED` (Movement.envelopeIdMap, empty)                                                                                                            |
-| `MOVEMENT_SPLIT_AMOUNT_INVALID`     | `FIELD_INVALID` (Movement.envelopeIdMap, an amount)                                                                                                         |
-| `MOVEMENT_SPLIT_ENVELOPE_INVALID`   | names none: `REFERENCE_INVALID`; another account's: `REFERENCE_CROSS_ACCOUNT` (Movement.envelopeIdMap)                                                      |
-| `MOVEMENT_SPLIT_SUM_MISMATCH`       | `SPLIT_SUM_MISMATCH` (Movement)                                                                                                                             |
-| `MOVEMENT_ID_INVALID`               | `ID_INVALID`                                                                                                                                                |
-| `MOVEMENT_PREVIOUS_MONTH_TENTATIVE` | `MOVEMENT_TENTATIVE_NOT_LAST` (checking the whole rule)                                                                                                     |
-| `MOVEMENT_NOT_FOUND`                | `NOT_FOUND` (Movement)                                                                                                                                      |
+| `MOVEMENT_NAME_REQUIRED`            | `FIELD_REQUIRED` (Movement.name). Switched 2026-12-07                                                                                                       |
+| `MOVEMENT_AMOUNT_INVALID`           | `FIELD_INVALID` (Movement.quantityCents). Switched 2026-12-07                                                                                               |
+| `MOVEMENT_DATE_INVALID`             | `FIELD_INVALID` (Movement.date; also thrown for compound children and periodic instances). Switched 2026-12-07                                              |
+| `MOVEMENT_CATEGORY_REQUIRED`        | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (Movement.categoryId). Switched 2026-12-07                                                       |
+| `MOVEMENT_ENVELOPE_REQUIRED`        | `FIELD_REQUIRED` (Movement.envelopeIdMap, empty). Switched 2026-12-07                                                                                       |
+| `MOVEMENT_SPLIT_AMOUNT_INVALID`     | `FIELD_INVALID` (Movement.envelopeIdMap, an amount). Switched 2026-12-07                                                                                    |
+| `MOVEMENT_SPLIT_ENVELOPE_INVALID`   | names none: `REFERENCE_INVALID`; another account's: `REFERENCE_CROSS_ACCOUNT` (Movement.envelopeIdMap). Switched 2026-12-07                                 |
+| `MOVEMENT_SPLIT_SUM_MISMATCH`       | `SPLIT_SUM_MISMATCH` (Movement). Switched 2026-12-07                                                                                                        |
+| `MOVEMENT_ID_INVALID`               | `ID_INVALID`. Switched 2026-12-07                                                                                                                           |
+| `MOVEMENT_PREVIOUS_MONTH_TENTATIVE` | `MOVEMENT_TENTATIVE_NOT_LAST` (checking the whole rule). Switched 2026-12-07                                                                                |
+| `MOVEMENT_NOT_FOUND`                | `NOT_FOUND` (Movement). Switched 2026-12-07                                                                                                                 |
 | `PERIODIC_NAME_REQUIRED`            | `FIELD_REQUIRED` (PeriodicMovement.name)                                                                                                                    |
 | `PERIODIC_NAME_DUPLICATE`           | `DUPLICATE` (PeriodicMovement.name)                                                                                                                         |
 | `PERIODIC_AMOUNT_INVALID`           | `FIELD_INVALID` (PeriodicMovement.quantityCents)                                                                                                            |
@@ -418,9 +418,10 @@ that matches no row).
 
 - **Error details** (codes: generic families plus specific ones, agreed 2026-11-28): decided
   2026-12-06; each code's details and message are in `error-handling.md`, _Error details_.
-- **`MOVEMENT_PREVIOUS_MONTH_TENTATIVE`** names the check done today (only the month right before).
+- **`MOVEMENT_PREVIOUS_MONTH_TENTATIVE`** named the check done then (only the month right before).
   The check should cover the whole rule (no confirmed movement after any month with a tentative),
-  and the code be renamed after it (e.g. `MOVEMENT_TENTATIVE_NOT_LAST`). Agreed 2026-11-28.
+  and the code be renamed after it (e.g. `MOVEMENT_TENTATIVE_NOT_LAST`). Agreed 2026-11-28; done
+  2026-12-07.
 - **A `YearMonth` type** (agreed 2026-11-28, not implemented): the owner month and the cursor become
   one field each, and their `FIELDS_INCOMPLETE` goes.
 - **`ID_INVALID`** (decided 2026-12-06: kept). Today's callers never send a bad id (new entities

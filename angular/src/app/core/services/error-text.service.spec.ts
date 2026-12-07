@@ -12,10 +12,8 @@ describe('ErrorTextService', () => {
   });
 
   it("describes an AppError with its code's text", () => {
-    const error = new AppError(AppErrorCode.MOVEMENT_PREVIOUS_MONTH_TENTATIVE);
-    expect(service.describe(error)).toBe(
-      service.text(AppErrorCode.MOVEMENT_PREVIOUS_MONTH_TENTATIVE),
-    );
+    const error = new AppError(AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST);
+    expect(service.describe(error)).toBe(service.text(AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST));
   });
 
   it("fills the code's template with the details", () => {
@@ -50,6 +48,22 @@ describe('ErrorTextService', () => {
       details: [{ entity: 'Envelope', field: 'id', value: 4 }],
     });
     expect(service.describe(self)).toBe("Envelope 4 can't overflow into itself.");
+  });
+
+  it('fills the movement templates', () => {
+    const notLast = new AppError(AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST, {
+      details: [
+        { entity: 'Movement', field: 'date', value: '2026-05-10' },
+        { entity: 'Movement', field: 'id', value: 7 },
+      ],
+    });
+    expect(service.describe(notLast)).toBe(
+      'Movement 7 is still tentative, in a month before 2026-05-10.',
+    );
+    const notTentative = new AppError(AppErrorCode.MOVEMENT_NOT_TENTATIVE, {
+      details: [{ entity: 'Movement', field: 'id', value: 8 }],
+    });
+    expect(service.describe(notTentative)).toBe("Movement 8 isn't tentative.");
   });
 
   it('fills the transfer template', () => {

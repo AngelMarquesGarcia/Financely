@@ -124,6 +124,7 @@ describe('AccountService', () => {
         .id,
     );
     movementService.create(
+      accountId,
       'Income1',
       null,
       10000,
@@ -134,6 +135,7 @@ describe('AccountService', () => {
       null,
     );
     movementService.create(
+      accountId,
       'Expense1',
       null,
       2500,
@@ -163,6 +165,7 @@ describe('AccountService', () => {
     const before = accountService.getStats();
     // A normal expense and an anomalous one (a car purchase drawn from savings).
     movementService.create(
+      accountId,
       'Groceries',
       null,
       3000,
@@ -173,6 +176,7 @@ describe('AccountService', () => {
       null,
     );
     movementService.create(
+      accountId,
       'New car',
       null,
       200000,

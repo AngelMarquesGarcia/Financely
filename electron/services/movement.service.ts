@@ -4,11 +4,104 @@ import { compoundMovementRepository } from '../repository/compound-movement-repo
 import { MovementT, MovementFilter } from '@shared/types';
 import { Movement, Period } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { categoryRepository } from '../repository/category-repository.service';
+import { envelopeRepository } from '../repository/envelope-repository.service';
+import { dateToISO } from '../repository/date-utils';
 import { periodSummaryService } from './period-summary.service';
 import { transferService } from './transfer.service';
+import {
+  checkBoolean,
+  checkDate,
+  checkFinal,
+  checkInteger,
+  checkText,
+  existing,
+  referenceInvalid,
+} from './checks';
+
+type MovementFields = Pick<
+  MovementT,
+  | 'accountId'
+  | 'name'
+  | 'quantityCents'
+  | 'isPositive'
+  | 'date'
+  | 'categoryId'
+  | 'envelopeIdMap'
+  | 'isTentative'
+  | 'isAnomalous'
+>;
+
+/**
+ * A movement's field rules (docs/functional/rules.md, Movement), on create and update. `id` is null
+ * on create. The compound children and periodic rules are checked by their own services.
+ */
+function checkFields(m: MovementFields, id: number | null): void {
+  checkInteger(m.accountId, 'Movement', 'accountId');
+  if (accountRepository.getAccountById(m.accountId) == undefined) {
+    throw referenceInvalid('Movement', 'accountId', m.accountId, 'Account');
+  }
+  checkText(m.name, 'Movement', 'name');
+  checkInteger(m.quantityCents, 'Movement', 'quantityCents', { cents: true, min: 1 });
+  checkBoolean(m.isPositive, 'Movement', 'isPositive');
+  checkDate(m.date, 'Movement', 'date');
+  checkInteger(m.categoryId, 'Movement', 'categoryId');
+  if (categoryRepository.getCategoryById(m.categoryId) == undefined) {
+    throw referenceInvalid('Movement', 'categoryId', m.categoryId, 'Category');
+  }
+  checkBoolean(m.isTentative, 'Movement', 'isTentative');
+  checkBoolean(m.isAnomalous, 'Movement', 'isAnomalous');
+  checkAllocations(m.envelopeIdMap, m.accountId, m.quantityCents, id);
+}
+
+/**
+ * The allocations (`envelopeIdMap`): at least one, each envelope in the movement's account, each
+ * amount whole cents above 0, adding up to the movement's amount (a non-split movement has one).
+ */
+export function checkAllocations(
+  map: unknown,
+  accountId: number,
+  quantityCents: number,
+  id: number | null,
+): void {
+  if (!(map instanceof Map) || map.size === 0) {
+    throw new AppError(AppErrorCode.FIELD_REQUIRED, {
+      details: [{ entity: 'Movement', field: 'envelopeIdMap' }],
+    });
+  }
+  let sum = 0;
+  for (const [envelopeId, amount] of map as Map<unknown, unknown>) {
+    checkInteger(envelopeId, 'Movement', 'envelopeIdMap');
+    const envelopeAccount = envelopeRepository.getAccountId(envelopeId as number);
+    if (envelopeAccount == undefined) {
+      throw referenceInvalid('Movement', 'envelopeIdMap', envelopeId as number, 'Envelope');
+    }
+    if (envelopeAccount !== accountId) {
+      throw new AppError(AppErrorCode.REFERENCE_CROSS_ACCOUNT, {
+        details: [
+          { entity: 'Movement', field: 'accountId', value: accountId },
+          { entity: 'Envelope', field: 'accountId', value: envelopeAccount },
+        ],
+        message: `envelope ${String(envelopeId)}`,
+      });
+    }
+    checkInteger(amount, 'Movement', 'envelopeIdMap', { cents: true, min: 1 });
+    sum += amount as number;
+  }
+  if (sum !== quantityCents) {
+    throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
+      details: [
+        id == null ? { entity: 'Movement' } : { entity: 'Movement', field: 'id', value: id },
+        { entity: 'Movement', field: 'quantityCents', value: quantityCents },
+      ],
+      reason: String(sum),
+    });
+  }
+}
 
 export class MovementService {
   create(
+    accountId: number,
     name: string,
     concept: string | null,
     quantityCents: number,
@@ -20,23 +113,24 @@ export class MovementService {
     isAnomalous = false,
     templateId: number | null = null,
     isTentative = false,
-    accountId?: number,
   ): number | bigint {
-    if (!name.trim()) throw new AppError(AppErrorCode.MOVEMENT_NAME_REQUIRED);
-    if (!Number.isInteger(quantityCents) || quantityCents <= 0) {
-      throw new AppError(AppErrorCode.MOVEMENT_AMOUNT_INVALID);
-    }
-    if (!(date instanceof Date) || isNaN(date.getTime())) {
-      throw new AppError(AppErrorCode.MOVEMENT_DATE_INVALID);
-    }
-    if (!Number.isInteger(categoryId) || categoryId <= 0) {
-      throw new AppError(AppErrorCode.MOVEMENT_CATEGORY_REQUIRED);
-    }
-    this.validateEnvelopeMap(envelopeIdMap, quantityCents);
-    const resolvedAccountId = accountId ?? accountRepository.getDefaultId()!;
+    checkFields(
+      {
+        accountId,
+        name,
+        quantityCents,
+        isPositive,
+        date,
+        categoryId,
+        envelopeIdMap,
+        isTentative,
+        isAnomalous,
+      },
+      null,
+    );
     const movement = new Movement(
       -1,
-      resolvedAccountId,
+      accountId,
       name,
       concept,
       quantityCents,
@@ -50,7 +144,7 @@ export class MovementService {
       isAnomalous,
     );
     // A confirmed movement may not open a new month while the previous one still has tentatives.
-    if (!isTentative) this.assertPreviousMonthConfirmed(resolvedAccountId, date);
+    if (!isTentative) this.assertNoEarlierTentative(accountId, date, null);
     const returnValue = movementRepository.insertMovement(movement);
     // Every envelope the movement is split across gets its period created/dirtied.
     const periods = movement.getPeriods();
@@ -61,27 +155,6 @@ export class MovementService {
       for (const period of periods) transferService.redirectOverflowIfNeeded(period);
     }
     return returnValue;
-  }
-
-  /**
-   * Validates a movement's envelope allocation: non-empty, each envelope/amount a positive integer,
-   * and the shares summing exactly to the movement total. A non-split movement is a single entry.
-   */
-  private validateEnvelopeMap(map: Map<number, number>, quantityCents: number): void {
-    if (!(map instanceof Map) || map.size === 0) {
-      throw new AppError(AppErrorCode.MOVEMENT_ENVELOPE_REQUIRED);
-    }
-    let sum = 0;
-    for (const [envelopeId, amount] of map) {
-      if (!Number.isInteger(envelopeId) || envelopeId <= 0) {
-        throw new AppError(AppErrorCode.MOVEMENT_SPLIT_ENVELOPE_INVALID);
-      }
-      if (!Number.isInteger(amount) || amount <= 0) {
-        throw new AppError(AppErrorCode.MOVEMENT_SPLIT_AMOUNT_INVALID);
-      }
-      sum += amount;
-    }
-    if (sum !== quantityCents) throw new AppError(AppErrorCode.MOVEMENT_SPLIT_SUM_MISMATCH);
   }
 
   /**
@@ -105,21 +178,33 @@ export class MovementService {
     return false;
   }
 
-  /** The suffix-invariant guard: throws if the account's previous month still holds a tentative. */
-  private assertPreviousMonthConfirmed(accountId: number, date: Date): void {
-    const prev = new Period(accountId, null, date.getFullYear(), date.getMonth()).getPrevious();
-    if (movementRepository.hasTentativeInAccountMonth(accountId, prev.year, prev.month)) {
-      throw new AppError(AppErrorCode.MOVEMENT_PREVIOUS_MONTH_TENTATIVE);
-    }
+  /**
+   * Tentatives form a suffix per account (`MOVEMENT_TENTATIVE_NOT_LAST`): a confirmed movement can't
+   * be dated in a month after one that still has a tentative. `id` skips the movement itself.
+   */
+  private assertNoEarlierTentative(accountId: number, date: Date, id: number | null): void {
+    const monthStart = dateToISO(new Date(date.getFullYear(), date.getMonth(), 1));
+    const tentative = movementRepository.firstTentativeBefore(accountId, monthStart, id);
+    if (tentative == undefined) return;
+    throw new AppError(AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST, {
+      details: [
+        { entity: 'Movement', field: 'date', value: dateToISO(date) },
+        { entity: 'Movement', field: 'id', value: tentative.id },
+      ],
+      message: `movement ${tentative.id} on ${tentative.date} is still tentative`,
+    });
   }
 
   /** Clears the tentative flag on a generated instance after the user reviews it. */
   confirm(id: number): boolean {
-    const stored = movementRepository.getMovementById(id);
-    if (stored == undefined) throw new AppError(AppErrorCode.MOVEMENT_NOT_FOUND);
-    if (!stored.isTentative) throw new AppError(AppErrorCode.MOVEMENT_NOT_TENTATIVE);
+    const stored = existing(movementRepository.getMovementById(id), 'Movement', id);
+    if (!stored.isTentative) {
+      throw new AppError(AppErrorCode.MOVEMENT_NOT_TENTATIVE, {
+        details: [{ entity: 'Movement', field: 'id', value: id }],
+      });
+    }
     const movement = Movement.from(stored);
-    this.assertPreviousMonthConfirmed(movement.accountId, movement.date);
+    this.assertNoEarlierTentative(movement.accountId, movement.date, id);
     const ok = movementRepository.confirm(id);
     // No aggregate changed — just refresh each envelope's tentative display flag (no markDirty).
     for (const period of movement.getPeriods()) {
@@ -151,57 +236,64 @@ export class MovementService {
   }
 
   update(movement: Movement): boolean {
-    if (!movement.name.trim()) throw new AppError(AppErrorCode.MOVEMENT_NAME_REQUIRED);
-    if (!Number.isInteger(movement.quantityCents) || movement.quantityCents <= 0) {
-      throw new AppError(AppErrorCode.MOVEMENT_AMOUNT_INVALID);
+    const stored = existing(
+      movementRepository.getMovementById(movement.id),
+      'Movement',
+      movement.id,
+    );
+    // Nothing owned by an account moves to another (docs/functional/rules.md); the database's trigger
+    // is the fallback. The template is FINAL (the compound changes through its service: update never
+    // writes parent_id), and isTentative changes only through confirm (never back:
+    // MOVEMENT_NOT_TENTATIVE).
+    checkFinal(stored.accountId, movement.accountId, 'Movement', 'accountId');
+    checkFinal(stored.templateId, movement.templateId, 'Movement', 'templateId');
+    if (!stored.isTentative && movement.isTentative) {
+      throw new AppError(AppErrorCode.MOVEMENT_NOT_TENTATIVE, {
+        details: [{ entity: 'Movement', field: 'id', value: movement.id }],
+      });
     }
-    if (!(movement.date instanceof Date) || isNaN(movement.date.getTime())) {
-      throw new AppError(AppErrorCode.MOVEMENT_DATE_INVALID);
+    if (stored.isTentative && !movement.isTentative) {
+      throw new AppError(AppErrorCode.FIELD_FINAL, {
+        details: [{ entity: 'Movement', field: 'isTentative', value: false }],
+        message: 'isTentative changes through confirm',
+      });
     }
-    this.validateEnvelopeMap(movement.envelopeIdMap, movement.quantityCents);
+    checkFields(movement, movement.id);
+    if (!stored.isTentative)
+      this.assertNoEarlierTentative(stored.accountId, movement.date, movement.id);
 
     // The split (and thus the affected envelopes) may change, so collect both the old and new
     // periods and refresh the union. Old envelopes recompute without the movement; new ones gain it.
-    const stored = movementRepository.getMovementById(movement.id);
-    // Nothing owned by an account moves to another (docs/functional/rules.md); the database's trigger
-    // is the fallback.
-    if (stored != undefined && movement.accountId !== stored.accountId) {
-      throw new AppError(AppErrorCode.FIELD_FINAL, {
-        details: [{ entity: 'Movement', field: 'accountId', value: movement.accountId }],
-        message: `movement ${movement.id} is in account ${stored.accountId}`,
-      });
-    }
     // A parented movement must remain a valid compound child through the edit (D2/D6/D12).
-    if (stored?.parentId != null) this.assertCompoundChildStillValid(stored, movement);
+    if (stored.parentId != null) this.assertCompoundChildStillValid(stored, movement);
     // An edit that leaves cash flow untouched (only isAnomalous / name / concept / category / notes
     // changed) still needs each period recomputed to refresh its mirror, but must NOT re-chain later
     // months — no ending balance moves. Only balance-relevant changes warrant the propagation.
-    const rechain = stored == undefined || this.balanceInputsChanged(stored, movement);
+    const rechain = this.balanceInputsChanged(stored, movement);
     const affected = new Map<string, Period>();
     const collect = (periods: Period[]) => {
       for (const p of periods)
         affected.set(`${p.accountId}-${p.envelopeId}-${p.year}-${p.month}`, p);
     };
-    if (stored != undefined) collect(Movement.from(stored).getPeriods());
+    collect(Movement.from(stored).getPeriods());
     collect(movement.getPeriods());
 
     const result = movementRepository.updateMovement(movement);
     for (const period of affected.values()) periodSummaryService.periodTouched(period, rechain);
     // A compound child's edit shifts its compound's owner-month collapsed stats (cross-period).
-    this.touchCompoundOwner(stored?.parentId ?? null);
+    this.touchCompoundOwner(stored.parentId);
 
     // Editing income (e.g. raising it) may push an envelope over its cap — re-check the redirect.
     // Gate on the STORED tentative state (update never changes it): a still-tentative instance
     // must not trigger a redirect before it is confirmed.
-    if (movement.isPositive && stored != undefined && !stored.isTentative) {
+    if (movement.isPositive && !stored.isTentative) {
       for (const period of movement.getPeriods()) transferService.redirectOverflowIfNeeded(period);
     }
     return result;
   }
 
   delete(id: number): boolean {
-    const stored = movementRepository.getMovementById(id);
-    if (stored == undefined) throw new AppError(AppErrorCode.MOVEMENT_NOT_FOUND);
+    const stored = existing(movementRepository.getMovementById(id), 'Movement', id);
     const periods = Movement.from(stored).getPeriods();
     const ok = movementRepository.deleteMovement(id);
     for (const period of periods) {

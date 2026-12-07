@@ -50,38 +50,21 @@ already solved or built were removed.
 
 ### Movements
 
-- **`Movement.create` creates the movement on the default account.** May be fine, but then the
-  default account has to be changed before creating movements elsewhere. Alternative: keep a
-  session-level "selected account" (not stored in the DB).
-- **Movement update checks less than create** (2026-11-22): not the category, not that the movement
-  exists (a missing id fails on the allocations' foreign key as `CONSTRAINT_VIOLATION`), not the
-  tentative suffix when the date changes. (`functional/rules-enforcement.md`, _Gaps in today's code_.)
 - **Periodic movements can change account through an update** (2026-11-24): the update writes
   `accountId` as given. Decided: nothing owned by an account moves to another account. (Movements:
   fixed 2026-12-06, `FIELD_FINAL`.)
 - **An account with movements can't be deleted** (2026-11-24): `movements.account_id` has no
   `ON DELETE CASCADE`, so the delete fails as `CONSTRAINT_VIOLATION`. Not verified by a test.
-- **Movement create and update don't check that the envelopes belong to the movement's account.**
-  `movementService.create` books the movement on the default account whatever envelopes it's given,
-  so an envelope from another account produces a cross-account movement (and a summary for that
-  account and envelope). Found 2026-11-19: `account.service.test.ts`'s `getStats` tests do exactly
-  that (a new account's envelope, a movement on the default account) and pass only because of it.
-  Fix with the account selection (above); the tests then need the movement on the right account.
 
 ### Periodic movements
 
 - **A periodic movement's envelopes aren't checked against its account.** `validateEnvelopeMap`
   only checks they exist. (`functional/rules-enforcement.md`, _Gaps in today's code_.)
-- **The reconcile-first guard only checks the previous month.** It enforces "tentatives form a
-  suffix", but with a gap: if month N has a tentative, N+1 is empty or confirmed, and you book a
-  confirmed movement in N+2, then `getPrevious(N+2)` = N+1 has no tentative, so it's allowed, leaving
-  an unconfirmed tentative behind confirmed months. Reachable by deactivating a template after N (so
-  N+1 gets no instance) or deleting N+1's tentative. The ending-balance chain then carries unconfirmed
-  money under confirmed periods, which is what the invariant should prevent. Either check "any
-  earlier month has a tentative" or document the limitation. No test covers the gap.
-  - In practice: coming back 5 months late generates tentatives for all 5, and none can be confirmed
-    before the earlier ones. But they can be deleted: delete them all and there's a 5-month gap with
-    no tentatives, which the guard doesn't see.
+- **A tentative can still be written before a confirmed month** (2026-12-07). The reconcile-first
+  guard now checks every earlier month for a confirmed movement (`MOVEMENT_TENTATIVE_NOT_LAST`,
+  service and triggers), but not the other side: a periodic catch-up generating a tentative for a
+  month before confirmed ones isn't refused, since refusing it would stop the generation. Reachable
+  by booking confirmed movements in a month before the catch-up runs for earlier ones.
 - **Reactivating a periodic movement also skips the current month.** `setActive(id, true)` sets the
   cursor to the current month, which means "this month's instance already exists". The dormant gap
   isn't back-filled (as intended), but this month's instance isn't generated either, even if it's

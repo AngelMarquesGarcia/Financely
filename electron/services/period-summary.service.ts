@@ -98,7 +98,7 @@ export class PeriodSummaryService {
 
   recalculateFromMovement(updatedMovementId: number): void {
     const mov = movementService.getById(updatedMovementId);
-    if (mov == undefined) throw new AppError(AppErrorCode.MOVEMENT_NOT_FOUND);
+    if (mov == undefined) throw notFound('Movement', updatedMovementId);
     // A split movement lands in several envelope periods — recalc each.
     for (const period of Movement.from(mov).getPeriods()) this.recalculateForPeriod(period);
   }

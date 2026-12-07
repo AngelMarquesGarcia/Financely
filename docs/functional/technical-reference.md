@@ -115,8 +115,10 @@ cursor to now (no back-fill). Early/additional instantiation is **confirmed** an
 Skipping the current month (`skipCurrentMonth`) sets the cursor to the current month without creating
 an instance; it fails if this month's instance already exists.
 
-**Reconcile-first guard:** `create`/`confirm` of a _confirmed_ movement asserts the account's previous
-month holds no tentative (`hasTentativeInAccountMonth`), else `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`.
+**Reconcile-first guard:** `create`/`confirm` of a _confirmed_ movement, and `update` of a confirmed
+one, asserts no earlier month of the account holds a tentative (`firstTentativeBefore`), else
+`MOVEMENT_TENTATIVE_NOT_LAST` (2026-12-07; before, only the previous month was checked). The
+triggers `movement_tentative_not_last_*` check the same on any write.
 
 ## Compound re-attribution
 

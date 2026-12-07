@@ -23,6 +23,7 @@ import { tagService } from '../../services/tag.service';
 import { AppErrorCode } from '@shared/error-codes';
 import { MovementDraftT } from '@shared/types';
 import { resetTestDb } from '../helpers/reset-db';
+import { defaultAccountId } from '../helpers/default-account';
 
 const accId = () => accountService.getAll().find((a) => a.isDefault)!.id;
 const catId = (name: string) => categoryService.getAll().find((c) => c.name === name)!.id;
@@ -57,6 +58,7 @@ describe('ImportExportService — export', () => {
 
   it('rejects an export whose selection contains a tentative movement', () => {
     movementService.create(
+      defaultAccountId(),
       'Pending',
       null,
       1000,
@@ -246,6 +248,7 @@ describe('ImportExportService — tentative guard', () => {
   it('refuses preview and commit when the target account has tentative movements', () => {
     // A tentative movement in the target account.
     movementService.create(
+      defaultAccountId(),
       'Pending',
       null,
       1000,

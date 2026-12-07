@@ -154,10 +154,16 @@ the templates for its codes. Order, simplest first:
       flag for the envelope columns); `NOT_FOUND` on delete; indexes `transfers(from_envelope_id)`
       and `transfers(to_envelope_id)` (both used, as a MULTI-INDEX OR, by `getForEnvelope` and the
       summaries' net transfers). `ENVELOPE_NOT_FOUND` and the other `TRANSFER_*` codes are gone.
-- [ ] **Movement**: decision 2; envelopes in its account (gap); update checks the category, that it
-      exists, the tentative rule (gap); `MOVEMENT_TENTATIVE_NOT_LAST` as the full suffix check
-      (replaces `MOVEMENT_PREVIOUS_MONTH_TENTATIVE`; closes its known issue); `is_tentative` can't go
-      back to 1; `SPLIT_SUM_MISMATCH` and at least one allocation (set rules, decision 7).
+- [x] **Movement** (2026-12-07): create takes `accountId` first, required (decision 2; the
+      `getStats` tests book on the envelope's account); allocations in its account
+      (`REFERENCE_CROSS_ACCOUNT`, service and triggers on `movement_envelope`); update checks that
+      it exists, the category, `templateId` FINAL (service; its trigger waits for the Periodic step)
+      and `isTentative` (only `confirm` clears it, `MOVEMENT_NOT_TENTATIVE` going back, also a
+      trigger); `MOVEMENT_TENTATIVE_NOT_LAST` over every earlier month (service and triggers, for
+      confirmed rows; a tentative written before a confirmed month isn't refused: `known-issues.md`);
+      `SPLIT_SUM_MISMATCH` and at least one allocation, re-checked by the repository (decision 7);
+      named `CHECK`s on the fields and the allocation amounts; index `movements(account_id, date)`.
+      The compound and periodic services' `MOVEMENT_*` codes switched with them.
 - [ ] **Compound movement**: the `COMPOUND_*` rules; children before an anomalous compound (writing
       order); `ownerYear` ≥ 1970 (new).
 - [ ] **Periodic movement**: envelopes in its account (gap); account FINAL (gap); `startYear` ≥ 1970

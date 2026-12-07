@@ -167,6 +167,7 @@ describe('PeriodSummaryService', () => {
     const accId = defaultAccountId();
     const envId = Number(envelopeService.create('Groceries', accId, 0, 30000, 60000));
     movementService.create(
+      defaultAccountId(),
       'Shop',
       null,
       5000,
@@ -186,6 +187,7 @@ describe('PeriodSummaryService', () => {
     const accId = defaultAccountId();
     const envId = Number(envelopeService.create('Groceries', accId, 0, 30000, 60000));
     movementService.create(
+      defaultAccountId(),
       'Shop',
       null,
       5000,
@@ -225,6 +227,7 @@ describe('PeriodSummaryService', () => {
     const pastDate = new Date(now.getFullYear(), now.getMonth() - 1, 5);
     const curDate = new Date(now.getFullYear(), now.getMonth(), 5);
     movementService.create(
+      defaultAccountId(),
       'Past shop',
       null,
       5000,
@@ -235,6 +238,7 @@ describe('PeriodSummaryService', () => {
       null,
     );
     movementService.create(
+      defaultAccountId(),
       'Current shop',
       null,
       5000,
@@ -287,6 +291,7 @@ describe('PeriodSummaryService', () => {
     const accId = defaultAccountId();
     const envId = Number(envelopeService.create('Anchored Envelope', accId, 50000));
     movementService.create(
+      defaultAccountId(),
       'Deposit',
       null,
       30000,
@@ -306,6 +311,7 @@ describe('PeriodSummaryService', () => {
   it('movementService.create auto-creates a CLEAN summary for a new period', () => {
     const envId = envByName('Monthly Expenses').id;
     movementService.create(
+      defaultAccountId(),
       'June expense',
       null,
       5000,
@@ -325,6 +331,7 @@ describe('PeriodSummaryService', () => {
     const envId = envByName('Monthly Expenses').id;
     const catId = firstCategoryId();
     movementService.create(
+      defaultAccountId(),
       'June 1',
       null,
       5000,
@@ -335,6 +342,7 @@ describe('PeriodSummaryService', () => {
       null,
     );
     movementService.create(
+      defaultAccountId(),
       'June 2',
       null,
       3000,
@@ -399,6 +407,7 @@ describe('PeriodSummaryService', () => {
     const envId = envByName('Monthly Expenses').id;
     const movId = Number(
       movementService.create(
+        defaultAccountId(),
         'Solo',
         null,
         5000,
@@ -417,9 +426,9 @@ describe('PeriodSummaryService', () => {
     expect(periodSummaryService.checkExists(period)).toBe(false);
   });
 
-  it('recalculateFromMovement throws MOVEMENT_NOT_FOUND for an unknown movement', () => {
+  it('recalculateFromMovement throws NOT_FOUND for an unknown movement', () => {
     expect(() => periodSummaryService.recalculateFromMovement(999999)).toThrow(
-      AppErrorCode.MOVEMENT_NOT_FOUND,
+      'NOT_FOUND Movement',
     );
   });
 
@@ -504,6 +513,7 @@ describe('PeriodSummaryService', () => {
     const envA = Number(envelopeService.create('SplitA', accId));
     const envB = Number(envelopeService.create('SplitB', accId));
     movementService.create(
+      defaultAccountId(),
       'Paycheck',
       null,
       2000,
@@ -534,6 +544,7 @@ describe('PeriodSummaryService', () => {
     const envB = Number(envelopeService.create('LatestSplitB', accId));
     const id = Number(
       movementService.create(
+        defaultAccountId(),
         'Paycheck',
         null,
         2000,
@@ -576,6 +587,7 @@ describe('PeriodSummaryService', () => {
     const { acc, def } = freshDefault('GapAcc');
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'May in',
       null,
       35000,
@@ -587,10 +599,10 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     // June has no activity.
     movementService.create(
+      acc,
       'Jul in',
       null,
       5000,
@@ -602,7 +614,6 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     // The July balance must still include May → 40000, not just 5000.
     expect(periodSummaryService.getLatestPeriodSummary(def)!.endingBalanceCents).toBe(40000);
@@ -614,6 +625,7 @@ describe('PeriodSummaryService', () => {
     const b = Number(envelopeService.create('DB', acc));
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'Pay',
       null,
       2000,
@@ -628,7 +640,6 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     envelopeService.delete(b); // b's 800 share merges into the account default
     expect(periodSummaryService.getLatestPeriodSummary(def)!.endingBalanceCents).toBe(800);
@@ -639,6 +650,7 @@ describe('PeriodSummaryService', () => {
     const { acc, def } = freshDefault('NoAnomAcc');
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'Normal',
       null,
       5000,
@@ -650,7 +662,6 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     expect(
       periodSummaryService.getByPeriod(new Period(acc, def, 2026, 3)).summaryWithoutAnomalies,
@@ -662,6 +673,7 @@ describe('PeriodSummaryService', () => {
     const cat = firstCategoryId();
     // Two normal expenses (3000, 1000) and one anomalous (20000).
     movementService.create(
+      acc,
       'Food A',
       null,
       3000,
@@ -673,9 +685,9 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'Food B',
       null,
       1000,
@@ -687,9 +699,9 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'Car',
       null,
       20000,
@@ -701,7 +713,6 @@ describe('PeriodSummaryService', () => {
       true,
       null,
       false,
-      acc,
     );
 
     const summary = periodSummaryService.getByPeriod(new Period(acc, def, 2026, 3));
@@ -725,6 +736,7 @@ describe('PeriodSummaryService', () => {
     const cat = firstCategoryId();
     const id = Number(
       movementService.create(
+        acc,
         'Big',
         null,
         20000,
@@ -736,7 +748,6 @@ describe('PeriodSummaryService', () => {
         false,
         null,
         false,
-        acc,
       ),
     );
     expect(
@@ -757,6 +768,7 @@ describe('PeriodSummaryService', () => {
     const cat = firstCategoryId();
     const mayId = Number(
       movementService.create(
+        acc,
         'May',
         null,
         5000,
@@ -768,10 +780,10 @@ describe('PeriodSummaryService', () => {
         false,
         null,
         false,
-        acc,
       ),
     );
     movementService.create(
+      acc,
       'Jun',
       null,
       3000,
@@ -783,7 +795,6 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     periodSummaryService.getByPeriod(new Period(acc, def, 2026, 5)); // ensure June is CLEAN
 
@@ -813,6 +824,7 @@ describe('PeriodSummaryService', () => {
     const cat = firstCategoryId();
     const id = Number(
       movementService.create(
+        acc,
         'Solo',
         null,
         5000,
@@ -824,7 +836,6 @@ describe('PeriodSummaryService', () => {
         false,
         null,
         false,
-        acc,
       ),
     );
     movementService.delete(id); // leaves a MODIFIED summary with no backing movements
@@ -843,6 +854,7 @@ describe('PeriodSummaryService', () => {
     const { acc, def } = freshDefault('AcctMaint');
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'Pay',
       null,
       5000,
@@ -854,9 +866,9 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'Buy',
       null,
       2000,
@@ -868,7 +880,6 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     const summary = periodSummaryService.getByPeriod(new Period(acc, null, 2026, 3));
     expect(summary.envelopeId).toBeNull();
@@ -884,6 +895,7 @@ describe('PeriodSummaryService', () => {
     const other = Number(envelopeService.create('AcctSplitB', acc));
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'Split',
       null,
       3000,
@@ -898,7 +910,6 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     const accSummary = periodSummaryService.getByPeriod(new Period(acc, null, 2026, 3));
     expect(accSummary.movementCount).toBe(1);
@@ -917,6 +928,7 @@ describe('PeriodSummaryService', () => {
     const other = Number(envelopeService.create('AcctXferB', acc));
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'Seed',
       null,
       10000,
@@ -928,7 +940,6 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     transferService.create(def, other, 4000, new Date(2026, 3, 5));
     const accSummary = periodSummaryService.getByPeriod(new Period(acc, null, 2026, 3));
@@ -940,6 +951,7 @@ describe('PeriodSummaryService', () => {
     const { acc, def } = freshDefault('AcctChain');
     const cat = firstCategoryId();
     movementService.create(
+      acc,
       'Apr',
       null,
       5000,
@@ -951,9 +963,9 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     movementService.create(
+      acc,
       'May',
       null,
       3000,
@@ -965,7 +977,6 @@ describe('PeriodSummaryService', () => {
       false,
       null,
       false,
-      acc,
     );
     expect(
       periodSummaryService.getByPeriod(new Period(acc, null, 2026, 4)).endingBalanceCents,
@@ -977,6 +988,7 @@ describe('PeriodSummaryService', () => {
     const cat = firstCategoryId();
     const id = Number(
       movementService.create(
+        acc,
         'Solo',
         null,
         5000,
@@ -988,7 +1000,6 @@ describe('PeriodSummaryService', () => {
         false,
         null,
         false,
-        acc,
       ),
     );
     movementService.delete(id);
@@ -1029,6 +1040,7 @@ describe('PeriodSummaryService — compound re-attribution (Phase 2)', () => {
   ): number {
     return Number(
       movementService.create(
+        acc,
         name,
         null,
         amountCents,
@@ -1040,7 +1052,6 @@ describe('PeriodSummaryService — compound re-attribution (Phase 2)', () => {
         isAnomalous,
         null,
         false,
-        acc,
       ),
     );
   }

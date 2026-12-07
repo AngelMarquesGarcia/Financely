@@ -1,6 +1,6 @@
 import { Channels } from './channels';
-import { found, handle, validId, validIds } from './ipc-utils';
-import { AppErrorCode } from '@shared/error-codes';
+import { handle, validId, validIds } from './ipc-utils';
+import { existing } from '../services/checks';
 import { movementService } from '../services/movement.service';
 import { filterSummaryService } from '../services/filter-summary.service';
 import { MovementT, MovementFilter } from '@shared/types';
@@ -9,6 +9,7 @@ import { Movement } from '@shared/domain';
 export function registerMovementHandlers(): void {
   handle(Channels.MOVEMENT_CREATE, (_event, arg: Omit<MovementT, 'id'>) =>
     movementService.create(
+      arg.accountId,
       arg.name,
       arg.concept,
       arg.quantityCents,
@@ -26,7 +27,7 @@ export function registerMovementHandlers(): void {
   );
 
   handle(Channels.MOVEMENT_GET_BY_ID, (_event, id: number) =>
-    found(movementService.getById(validId(id, 'Movement')), AppErrorCode.MOVEMENT_NOT_FOUND, id),
+    existing(movementService.getById(validId(id, 'Movement')), 'Movement', id),
   );
 
   handle(Channels.MOVEMENT_UPDATE, (_event, movement: MovementT) => {

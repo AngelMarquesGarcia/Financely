@@ -1,6 +1,7 @@
 import { CompoundMovementT, MovementT, NewCompoundChild, NewCompoundFields } from '@shared/types';
 import { Movement } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { checkDate, notFound } from './checks';
 import { compoundMovementRepository } from '../repository/compound-movement-repository.service';
 import { movementRepository } from '../repository/movement-repository.service';
 import { accountRepository } from '../repository/account-repository.service';
@@ -36,7 +37,7 @@ export class CompoundMovementService {
 
     const existing = existingChildIds.map((id) => {
       const m = movementRepository.getMovementById(id);
-      if (m == undefined) throw new AppError(AppErrorCode.MOVEMENT_NOT_FOUND);
+      if (m == undefined) throw notFound('Movement', id);
       return m;
     });
     for (const nc of newChildren) this.assertNewChildShape(nc);
@@ -105,7 +106,7 @@ export class CompoundMovementService {
   addMember(compoundId: number, movementId: number): void {
     const compound = this.getCompoundOrThrow(compoundId);
     const movement = movementRepository.getMovementById(movementId);
-    if (movement == undefined) throw new AppError(AppErrorCode.MOVEMENT_NOT_FOUND);
+    if (movement == undefined) throw notFound('Movement', movementId);
     this.assertEligibleExisting(movement, compound.accountId);
     if (compound.isCancelable)
       this.assertMatchesCompoundEnvelope(compoundId, movement.envelopeIdMap);
@@ -135,7 +136,7 @@ export class CompoundMovementService {
   removeMember(compoundId: number, movementId: number): void {
     const compound = this.getCompoundOrThrow(compoundId);
     const movement = movementRepository.getMovementById(movementId);
-    if (movement == undefined) throw new AppError(AppErrorCode.MOVEMENT_NOT_FOUND);
+    if (movement == undefined) throw notFound('Movement', movementId);
     if (movement.parentId !== compoundId)
       throw new AppError(AppErrorCode.COMPOUND_CHILD_NOT_MEMBER);
 
@@ -230,9 +231,7 @@ export class CompoundMovementService {
     if (!(child.envelopeIdMap instanceof Map) || child.envelopeIdMap.size !== 1) {
       throw new AppError(AppErrorCode.COMPOUND_CHILD_SPLIT);
     }
-    if (!(child.date instanceof Date) || isNaN(child.date.getTime())) {
-      throw new AppError(AppErrorCode.MOVEMENT_DATE_INVALID);
-    }
+    checkDate(child.date, 'Movement', 'date');
   }
 
   /** The single envelope a cancelable compound's children share, or undefined when it has none yet. */
@@ -250,6 +249,7 @@ export class CompoundMovementService {
     parentAnomalous: boolean,
   ): number | bigint {
     return movementService.create(
+      accountId,
       child.name,
       child.concept,
       child.quantityCents,
@@ -261,7 +261,6 @@ export class CompoundMovementService {
       parentAnomalous || (child.isAnomalous ?? false),
       null,
       false,
-      accountId,
     );
   }
 

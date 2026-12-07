@@ -16,6 +16,7 @@ jest.mock('electron', () => ({
 
 import { DatabaseService } from '../../repository/database.service';
 import { resetTestDb } from '../helpers/reset-db';
+import { defaultAccountId } from '../helpers/default-account';
 import { envelopeService } from '../../services/envelope.service';
 import { accountService } from '../../services/account.service';
 import { movementService } from '../../services/movement.service';
@@ -71,6 +72,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     // A movement split across the doomed envelope and the account default.
     const movId = Number(
       movementService.create(
+        defaultAccountId(),
         'Split',
         null,
         3000,

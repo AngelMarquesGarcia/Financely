@@ -27,6 +27,7 @@ import {
 
 export interface Movements {
   create(
+    accountId: number,
     name: string,
     concept: string | null,
     quantityCents: number,

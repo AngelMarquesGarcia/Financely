@@ -61,16 +61,16 @@ export const DefaultsSchema = `
 export const MovementSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id INTEGER NOT NULL REFERENCES accounts(id),
-  name TEXT NOT NULL,
+  name TEXT NOT NULL CONSTRAINT "FIELD_REQUIRED:Movement.name" CHECK (trim(name) <> ''),
   concept TEXT,
-  quantity_cents INTEGER NOT NULL,
-  isPositive INTEGER NOT NULL,
-  date TEXT NOT NULL,
+  quantity_cents INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:Movement.quantityCents" CHECK (typeof(quantity_cents) = 'integer' AND quantity_cents > 0),
+  isPositive INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:Movement.isPositive" CHECK (isPositive IN (0, 1)),
+  date TEXT NOT NULL CONSTRAINT "FIELD_INVALID:Movement.date" CHECK (date(date) IS date),
   category_id INTEGER NOT NULL REFERENCES categories(id),
   additional_notes TEXT,
   template_id INTEGER REFERENCES periodic_movements(id) ON DELETE SET NULL,
-  is_tentative INTEGER NOT NULL DEFAULT 0,
-  is_anomalous INTEGER NOT NULL DEFAULT 0,
+  is_tentative INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:Movement.isTentative" CHECK (is_tentative IN (0, 1)),
+  is_anomalous INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:Movement.isAnomalous" CHECK (is_anomalous IN (0, 1)),
   parent_id INTEGER REFERENCES compound_movements(id) ON DELETE SET NULL
 `;
 
@@ -89,11 +89,12 @@ export const CompoundMovementSchema = `
 `;
 
 /** Per-envelope allocation for a movement. Every movement has ≥1 row; a split has several. The
- *  amounts sum to the movement's quantity_cents (enforced in the service, not the schema). */
+ *  amounts sum to the movement's quantity_cents (a set rule: the service checks the input and the
+ *  repository re-checks the rows it wrote; docs/functional/rules-enforcement.md). */
 export const MovementEnvelopeSchema = `
   movement_id INTEGER NOT NULL REFERENCES movements(id) ON DELETE CASCADE,
   envelope_id INTEGER NOT NULL REFERENCES envelopes(id) ON DELETE CASCADE,
-  amount_cents INTEGER NOT NULL CHECK(amount_cents > 0),
+  amount_cents INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:Movement.envelopeIdMap" CHECK (typeof(amount_cents) = 'integer' AND amount_cents > 0),
   PRIMARY KEY (movement_id, envelope_id)
 `;
 

@@ -26,6 +26,7 @@ type NewPeriodicTemplate = Omit<
 
 contextBridge.exposeInMainWorld('movements', {
   create: (
+    accountId: number,
     name: string,
     concept: string | null,
     quantityCents: number,
@@ -37,6 +38,7 @@ contextBridge.exposeInMainWorld('movements', {
     isAnomalous: boolean,
   ) =>
     ipcRenderer.invoke(Channels.MOVEMENT_CREATE, {
+      accountId,
       name,
       concept,
       quantityCents,

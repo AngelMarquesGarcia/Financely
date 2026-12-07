@@ -88,13 +88,11 @@ Decided 2026-11-24:
 - Also part of the codes review: settle the `*_NOT_FOUND` (404) convention.
 - Dates in the future aren't a rule (2026-11-25: intent, not integrity). `PERIODIC_DATE_FUTURE` is
   the exception, agreed 2026-12-06 (`rules.md`). Open: stored summaries "up to the current month" would make them one (`period-summaries.md`, _Rework ideas_, _Rules to settle_).
-- Decided 2026-11-28:
-  - envelope names unique per account;
+- Decided 2026-11-28 (the envelope names per account, `ENVELOPE_DEFAULT_CAN_OVERFLOW` and the
+  whole tentative suffix check are done, 2026-12-07):
   - a `YearMonth` type (owner month, cursor);
-  - `ENVELOPE_DEFAULT_CAN_OVERFLOW` replaces the two `ENVELOPE_DEFAULT_*` codes;
   - `ACCOUNT_STARTING_BALANCE_MISMATCH` is `SPLIT_SUM_MISMATCH`;
   - booleans NOT NULL, default false in SQL;
-  - the tentative check covers the whole suffix rule, and is renamed after it;
   - envelopes are merged, not deleted (`functional-overview.md`, _Envelope_).
 
   Decided 2026-12-06: a generic `ID_INVALID`, and error details as `(entity, field, value)` lists

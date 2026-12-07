@@ -251,6 +251,7 @@ export class ImportExportService {
 
         const newId = Number(
           movementService.create(
+            targetAccountId,
             d.name,
             d.concept,
             d.quantityCents,
@@ -262,7 +263,6 @@ export class ImportExportService {
             d.isAnomalous,
             templateId,
             false,
-            targetAccountId,
           ),
         );
 

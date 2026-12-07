@@ -153,6 +153,12 @@ export class DatabaseService {
         `CREATE INDEX IF NOT EXISTS idx_envelopes_overflows_to ON ${tables.envelopes}(overflows_to)`,
       )
       .run();
+    // The tentative suffix check (an account's movements before a date), and an account's movements.
+    this.db
+      .prepare(
+        `CREATE INDEX IF NOT EXISTS idx_movements_account_date ON ${tables.movements}(account_id, date)`,
+      )
+      .run();
     // An envelope's transfers, either way (a MULTI-INDEX OR), and the cascades when it's deleted.
     for (const column of ['from_envelope_id', 'to_envelope_id']) {
       this.db
@@ -211,6 +217,42 @@ export class DatabaseService {
       `BEFORE UPDATE OF account_id ON ${tables.movements}
        WHEN NEW.account_id IS NOT OLD.account_id
        BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Movement.accountId'); END`,
+    );
+
+    // Movement (docs/functional/rules.md, Movement). isTentative never goes back to 1.
+    trigger(
+      'movement_not_tentative',
+      `BEFORE UPDATE OF is_tentative ON ${tables.movements}
+       WHEN OLD.is_tentative = 0 AND NEW.is_tentative = 1
+       BEGIN SELECT RAISE(ABORT, 'MOVEMENT_NOT_TENTATIVE:Movement.isTentative'); END`,
+    );
+    // Tentatives form a suffix per account: a confirmed movement can't come in a month after one with
+    // a tentative.
+    const tentativeNotLast = `
+       WHEN NEW.is_tentative = 0 AND EXISTS (SELECT 1 FROM ${tables.movements}
+         WHERE account_id = NEW.account_id AND date < date(NEW.date, 'start of month')
+           AND is_tentative = 1 AND id IS NOT NEW.id)
+       BEGIN SELECT RAISE(ABORT, 'MOVEMENT_TENTATIVE_NOT_LAST:Movement.date'); END`;
+    trigger(
+      'movement_tentative_not_last_insert',
+      `BEFORE INSERT ON ${tables.movements} ${tentativeNotLast}`,
+    );
+    trigger(
+      'movement_tentative_not_last_update',
+      `BEFORE UPDATE OF date, is_tentative ON ${tables.movements} ${tentativeNotLast}`,
+    );
+    // Each allocation's envelope in the movement's account (a missing one is the foreign key's).
+    const allocationCrossAccount = `
+       WHEN EXISTS (SELECT 1 FROM ${tables.envelopes} e, ${tables.movements} m
+         WHERE e.id = NEW.envelope_id AND m.id = NEW.movement_id AND e.account_id IS NOT m.account_id)
+       BEGIN SELECT RAISE(ABORT, 'REFERENCE_CROSS_ACCOUNT:Movement.envelopeIdMap'); END`;
+    trigger(
+      'movement_envelope_cross_account_insert',
+      `BEFORE INSERT ON ${tables.movementEnvelopes} ${allocationCrossAccount}`,
+    );
+    trigger(
+      'movement_envelope_cross_account_update',
+      `BEFORE UPDATE OF envelope_id, movement_id ON ${tables.movementEnvelopes} ${allocationCrossAccount}`,
     );
 
     // Envelope (docs/functional/rules.md, Envelope).

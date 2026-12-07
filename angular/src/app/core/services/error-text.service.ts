@@ -23,19 +23,9 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.DEFAULT_DELETE]: "The default can't be deleted.",
   [AppErrorCode.DEFAULT_MISSING]: 'Something went wrong: a default is missing.',
   [AppErrorCode.SPLIT_SUM_MISMATCH]: "The parts don't add up to the total.",
-  [AppErrorCode.MOVEMENT_NAME_REQUIRED]: 'Movement name cannot be empty.',
-  [AppErrorCode.MOVEMENT_AMOUNT_INVALID]: 'Amount must be a positive whole number of cents.',
-  [AppErrorCode.MOVEMENT_DATE_INVALID]: 'The movement date is invalid.',
-  [AppErrorCode.MOVEMENT_CATEGORY_REQUIRED]: 'A valid category must be selected.',
-  [AppErrorCode.MOVEMENT_ENVELOPE_REQUIRED]: 'A valid envelope must be selected.',
-  [AppErrorCode.MOVEMENT_PREVIOUS_MONTH_TENTATIVE]:
-    'A previous month still has movements awaiting review. Confirm or cancel those first.',
+  [AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST]:
+    'An earlier month still has movements awaiting review. Confirm or cancel those first.',
   [AppErrorCode.MOVEMENT_NOT_TENTATIVE]: 'This movement is not awaiting review.',
-  [AppErrorCode.MOVEMENT_SPLIT_SUM_MISMATCH]:
-    'The amounts assigned to each envelope must add up to the movement total.',
-  [AppErrorCode.MOVEMENT_SPLIT_AMOUNT_INVALID]:
-    'Each envelope share must be a positive whole number of cents.',
-  [AppErrorCode.MOVEMENT_SPLIT_ENVELOPE_INVALID]: 'A split references an invalid envelope.',
   [AppErrorCode.PERIODIC_NAME_REQUIRED]: 'Periodic movement name cannot be empty.',
   [AppErrorCode.PERIODIC_NAME_DUPLICATE]: 'A periodic movement with this name already exists.',
   [AppErrorCode.PERIODIC_AMOUNT_INVALID]: 'Amount must be a positive whole number of cents.',
@@ -52,7 +42,6 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]:
     "The default envelope can't have a savings cap or an overflow target.",
   [AppErrorCode.TRANSFER_SAME_ENVELOPE]: 'A transfer must be between two different envelopes.',
-  [AppErrorCode.MOVEMENT_NOT_FOUND]: 'Movement not found.',
   [AppErrorCode.PERIODSUMMARY_NOT_FOUND]: 'Monthly summary not found.',
   [AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS]: 'This month already has a summary.',
   [AppErrorCode.PERIODSUMMARY_PERIOD_EMPTY]:
@@ -145,6 +134,12 @@ const TEMPLATES: Partial<Record<AppErrorCode, Template>> = {
     envelope?.value != null && d?.field
       ? `Default envelope ${show(envelope.value)} can't have ${d.field} set.`
       : null,
+  [AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST]: ([d, tentative]) =>
+    d?.value != null && tentative?.value != null
+      ? `Movement ${show(tentative.value)} is still tentative, in a month before ${String(d.value)}.`
+      : null,
+  [AppErrorCode.MOVEMENT_NOT_TENTATIVE]: ([d]) =>
+    d?.value != null ? `Movement ${show(d.value)} isn't tentative.` : null,
   [AppErrorCode.TRANSFER_SAME_ENVELOPE]: ([d]) =>
     d?.value != null ? `A transfer can't go from envelope ${show(d.value)} to itself.` : null,
   [AppErrorCode.SPLIT_SUM_MISMATCH]: ([owner, total], reason) =>

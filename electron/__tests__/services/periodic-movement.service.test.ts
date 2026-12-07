@@ -383,7 +383,7 @@ describe('PeriodicMovementService', () => {
         },
         [],
       ),
-    ).toThrow(AppErrorCode.MOVEMENT_SPLIT_SUM_MISMATCH);
+    ).toThrow(AppErrorCode.SPLIT_SUM_MISMATCH);
   });
 
   it('generates instances carrying the template split (default amount)', () => {
@@ -399,7 +399,7 @@ describe('PeriodicMovementService', () => {
     const { id } = splitTemplate();
     expect(() =>
       periodicMovementService.createAdditionalInstance(id, new Date('2020-03-15'), 3000),
-    ).toThrow(AppErrorCode.MOVEMENT_SPLIT_SUM_MISMATCH);
+    ).toThrow(AppErrorCode.SPLIT_SUM_MISMATCH);
   });
 
   it('accepts a custom-amount instance when a matching split is supplied', () => {
