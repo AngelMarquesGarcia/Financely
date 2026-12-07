@@ -2,6 +2,7 @@ export const tables = {
   accounts: 'accounts',
   envelopes: 'envelopes',
   categories: 'categories',
+  defaults: 'defaults',
   movements: 'movements',
   movementEnvelopes: 'movement_envelopes',
   compoundMovements: 'compound_movements',

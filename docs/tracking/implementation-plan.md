@@ -102,7 +102,7 @@ Stop here and review with the user: adjust the format before repeating it.
   app: `/test/logging-and-errors`, _Database rule (a real trigger)_, shows "Attempted to modify
   Movement.accountId." and logs `AppError: FIELD_FINAL Movement.accountId ← SqliteError: …`.
 
-### 1.4 Defaults
+### 1.4 Defaults ✔ (2026-12-07)
 
 - The `defaults` table (default account and category) replaces their `is_default` columns; the
   repositories fill `isDefault` with the subquery. The default envelope: the computed `default_for`
@@ -111,6 +111,13 @@ Stop here and review with the user: adjust the format before repeating it.
 - `setDefault` and the deletes keep their service checks, with the new codes (`DEFAULT_DELETE`,
   `DEFAULT_MISSING`).
 - Tests: every row of the two _Guarantee_ tables, including a raw write that breaks each one.
+
+**Done 2026-12-07, as built:** as above, plus triggers that give the deletes their code
+(`guard_delete_*`: the default account, category and envelope, and the `defaults` row); the
+foreign keys stay behind them. `setDefault` checks the id (`NOT_FOUND`). `dropAllTables` runs in one
+transaction and `restore` drops the guards while it replaces the rows. A table from an older schema
+stops the start with a message to delete the database (`checkTablesMatchSchema`): existing databases
+must be deleted once (decision 3). Tests: `defaults.test.ts`.
 
 ### 1.5 Per entity
 

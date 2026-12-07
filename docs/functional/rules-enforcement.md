@@ -70,8 +70,8 @@ generic terms; _Write paths_ below lists the actual methods.
 | `REFERENCE_CROSS_ACCOUNT` | entity save (the reference; accounts are FINAL)                                                | Yes: reads the referenced row's account                                                                                        | A trigger on insert and on update of the reference                                                                             |
 | `DUPLICATE`               | entity save                                                                                    | Yes: one lookup on the unique column                                                                                           | A unique index (with `COALESCE` where a null counts as a value)                                                                |
 | `FIELD_FINAL`             | entity update                                                                                  | Yes: the update compares with the stored row                                                                                   | A `BEFORE UPDATE OF` trigger per FINAL column (the merge's exception: _FINAL fields_). Done: `Movement.accountId` (2026-12-06) |
-| `DEFAULT_MISSING`         | account create, `setDefault`, deleting a default                                               | Yes, before writing                                                                                                            | Envelope: the deferred foreign key to `default_for`. Account, category: the `defaults` table (v1, _Defaults_)                  |
-| `DEFAULT_DELETE`          | deleting a default                                                                             | Yes, before writing                                                                                                            | The same foreign keys                                                                                                          |
+| `DEFAULT_MISSING`         | account create, `setDefault`, deleting a default                                               | Yes, before writing                                                                                                            | Envelope: the deferred foreign key to `default_for`. Account, category: the `defaults` table. Done 2026-12-07 (_Defaults_)     |
+| `DEFAULT_DELETE`          | deleting a default                                                                             | Yes, before writing                                                                                                            | `guard_delete_*` triggers; the same foreign keys behind them. Done 2026-12-07                                                  |
 | `SPLIT_SUM_MISMATCH`      | entity save (a movement's or periodic movement's allocations; account create, its envelopes)   | Yes: sums the input. The repository method that writes the set re-checks the written rows (the backstop the database can't be) | No: a set rule                                                                                                                 |
 | `DATE_BEFORE_START`       | the dated entity's save; a change to its account's or envelope's creation date; envelope merge | Yes: the dated row against its parent's creation date; a creation date change against the earliest dated row (one query)       | Triggers on the dated rows and on `creation_date`                                                                              |
 | `NOT_FOUND`               | any request naming an id                                                                       | Yes: before acting (or the repository checks `changes`)                                                                        | No: it's about the request                                                                                                     |
@@ -212,24 +212,19 @@ every connection.
 
 ## Defaults
 
-Implemented today, **at most one** default:
+**Implemented 2026-12-07** (`ensureSchema` in `database.service.ts`; tests:
+`electron/__tests__/repository/defaults.test.ts`, one per row of the two _Guarantee_ tables below,
+each with a raw write that bypasses the services). Before, partial unique indexes only kept **at most
+one** default per scope.
 
-```sql
-CREATE UNIQUE INDEX uq_envelope_default ON envelopes(account_id) WHERE is_default = 1;
-CREATE UNIQUE INDEX uq_account_default  ON accounts(is_default)   WHERE is_default = 1;
-CREATE UNIQUE INDEX uq_category_default ON categories(is_default) WHERE is_default = 1;
-```
-
-Because it's checked row by row, `setDefault` must unset the old default before setting the new.
-
-**Decided 2026-11-25 (not implemented): the default envelope is guaranteed by a deferred foreign
-key.** The envelope gets a computed column holding its account's id only while it's the default,
-and the account's id must point at one:
+**The default envelope is guaranteed by a deferred foreign key** (decided 2026-11-25). The envelope
+has a computed column holding its account's id only while it's the default, and the account's id
+must point at one:
 
 ```sql
 -- envelopes
 default_for INTEGER GENERATED ALWAYS AS (CASE WHEN is_default = 1 THEN account_id END) STORED,
-CREATE UNIQUE INDEX uq_envelope_default ON envelopes(default_for);  -- at most one, replaces today's
+CREATE UNIQUE INDEX uq_envelope_default_for ON envelopes(default_for);  -- at most one
 
 -- accounts
 id INTEGER PRIMARY KEY AUTOINCREMENT
@@ -243,27 +238,27 @@ account through `account_id` as before; nothing about ids changes.
 | Guarantee                         | How                                                                                                                          |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `default_for` is right            | It's computed by SQLite on every write of the row; nobody can write it.                                                      |
-| At most one default per account   | The unique index on `default_for` (non-defaults are NULL, and NULLs don't clash).                                            |
+| At most one default per account   | The unique index on `default_for` (non-defaults are NULL, and NULLs don't clash): `DUPLICATE` on `Envelope.isDefault`.       |
 | At least one default per account  | The foreign key: the account's id (never NULL) must match a default envelope's `default_for`.                                |
 | Creating an account               | The account and its default envelope go in one transaction: the foreign key waits for the `COMMIT`.                          |
-| Can't delete or unset the default | Either leaves the account with nothing to point at, so the `COMMIT` fails.                                                   |
+| Can't delete or unset the default | Deleting it: the trigger `guard_delete_default_envelope` (`DEFAULT_DELETE`). Unsetting it: the `COMMIT` fails.               |
 | `setDefault`                      | Unset the old default, then set the new, in one transaction: the index checks each row, the foreign key only the end result. |
-| Deleting the account              | Allowed: its envelopes cascade with it.                                                                                      |
+| Deleting the account              | Allowed: its envelopes cascade with it (the trigger lets the default go when its account is going).                          |
 
-Tried on better-sqlite3 (2026-11-24): every row of the table behaves as described.
+Every row tried on better-sqlite3 (2026-11-24, again 2026-12-07).
 
-**The errors are unhelpful.** A foreign key can be given a name (`CONSTRAINT "Account.defaultEnvelope"
-FOREIGN KEY …`), but SQLite never reports it: immediate and deferred failures both read `FOREIGN KEY
-constraint failed` (code `SQLITE_CONSTRAINT_FOREIGNKEY`; tried 2026-11-25). A deferred check only
-counts violations, so it can't say which one. So the service still checks first (account create,
-`setDefault`, envelope delete), with its codes, and the foreign key is the fallback. The same holds for
-the `defaults` table below.
+**Foreign key errors are unhelpful.** A foreign key can be given a name (`CONSTRAINT
+"Account.defaultEnvelope" FOREIGN KEY …`), but SQLite never reports it: immediate and deferred
+failures both read `FOREIGN KEY constraint failed` (code `SQLITE_CONSTRAINT_FOREIGNKEY`, mapped to
+`REFERENCE_INVALID`; tried 2026-11-25). A deferred check only counts violations, so it can't say
+which one. So the service still checks first (account create, `setDefault`, envelope delete), with
+its codes; the deletes also have triggers that give the code (`guard_delete_*`), and the foreign
+keys are the fallback. The same holds for the `defaults` table below.
 
-**Decided 2026-11-25 (not implemented): the default account and category live in a `defaults`
-table.** They have no parent to point from, so the default is stored as a pointer in a table with
-one row and one column per default. It replaces the `is_default` columns of both; the repository
-fills `isDefault` with a subquery in the same `SELECT`
-(`id = (SELECT account_id FROM defaults) AS is_default`). Not tried yet.
+**The default account and category live in a `defaults` table** (decided 2026-11-25). They have no
+parent to point from, so the default is stored as a pointer in a table with one row and one column
+per default. It replaced the `is_default` columns of both; the repositories fill `isDefault` with a
+subquery in the same `SELECT` (`id = (SELECT account_id FROM defaults) AS isDefault`).
 
 ```sql
 CREATE TABLE defaults (
@@ -273,18 +268,27 @@ CREATE TABLE defaults (
 );
 ```
 
-| Guarantee                        | How                                                                                         |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| Only one row                     | A second row would also need `id = 1`: the primary key refuses the duplicate.               |
-| The row can't be deleted         | A `BEFORE DELETE` trigger that raises (or the code never deletes it).                       |
-| Exactly one default account      | One column holds one value; `NOT NULL` means it's never empty.                              |
-| The default exists               | The foreign key: `account_id` must be a real account.                                       |
-| Can't delete the default account | The same foreign key: with no `ON DELETE`, SQLite refuses deleting a referenced account.    |
-| `setDefault`                     | One statement, `UPDATE defaults SET account_id = ?`; the foreign key refuses an unknown id. |
+| Guarantee                        | How                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Only one row                     | A second row with `id = 1` is a `DUPLICATE`; any other id breaks the (unnamed) `CHECK`.              |
+| The row can't be deleted         | The trigger `guard_delete_defaults` (`DEFAULT_MISSING`).                                             |
+| Exactly one default account      | One column holds one value; `NOT NULL` means it's never empty (`FIELD_REQUIRED`).                    |
+| The default exists               | The foreign key: `account_id` must be a real account (`REFERENCE_INVALID`).                          |
+| Can't delete the default account | The trigger `guard_delete_default_account` (`DEFAULT_DELETE`); the same foreign key behind it.       |
+| `setDefault`                     | One statement, `UPDATE defaults SET account_id = ?`; the service checks the id exists (`NOT_FOUND`). |
 
-Categories work the same through `category_id`. At startup the default account and category are
-created before the row (today `database.service.ts`, the bootstrap rows). The service still checks
-`setDefault` and deletes, with their codes; the table is the fallback.
+Categories work the same through `category_id` (`guard_delete_default_category`). At startup the
+default account (with its envelope `Unassigned`) and the category `Uncategorized` are created before
+the row, in one transaction (`ensureBootstrapRows`). The service still checks `setDefault` and the
+deletes, with their codes; the database is the fallback.
+
+**What else changed with it:** `dropAllTables` runs in one transaction (dropping the envelopes
+before the accounts would break the accounts' foreign key until both are gone), and `restore` drops
+the `guard_delete_*` triggers while it replaces every row and creates them again before its
+transaction ends. `restore` also names the columns it copies, since a computed one can't be written.
+At startup, a table whose stored `CREATE` statement differs from the schema stops the app with a
+message to delete the database (`checkTablesMatchSchema`): `CREATE TABLE IF NOT EXISTS` would keep
+the old table, and there are no migrations while the schema version is 1.
 
 ## Transactions
 
@@ -306,7 +310,8 @@ Checks run row by row, so some writes must follow an order:
 - An anomalous compound: mark its children before the compound.
 - Account create: the account and its envelopes in one transaction (the deferred foreign key waits
   for the `COMMIT`).
-- At startup: the default account and category before the `defaults` row.
+- At startup: the default account (with its default envelope) and category before the `defaults` row,
+  in one transaction.
 - The seed and restoring a backup go through every check like any write.
 
 ## Write paths
@@ -316,10 +321,10 @@ key cascades are writes too, listed after.
 
 | Where                        | Method                                               | Writes                                                                                                                                    |
 | ---------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `AccountRepository`          | `insertAccount`, `updateAccount`, `deleteAccount`    | One account (delete skips the default in its SQL)                                                                                         |
-|                              | `setDefault`                                         | Two accounts: unsets the old default, sets the new (one transaction)                                                                      |
+| `AccountRepository`          | `insertAccount`, `updateAccount`, `deleteAccount`    | One account (a new one needs its default envelope in the same transaction)                                                                |
+|                              | `setDefault`                                         | The `defaults` row's `account_id`                                                                                                         |
 | `CategoryRepository`         | `insertCategory`, `updateCategory`, `deleteCategory` | One category                                                                                                                              |
-|                              | `setDefault`                                         | Two categories, as for accounts                                                                                                           |
+|                              | `setDefault`                                         | The `defaults` row's `category_id`                                                                                                        |
 |                              | `reassignMovements`                                  | Every movement in a category: its `category_id` (bulk)                                                                                    |
 | `EnvelopeRepository`         | `insertEnvelope`, `updateEnvelope`, `deleteEnvelope` | One envelope                                                                                                                              |
 |                              | `setDefault`                                         | Two envelopes of one account, as for accounts                                                                                             |
@@ -340,10 +345,10 @@ key cascades are writes too, listed after.
 |                              | `markLaterDirty`                                     | Every later summary of an account or envelope: `dirty_state` (bulk)                                                                       |
 |                              | `stampEnvelopeSnapshot`                              | One envelope's summary for one month: budget and savings cap                                                                              |
 |                              | `deleteAllForEnvelope`                               | Every summary of an envelope (bulk)                                                                                                       |
-| `DatabaseService`            | `ensureSchema` (every start)                         | The bootstrap rows: default account, its `Unassigned` envelope, `Uncategorized` category; schema version                                  |
+| `DatabaseService`            | `ensureSchema` (every start)                         | The bootstrap rows, in one transaction: default account, its `Unassigned` envelope, `Uncategorized` category, the `defaults` row; version |
 |                              | `seedExampleData` (via `createExampleData`)          | The demo data, raw SQL into every table (bypasses the services)                                                                           |
-|                              | `restore`                                            | Every table: deletes all rows, copies the backup's in                                                                                     |
-|                              | `dropAllTables`                                      | Drops every table                                                                                                                         |
+|                              | `restore`                                            | Every table: deletes all rows, copies the backup's in (the `guard_delete_*` triggers dropped meanwhile)                                   |
+|                              | `dropAllTables`                                      | Drops every table (one transaction)                                                                                                       |
 
 **Cascades:** deleting an account deletes its envelopes, compounds, periodic movements, transfers
 and summaries (its movements have no cascade, so the delete fails while it has any). Deleting an

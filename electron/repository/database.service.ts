@@ -6,6 +6,7 @@ import {
   AccountSchema,
   CategorySchema,
   CompoundMovementSchema,
+  DefaultsSchema,
   EnvelopeSchema,
   MovementEnvelopeSchema,
   MovementSchema,
@@ -30,21 +31,9 @@ export class DatabaseService {
   readonly db: InstanceType<typeof Database>;
 
   /** Data tables in FK dependency order (parents → children); reversed for deletes. Excludes `meta`. */
-  private readonly dataTablesParentFirst = [
-    tables.accounts,
-    tables.tags,
-    tables.envelopes,
-    tables.categories,
-    tables.periodicMovements,
-    tables.periodicMovementEnvelopes,
-    tables.compoundMovements,
-    tables.movements,
-    tables.movementEnvelopes,
-    tables.transfers,
-    tables.movementTags,
-    tables.periodicMovementTags,
-    tables.periodSummaries,
-  ];
+  private get dataTablesParentFirst(): string[] {
+    return this.schemas.map(([table]) => table);
+  }
 
   /**
    * Called with the SQL of every statement run (better-sqlite3's `verbose` option); main.ts sets it
@@ -87,45 +76,35 @@ export class DatabaseService {
     this.ensureSchema();
   }
 
+  /** Every data table and its columns, parents first (the order they're created in). */
+  private readonly schemas: [string, string][] = [
+    [tables.accounts, AccountSchema],
+    [tables.tags, TagSchema],
+    [tables.envelopes, EnvelopeSchema],
+    [tables.categories, CategorySchema],
+    [tables.defaults, DefaultsSchema],
+    [tables.periodicMovements, PeriodicMovementSchema],
+    [tables.periodicMovementEnvelopes, PeriodicMovementEnvelopeSchema],
+    // compound_movements before movements (movements.parent_id references it).
+    [tables.compoundMovements, CompoundMovementSchema],
+    [tables.movements, MovementSchema],
+    [tables.movementEnvelopes, MovementEnvelopeSchema],
+    [tables.transfers, TransferSchema],
+    [tables.movementTags, MovementTagSchema],
+    [tables.periodicMovementTags, PeriodicMovementTagSchema],
+    [tables.periodSummaries, PeriodSummarySchema],
+  ];
+
   /** Creates tables/indexes if absent and seeds the minimal bootstrap defaults. Data-preserving. */
   private ensureSchema(): void {
     //#region Create Tables (idempotent — FK dependency order: parent → child → junction)
     this.db
       .prepare(`CREATE TABLE IF NOT EXISTS ${tables.metadata} (key TEXT PRIMARY KEY, value TEXT)`)
       .run();
-
-    this.db.prepare(`CREATE TABLE IF NOT EXISTS ${tables.accounts} (${AccountSchema})`).run();
-    this.db.prepare(`CREATE TABLE IF NOT EXISTS ${tables.tags} (${TagSchema})`).run();
-    this.db.prepare(`CREATE TABLE IF NOT EXISTS ${tables.envelopes} (${EnvelopeSchema})`).run();
-    this.db.prepare(`CREATE TABLE IF NOT EXISTS ${tables.categories} (${CategorySchema})`).run();
-    this.db
-      .prepare(`CREATE TABLE IF NOT EXISTS ${tables.periodicMovements} (${PeriodicMovementSchema})`)
-      .run();
-    this.db
-      .prepare(
-        `CREATE TABLE IF NOT EXISTS ${tables.periodicMovementEnvelopes} (${PeriodicMovementEnvelopeSchema})`,
-      )
-      .run();
-    // compound_movements before movements (movements.parent_id references it).
-    this.db
-      .prepare(`CREATE TABLE IF NOT EXISTS ${tables.compoundMovements} (${CompoundMovementSchema})`)
-      .run();
-    this.db.prepare(`CREATE TABLE IF NOT EXISTS ${tables.movements} (${MovementSchema})`).run();
-    this.db
-      .prepare(`CREATE TABLE IF NOT EXISTS ${tables.movementEnvelopes} (${MovementEnvelopeSchema})`)
-      .run();
-    this.db.prepare(`CREATE TABLE IF NOT EXISTS ${tables.transfers} (${TransferSchema})`).run();
-    this.db
-      .prepare(`CREATE TABLE IF NOT EXISTS ${tables.movementTags} (${MovementTagSchema})`)
-      .run();
-    this.db
-      .prepare(
-        `CREATE TABLE IF NOT EXISTS ${tables.periodicMovementTags} (${PeriodicMovementTagSchema})`,
-      )
-      .run();
-    this.db
-      .prepare(`CREATE TABLE IF NOT EXISTS ${tables.periodSummaries} (${PeriodSummarySchema})`)
-      .run();
+    for (const [table, schema] of this.schemas) {
+      this.db.prepare(`CREATE TABLE IF NOT EXISTS ${table} (${schema})`).run();
+    }
+    this.checkTablesMatchSchema();
 
     // Per-envelope allocation lookups (listing an envelope's movements joins on envelope_id).
     this.db
@@ -153,58 +132,18 @@ export class DatabaseService {
       .run();
     //#endregion
 
-    //#region Partial unique indexes (enforce single default per scope)
+    //#region Defaults (docs/functional/rules-enforcement.md, _Defaults_)
+    // At most one default envelope per account: only the default has a default_for, and NULLs don't
+    // clash. The accounts' foreign key to it is the "at least one".
     this.db
       .prepare(
-        `CREATE UNIQUE INDEX IF NOT EXISTS uq_account_default ON ${tables.accounts}(is_default) WHERE is_default = 1`,
-      )
-      .run();
-    this.db
-      .prepare(
-        `CREATE UNIQUE INDEX IF NOT EXISTS uq_envelope_default ON ${tables.envelopes}(account_id) WHERE is_default = 1`,
-      )
-      .run();
-    this.db
-      .prepare(
-        `CREATE UNIQUE INDEX IF NOT EXISTS uq_category_default ON ${tables.categories}(is_default) WHERE is_default = 1`,
+        `CREATE UNIQUE INDEX IF NOT EXISTS uq_envelope_default_for ON ${tables.envelopes}(default_for)`,
       )
       .run();
     //#endregion
 
-    //#region Triggers: rules the database enforces (docs/functional/rules-enforcement.md, Per code)
-    // Each RAISE text is `CODE:Entity.field`, which sqlite-errors.ts maps back to the AppError.
-    this.db
-      .prepare(
-        `CREATE TRIGGER IF NOT EXISTS final_movement_account_id
-           BEFORE UPDATE OF account_id ON ${tables.movements}
-           WHEN NEW.account_id IS NOT OLD.account_id
-           BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Movement.accountId'); END`,
-      )
-      .run();
-    //#endregion
-
-    //#region Seed minimal defaults (needed for the app to function on an empty DB)
-    this.db
-      .prepare(`INSERT OR IGNORE INTO ${tables.accounts} (name, is_default) VALUES ('Default', 1)`)
-      .run();
-    const defaultAccount = this.db
-      .prepare(`SELECT id FROM ${tables.accounts} WHERE is_default = 1 LIMIT 1`)
-      .get() as { id: number } | undefined;
-    if (defaultAccount) {
-      this.db
-        .prepare(
-          `INSERT OR IGNORE INTO ${tables.envelopes} (name, account_id, is_default) VALUES ('Unassigned', ?, 1)`,
-        )
-        .run(defaultAccount.id);
-    }
-    // The neutral catch-all/default category: the reassign-on-delete target and the import fallback
-    // bucket. Undeletable via the existing default-category guard.
-    this.db
-      .prepare(
-        `INSERT OR IGNORE INTO ${tables.categories} (name, is_default) VALUES ('Uncategorized', 1)`,
-      )
-      .run();
-    //#endregion
+    this.createTriggers();
+    this.ensureBootstrapRows();
 
     //#region Handle Schema version
     const row = this.db
@@ -223,15 +162,120 @@ export class DatabaseService {
   }
 
   /**
+   * The rules the database enforces with triggers (docs/functional/rules-enforcement.md, _Per code_).
+   * Each RAISE text is `CODE:Entity.field`, which sqlite-errors.ts maps back to the AppError. The
+   * `guard_delete_` ones refuse deleting a row; restore drops them while it replaces every row.
+   */
+  private createTriggers(): void {
+    const trigger = (name: string, body: string) =>
+      this.db.prepare(`CREATE TRIGGER IF NOT EXISTS ${name} ${body}`).run();
+
+    trigger(
+      'final_movement_account_id',
+      `BEFORE UPDATE OF account_id ON ${tables.movements}
+       WHEN NEW.account_id IS NOT OLD.account_id
+       BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Movement.accountId'); END`,
+    );
+
+    // Defaults. The foreign keys refuse the same deletes; these give the code.
+    trigger(
+      'guard_delete_defaults',
+      `BEFORE DELETE ON ${tables.defaults}
+       BEGIN SELECT RAISE(ABORT, 'DEFAULT_MISSING'); END`,
+    );
+    trigger(
+      'guard_delete_default_account',
+      `BEFORE DELETE ON ${tables.accounts}
+       WHEN OLD.id = (SELECT account_id FROM ${tables.defaults})
+       BEGIN SELECT RAISE(ABORT, 'DEFAULT_DELETE:Account'); END`,
+    );
+    trigger(
+      'guard_delete_default_category',
+      `BEFORE DELETE ON ${tables.categories}
+       WHEN OLD.id = (SELECT category_id FROM ${tables.defaults})
+       BEGIN SELECT RAISE(ABORT, 'DEFAULT_DELETE:Category'); END`,
+    );
+    // Unless the account is going too (its delete cascades to its envelopes).
+    trigger(
+      'guard_delete_default_envelope',
+      `BEFORE DELETE ON ${tables.envelopes}
+       WHEN OLD.is_default = 1 AND EXISTS (SELECT 1 FROM ${tables.accounts} WHERE id = OLD.account_id)
+       BEGIN SELECT RAISE(ABORT, 'DEFAULT_DELETE:Envelope'); END`,
+    );
+  }
+
+  /**
+   * The rows the app needs on an empty database: the default account with its default envelope
+   * (`Unassigned`), the default category (`Uncategorized`: the reassign-on-delete target and the
+   * import fallback), and the `defaults` row naming them. One transaction: the account's foreign key
+   * to its default envelope is checked at the COMMIT.
+   */
+  private ensureBootstrapRows(): void {
+    if (this.db.prepare(`SELECT 1 FROM ${tables.defaults} WHERE id = 1`).get()) return;
+    this.transaction(() => {
+      const idOf = (table: string, name: string) =>
+        (
+          this.db.prepare(`SELECT id FROM ${table} WHERE name = ?`).get(name) as
+            | { id: number }
+            | undefined
+        )?.id;
+
+      let accountId = idOf(tables.accounts, 'Default');
+      if (accountId === undefined) {
+        accountId = Number(
+          this.db.prepare(`INSERT INTO ${tables.accounts} (name) VALUES ('Default')`).run()
+            .lastInsertRowid,
+        );
+        this.db
+          .prepare(
+            `INSERT INTO ${tables.envelopes} (name, account_id, is_default) VALUES ('Unassigned', ?, 1)`,
+          )
+          .run(accountId);
+      }
+      this.db
+        .prepare(`INSERT OR IGNORE INTO ${tables.categories} (name) VALUES ('Uncategorized')`)
+        .run();
+      const categoryId = idOf(tables.categories, 'Uncategorized')!;
+      this.db
+        .prepare(`INSERT INTO ${tables.defaults} (id, account_id, category_id) VALUES (1, ?, ?)`)
+        .run(accountId, categoryId);
+    });
+  }
+
+  /**
+   * `CREATE TABLE IF NOT EXISTS` leaves an existing table as it is, so a database created before a
+   * table changed keeps the old one (and would fail on the new indexes and triggers, or later on a
+   * write). There are no migrations while the schema version stays 1 (docs/CLAUDE.md): this stops
+   * the start with a clear message instead. SQLite keeps each table's CREATE statement as written,
+   * without the IF NOT EXISTS.
+   */
+  private checkTablesMatchSchema(): void {
+    for (const [table, schema] of this.schemas) {
+      const row = this.db
+        .prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?`)
+        .get(table) as { sql: string } | undefined;
+      if (row && row.sql !== `CREATE TABLE ${table} (${schema})`) {
+        throw new Error(
+          `The database's ${table} table is from an older schema. Delete the database ` +
+            `(${this.db.name}) and start again: there are no migrations while the schema version is 1.`,
+        );
+      }
+    }
+  }
+
+  /**
    * TESTING / MAINTENANCE ONLY. Drops every data table (the `meta` table is preserved so persisted
    * settings survive). Exposed over the `Database` IPC surface for the dev-only "delete all data"
    * action — never call this from normal app flows.
    */
   dropAllTables(): void {
-    // Drop in reverse FK dependency order: junction → child → parent.
-    for (const table of [...this.dataTablesParentFirst].reverse()) {
-      this.db.prepare(`DROP TABLE IF EXISTS ${table}`).run();
-    }
+    // Drop in reverse FK dependency order: junction → child → parent. In one transaction: an account
+    // points at its default envelope, checked at the COMMIT, when both tables are gone.
+    this.transaction(() => {
+      for (const table of [...this.dataTablesParentFirst].reverse()) {
+        this.db.prepare(`DROP TABLE IF EXISTS ${table}`).run();
+      }
+    });
   }
 
   /**
@@ -262,13 +306,33 @@ export class DatabaseService {
     this.db.exec(`ATTACH DATABASE '${escaped}' AS backup`);
     try {
       this.db.transaction(() => {
-        // Delete children-first, then copy parents-first. Column order matches (single schema v1).
+        // The guards refuse deleting the defaults: every row is replaced here, so they go while it
+        // runs (dropping a trigger is undone with the transaction if the restore fails).
+        const guards = this.db
+          .prepare(
+            `SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'guard_delete_%'`,
+          )
+          .all() as { name: string }[];
+        for (const { name } of guards) this.db.prepare(`DROP TRIGGER ${name}`).run();
+        // Delete children-first, then copy parents-first, naming the columns (a computed one can't
+        // be written).
         for (const table of [...this.dataTablesParentFirst].reverse()) {
           this.db.prepare(`DELETE FROM main.${table}`).run();
         }
         for (const table of this.dataTablesParentFirst) {
-          this.db.prepare(`INSERT INTO main.${table} SELECT * FROM backup.${table}`).run();
+          const columns = (
+            this.db.pragma(`main.table_xinfo(${table})`) as { name: string; hidden: number }[]
+          )
+            .filter((c) => c.hidden === 0)
+            .map((c) => c.name)
+            .join(', ');
+          this.db
+            .prepare(
+              `INSERT INTO main.${table} (${columns}) SELECT ${columns} FROM backup.${table}`,
+            )
+            .run();
         }
+        this.createTriggers();
       })();
     } finally {
       this.db.exec(`DETACH DATABASE backup`);
@@ -323,9 +387,7 @@ export class DatabaseService {
       insertTag.run(tag);
 
     const defaultAccountId = (
-      this.db.prepare(`SELECT id FROM ${tables.accounts} WHERE is_default = 1 LIMIT 1`).get() as {
-        id: number;
-      }
+      this.db.prepare(`SELECT account_id AS id FROM ${tables.defaults}`).get() as { id: number }
     ).id;
 
     const insertEnv = this.db.prepare(

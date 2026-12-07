@@ -45,13 +45,15 @@ describe('AccountService', () => {
     expect(created!.isDefault).toBe(true);
   });
 
-  it('delete throws ACCOUNT_DELETE_DEFAULT for the default account', () => {
+  it('delete throws DEFAULT_DELETE for the default account', () => {
     const accounts = accountService.getAll();
     const defaultAcc = accounts.find((a) => a.isDefault);
     expect(defaultAcc).toBeDefined();
-    expect(() => accountService.delete(defaultAcc!.id)).toThrow(
-      AppErrorCode.ACCOUNT_DELETE_DEFAULT,
-    );
+    expect(() => accountService.delete(defaultAcc!.id)).toThrow(AppErrorCode.DEFAULT_DELETE);
+  });
+
+  it('setDefault throws NOT_FOUND for an account that does not exist', () => {
+    expect(() => accountService.setDefault(9999)).toThrow('NOT_FOUND Account.id=9999');
   });
 
   it('delete succeeds for a non-default account', () => {

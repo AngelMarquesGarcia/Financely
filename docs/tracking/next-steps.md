@@ -86,11 +86,6 @@ Decided 2026-11-24:
   `TRANSFER_INVALID_ENVELOPE`. Generic codes for the families plus specific ones for the rest
   (agreed 2026-11-28). Open: how errors carry their details (more `AppError` fields, separate
   error classes, or the message; `rules.md`, _Open_).
-- Defaults (2026-11-25, not implemented): the default account and category live in a one-row
-  `defaults` table (one column each, NOT NULL, foreign keys); it replaces their `is_default` columns
-  and the repository fills `isDefault`. `setDefault` and delete still check in the service; the
-  table is the fallback. The default envelope: a deferred foreign key from the account to a computed
-  `default_for` column, the service checking first (`rules-enforcement.md`, _Defaults_).
 - Set rules (sums, at-least-one): the service checks the input, and the write method that can break
   one runs a query on the written state before returning, and throws (confirmed 2026-12-06).
 - Possible later upgrade: the transaction wrapper runs the set-rule checks just before committing,

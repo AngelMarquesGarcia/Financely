@@ -202,8 +202,9 @@ lookups (`buildSummary`, `startingBalanceFor`). Only the error codes changed: th
 behaviour is left for its rework (`functional/period-summaries.md`), including the empty-period
 throw that cleaning catches to delete a summary.
 
-`INTEGRITY_CHECK_FAILED` is for checks that guard against our own bugs. `CATEGORY_NO_DEFAULT` and
-`ENVELOPE_ACCOUNT_NO_DEFAULT` are the same kind of thing but keep their own codes.
+`INTEGRITY_CHECK_FAILED` is for checks that guard against our own bugs. `DEFAULT_MISSING` is the
+same kind of thing but keeps its own code (the database makes it unreachable: `rules-enforcement.md`,
+_Defaults_).
 
 **`envelopes.account_id` is `NOT NULL`.** Every envelope belongs to an account: one can only be
 created with one (`ENVELOPE_ACCOUNT_REQUIRED`), there's always a default account, and deleting an

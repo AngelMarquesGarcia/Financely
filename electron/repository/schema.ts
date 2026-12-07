@@ -1,8 +1,12 @@
+/** `id` → its default envelope's `default_for`, checked at COMMIT: an account can't exist without a
+ *  default envelope, so it's created together with one, in one transaction
+ *  (docs/functional/rules-enforcement.md, _Defaults_). Whether it's the default account is in
+ *  `defaults`. */
 export const AccountSchema = `
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id INTEGER PRIMARY KEY AUTOINCREMENT
+     REFERENCES envelopes(default_for) DEFERRABLE INITIALLY DEFERRED,
   name TEXT NOT NULL UNIQUE,
   description TEXT,
-  is_default INTEGER NOT NULL DEFAULT 0,
   starting_balance INTEGER NOT NULL DEFAULT 0
 `;
 
@@ -14,11 +18,14 @@ export const TagSchema = `
   UNIQUE(type, name)
 `;
 
+/** `default_for` is computed: its account's id while it's the default, else null. Unique, and the
+ *  account's id points at it, so every account has exactly one default envelope. */
 export const EnvelopeSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   is_default INTEGER NOT NULL DEFAULT 0,
+  default_for INTEGER GENERATED ALWAYS AS (CASE WHEN is_default = 1 THEN account_id END) STORED,
   starting_balance INTEGER NOT NULL DEFAULT 0,
   budget_cents INTEGER,
   max_savings_cents INTEGER,
@@ -30,8 +37,15 @@ export const CategorySchema = `
   name TEXT UNIQUE NOT NULL,
   color TEXT,
   emoji TEXT,
-  envelope_id INTEGER REFERENCES envelopes(id) ON DELETE SET NULL,
-  is_default INTEGER NOT NULL DEFAULT 0
+  envelope_id INTEGER REFERENCES envelopes(id) ON DELETE SET NULL
+`;
+
+/** The app-wide defaults, one row (`id` = 1): the default account and category. The foreign keys
+ *  refuse an unknown id, and deleting what they point at. */
+export const DefaultsSchema = `
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  account_id INTEGER NOT NULL REFERENCES accounts(id),
+  category_id INTEGER NOT NULL REFERENCES categories(id)
 `;
 
 export const MovementSchema = `

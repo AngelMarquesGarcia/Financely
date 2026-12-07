@@ -32,11 +32,13 @@ export class CategoryService {
 
   delete(id: number): boolean {
     if (categoryRepository.isDefault(id)) {
-      throw new AppError(AppErrorCode.CATEGORY_DELETE_DEFAULT);
+      throw new AppError(AppErrorCode.DEFAULT_DELETE, {
+        details: [{ entity: 'Category', field: 'id', value: id }],
+      });
     }
     const defaultId = categoryRepository.getDefault();
     if (defaultId == null) {
-      throw new AppError(AppErrorCode.CATEGORY_NO_DEFAULT);
+      throw new AppError(AppErrorCode.DEFAULT_MISSING, { details: [{ entity: 'Category' }] });
     }
 
     const tx = this.db.transaction((fromId: number, toId: number) => {
@@ -47,6 +49,11 @@ export class CategoryService {
   }
 
   setDefault(id: number): void {
+    if (!categoryRepository.getCategoryById(id)) {
+      throw new AppError(AppErrorCode.NOT_FOUND, {
+        details: [{ entity: 'Category', field: 'id', value: id }],
+      });
+    }
     categoryRepository.setDefault(id);
   }
 }

@@ -86,7 +86,9 @@ export class EnvelopeService {
 
   delete(id: number): boolean {
     if (envelopeRepository.isDefault(id)) {
-      throw new AppError(AppErrorCode.ENVELOPE_DELETE_DEFAULT);
+      throw new AppError(AppErrorCode.DEFAULT_DELETE, {
+        details: [{ entity: 'Envelope', field: 'id', value: id }],
+      });
     }
     const accountId = envelopeRepository.getAccountId(id);
     if (accountId == undefined) {
@@ -94,7 +96,9 @@ export class EnvelopeService {
     }
     const defaultId = envelopeRepository.getDefaultForAccount(accountId);
     if (defaultId == null) {
-      throw new AppError(AppErrorCode.ENVELOPE_ACCOUNT_NO_DEFAULT);
+      throw new AppError(AppErrorCode.DEFAULT_MISSING, {
+        details: [{ entity: 'Envelope' }, { entity: 'Account', field: 'id', value: accountId }],
+      });
     }
 
     // The doomed envelope's allocations move to the default — collect the default-envelope periods

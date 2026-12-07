@@ -184,7 +184,7 @@ electron/
 │   ├── shared/
 │   │   └── domain.test.ts                # Domain classes (getPeriods, etc.)
 │   └── services/
-│       ├── account.service.test.ts       # Integration: auto-envelope, ACCOUNT_DELETE_DEFAULT, cascade
+│       ├── account.service.test.ts       # Integration: auto-envelope, DEFAULT_DELETE, cascade
 │       ├── category.service.test.ts      # Integration: delete, setDefault behavior
 │       ├── envelope.service.test.ts      # Integration: delete, setDefault, createAccount side effect
 │       ├── movement.service.test.ts      # Integration: validation, CRUD, getAllMovements filters

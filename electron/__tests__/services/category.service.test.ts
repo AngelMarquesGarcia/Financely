@@ -29,20 +29,14 @@ describe('CategoryService — delete & setDefault behavior', () => {
     resetTestDb();
   });
 
-  it('delete refuses when no default is set', () => {
-    const db = DatabaseService.getInstance().db;
-    db.prepare('UPDATE categories SET is_default = 0').run();
-
-    const target = categoryService.getAll().find((c) => c.name === 'Food')!;
-    expect(() => categoryService.delete(target.id)).toThrow(AppErrorCode.CATEGORY_NO_DEFAULT);
-  });
-
   it('delete refuses when the target is the current default', () => {
     const defaultCat = categoryService.getAll().find((c) => c.isDefault);
     expect(defaultCat).toBeDefined();
-    expect(() => categoryService.delete(defaultCat!.id)).toThrow(
-      AppErrorCode.CATEGORY_DELETE_DEFAULT,
-    );
+    expect(() => categoryService.delete(defaultCat!.id)).toThrow(AppErrorCode.DEFAULT_DELETE);
+  });
+
+  it('setDefault throws NOT_FOUND for a category that does not exist', () => {
+    expect(() => categoryService.setDefault(9999)).toThrow('NOT_FOUND Category.id=9999');
   });
 
   it('delete reassigns movements to the default and removes the target', () => {

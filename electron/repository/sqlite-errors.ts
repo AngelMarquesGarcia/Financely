@@ -59,6 +59,7 @@ const ENTITY: Record<string, string> = {
   [tables.accounts]: 'Account',
   [tables.envelopes]: 'Envelope',
   [tables.categories]: 'Category',
+  [tables.defaults]: 'Defaults',
   [tables.movements]: 'Movement',
   [tables.compoundMovements]: 'CompoundMovement',
   [tables.transfers]: 'Transfer',
@@ -71,10 +72,12 @@ const ENTITY: Record<string, string> = {
   [tables.periodicMovementTags]: 'PeriodicMovementTag',
 };
 
-/** Columns whose field isn't just the column in camelCase. */
+/** Columns whose field isn't just the column in camelCase, by table or by `table.column`. */
 const FIELD: Record<string, string> = {
   [tables.movementEnvelopes]: 'envelopeIdMap',
   [tables.periodicMovementEnvelopes]: 'envelopeIdMap',
+  // Computed from is_default (docs/functional/rules-enforcement.md, _Defaults_).
+  [`${tables.envelopes}.default_for`]: 'isDefault',
 };
 
 /**
@@ -89,7 +92,10 @@ function columns(message: string): ErrorDetail[] {
     const match = /^([a-z_]+)\.([A-Za-z_]+)$/.exec(item.trim());
     if (!match) continue;
     const [, table, column] = match;
-    details.push({ entity: ENTITY[table] ?? table, field: FIELD[table] ?? camelCase(column) });
+    details.push({
+      entity: ENTITY[table] ?? table,
+      field: FIELD[`${table}.${column}`] ?? FIELD[table] ?? camelCase(column),
+    });
   }
   // A junction table's columns all map to the same field: keep it once.
   return details.filter(

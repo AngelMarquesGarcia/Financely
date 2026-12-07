@@ -25,9 +25,10 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
 
 ## Schema (tables → key columns)
 
-- `accounts(id, name UNIQUE, description, is_default, starting_balance)`
-- `envelopes(id, name UNIQUE, account_id→accounts CASCADE, is_default, starting_balance, budget_cents, max_savings_cents, overflows_to→envelopes SET NULL)`
-- `categories(id, name UNIQUE, color, emoji, envelope_id→envelopes SET NULL, is_default)`
+- `accounts(id→envelopes.default_for DEFERRED, name UNIQUE, description, starting_balance)`
+- `envelopes(id, name UNIQUE, account_id→accounts CASCADE, is_default, default_for (computed), starting_balance, budget_cents, max_savings_cents, overflows_to→envelopes SET NULL)`
+- `categories(id, name UNIQUE, color, emoji, envelope_id→envelopes SET NULL)`
+- `defaults(id = 1, account_id→accounts, category_id→categories)` — one row: the default account and category
 - `movements(id, account_id, name, concept, quantity_cents, isPositive, date, category_id, additional_notes, template_id→periodic SET NULL, is_tentative, is_anomalous, parent_id→compound SET NULL)`
 - `movement_envelope(movement_id→movements CASCADE, envelope_id, amount_cents>0, PK(movement,envelope))` — **the split allocation**; every movement has ≥1 row summing to `quantity_cents`.
 - `tags(id, type, name, color, UNIQUE(type,name))`, `movement_tags(movement_id, tag_id)`
@@ -36,8 +37,10 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
 - `transfers(id, from_envelope_id, to_envelope_id, account_id, quantity_cents>0, date, is_auto, notes)`
 - `period_summaries(account_id, envelope_id, year, month, …aggregates…, ending_balance_cents, net_transfers_cents, budget_cents, max_savings_cents, notes, dirty_state, tentative, + without_anom_* (7), + compound_adj_* (7), + compound_adj_wo_anom_* (7))`
 
-Partial unique indexes enforce single defaults (`uq_account_default` global, `uq_envelope_default` per
-account, `uq_category_default` global). Migrations: a `meta.schema_version` + ordered `if (current < N)`
+Defaults (`rules-enforcement.md`, _Defaults_): the default account and category are the `defaults`
+row; the default envelope is the one whose computed `default_for` holds its account's id (unique),
+and each account's id points at one, checked at the COMMIT, so an account is created with its default
+envelope in one transaction. Migrations: a `meta.schema_version` + ordered `if (current < N)`
 blocks applied at startup (`ensureSchema`, non-destructive).
 
 ## Period summary engine

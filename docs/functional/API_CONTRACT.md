@@ -521,13 +521,14 @@ Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../share
 - **What it does:** Reassigns every movement in this category to the default category, then deletes
   it (one transaction).
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `CATEGORY_DELETE_DEFAULT` (this category is the default — can't delete it),
-  `CATEGORY_NO_DEFAULT` (no default category exists to reassign into — should not occur in practice
-  since one default is always seeded/enforced).
+- **Errors:** `DEFAULT_DELETE` (this category is the default — can't delete it),
+  `DEFAULT_MISSING` (no default category to reassign into — can't occur: the `defaults` row can't
+  be deleted).
 
 ### `setDefault(id)`
 
-`category:setDefault` — `Promise<void>`. Flips the single global default to `id` (partial unique index enforces exactly one).
+`category:setDefault` — `Promise<void>`. Makes `id` the default category (the `defaults` row holds
+exactly one). Errors: `NOT_FOUND` (no category with that id).
 
 ---
 
@@ -567,11 +568,12 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
   and tag links all go with it (`ON DELETE CASCADE` in the schema) — this is destructive and has no
   undo beyond a full database restore.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `ACCOUNT_DELETE_DEFAULT` — can't delete the default account (set another one as default first).
+- **Errors:** `DEFAULT_DELETE` — can't delete the default account (set another one as default first).
 
 ### `setDefault(id)`
 
-`account:setDefault` — `Promise<void>`.
+`account:setDefault` — `Promise<void>`. Makes `id` the default account (the `defaults` row holds
+exactly one). Errors: `NOT_FOUND` (no account with that id).
 
 ### `getStats()`
 
@@ -634,9 +636,10 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
   own now-orphaned summary rows.
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
-  - `ENVELOPE_DELETE_DEFAULT` — can't delete an account's default envelope.
+  - `DEFAULT_DELETE` — can't delete an account's default envelope.
   - `ENVELOPE_NOT_FOUND` — no envelope with that id.
-  - `ENVELOPE_ACCOUNT_NO_DEFAULT` — the account has no default envelope to reassign into (should not occur normally).
+  - `DEFAULT_MISSING` — the account has no default envelope to reassign into (can't occur: the
+    database refuses an account without one).
 - **Pending implementation (decided 2026-11-28):** refused while any movement, periodic movement or
   transfer links to the envelope (`ENVELOPE_IN_USE`); it no longer reassigns anything. An envelope in
   use is merged instead (`merge` below).
@@ -665,7 +668,8 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 
 ### `setDefault(id)`
 
-`envelope:setDefault` — `Promise<void>`. One default per account (partial unique index).
+`envelope:setDefault` — `Promise<void>`. One default per account (the database guarantees exactly
+one: `rules-enforcement.md`, _Defaults_).
 
 ---
 

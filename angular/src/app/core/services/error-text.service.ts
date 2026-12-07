@@ -49,18 +49,12 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.PERIODIC_DATE_FUTURE]: 'The date cannot be in the future.',
   [AppErrorCode.PERIODIC_ALREADY_INSTANTIATED]: "This month's instance was already created.",
   [AppErrorCode.CATEGORY_NAME_REQUIRED]: 'Category name cannot be empty.',
-  [AppErrorCode.CATEGORY_DELETE_DEFAULT]: 'Cannot delete the default category.',
-  [AppErrorCode.CATEGORY_NO_DEFAULT]: 'Set a default category before deleting any category.',
   [AppErrorCode.CATEGORY_NOT_FOUND]: 'Category not found.',
   [AppErrorCode.ACCOUNT_NAME_REQUIRED]: 'Account name cannot be empty.',
-  [AppErrorCode.ACCOUNT_DELETE_DEFAULT]: 'Cannot delete the default account.',
   [AppErrorCode.ENVELOPE_NAME_REQUIRED]: 'Envelope name cannot be empty.',
   [AppErrorCode.ENVELOPE_ACCOUNT_REQUIRED]: 'An envelope must belong to an account.',
   [AppErrorCode.ENVELOPE_UPDATE_DEFAULT]:
     'Only the budget and savings cap of the default envelope can be changed. Use "Set as default" to change which envelope is the default.',
-  [AppErrorCode.ENVELOPE_DELETE_DEFAULT]: 'Cannot delete the default envelope.',
-  [AppErrorCode.ENVELOPE_ACCOUNT_NO_DEFAULT]:
-    'Set a default envelope for this account before deleting.',
   [AppErrorCode.ENVELOPE_NOT_FOUND]: 'Envelope not found.',
   [AppErrorCode.ENVELOPE_BUDGET_NEGATIVE]: 'Budget cannot be negative.',
   [AppErrorCode.ENVELOPE_MAXSAVINGS_NEGATIVE]: 'Max savings cannot be negative.',

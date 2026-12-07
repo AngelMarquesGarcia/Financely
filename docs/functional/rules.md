@@ -43,7 +43,7 @@ true. In TypeScript the domain types keep them required and `from()` fills in th
 - `description`: optional.
 - `startingBalance`: NOT NULL, whole cents (any sign), FINAL.
 - `creationDate`: NOT NULL, a valid date.
-- `isDefault`: not stored; read from [Defaults](#defaults) (decided 2026-11-25, not implemented).
+- `isDefault`: not stored; read from [Defaults](#defaults) (decided 2026-11-25, implemented 2026-12-07).
 
 **General:**
 
@@ -61,7 +61,7 @@ true. In TypeScript the domain types keep them required and `from()` fills in th
 
 ### Defaults
 
-One row, holding the app-wide defaults (decided 2026-11-25, not implemented).
+One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-07).
 
 - `id`: always 1 (so there's only one row).
 - `accountId`: NOT NULL, → Account.
@@ -114,7 +114,7 @@ One row, holding the app-wide defaults (decided 2026-11-25, not implemented).
 - `emoji`: optional.
 - ~~`envelopeId`~~: to be removed (decided 2026-11-25: categories stay app-wide; only `angular_old`
   used it).
-- `isDefault`: not stored; read from [Defaults](#defaults) (decided 2026-11-25, not implemented).
+- `isDefault`: not stored; read from [Defaults](#defaults) (decided 2026-11-25, implemented 2026-12-07).
 - `movementCount`: not stored; counted when categories are listed.
 
 **General:**

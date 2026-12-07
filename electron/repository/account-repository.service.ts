@@ -5,7 +5,9 @@ import { tables } from '../constants';
 export class AccountRepository {
   private readonly db = DatabaseService.getInstance().db;
 
-  private readonly selectCols = `id, name, description, is_default as isDefault, starting_balance as startingBalance`;
+  /** `isDefault` comes from the `defaults` row (docs/functional/rules-enforcement.md, _Defaults_). */
+  private readonly selectCols = `id, name, description,
+    id = (SELECT account_id FROM ${tables.defaults}) as isDefault, starting_balance as startingBalance`;
 
   insertAccount(account: Omit<AccountT, 'id' | 'isDefault'>): number | bigint {
     return this.db
@@ -30,9 +32,9 @@ export class AccountRepository {
   }
 
   getDefaultId(): number | undefined {
-    const row = this.db
-      .prepare(`SELECT id FROM ${tables.accounts} WHERE is_default = 1 LIMIT 1`)
-      .get() as { id: number } | undefined;
+    const row = this.db.prepare(`SELECT account_id as id FROM ${tables.defaults}`).get() as
+      | { id: number }
+      | undefined;
     return row?.id;
   }
 
@@ -49,26 +51,16 @@ export class AccountRepository {
   }
 
   deleteAccount(id: number): boolean {
-    return (
-      this.db.prepare(`DELETE FROM ${tables.accounts} WHERE id = ? AND is_default = 0`).run(id)
-        .changes === 1
-    );
+    return this.db.prepare(`DELETE FROM ${tables.accounts} WHERE id = ?`).run(id).changes === 1;
   }
 
   isDefault(id: number): boolean {
-    const row = this.db
-      .prepare(`SELECT is_default as isDefault FROM ${tables.accounts} WHERE id = ?`)
-      .get(id) as { isDefault: number } | undefined;
-    return row?.isDefault === 1;
+    return this.getDefaultId() === id;
   }
 
-  /** Sets the given account as the only default. Transactional. */
+  /** Makes the account the default: one write to the `defaults` row. */
   setDefault(id: number): void {
-    const tx = this.db.transaction((targetId: number) => {
-      this.db.prepare(`UPDATE ${tables.accounts} SET is_default = 0 WHERE is_default = 1`).run();
-      this.db.prepare(`UPDATE ${tables.accounts} SET is_default = 1 WHERE id = ?`).run(targetId);
-    });
-    tx(id);
+    this.db.prepare(`UPDATE ${tables.defaults} SET account_id = ?`).run(id);
   }
 
   getStats(): AccountStats {

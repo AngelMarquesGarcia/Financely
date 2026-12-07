@@ -46,12 +46,19 @@ export class AccountService {
 
   delete(id: number): boolean {
     if (accountRepository.isDefault(id)) {
-      throw new AppError(AppErrorCode.ACCOUNT_DELETE_DEFAULT);
+      throw new AppError(AppErrorCode.DEFAULT_DELETE, {
+        details: [{ entity: 'Account', field: 'id', value: id }],
+      });
     }
     return accountRepository.deleteAccount(id);
   }
 
   setDefault(id: number): void {
+    if (!accountRepository.getAccountById(id)) {
+      throw new AppError(AppErrorCode.NOT_FOUND, {
+        details: [{ entity: 'Account', field: 'id', value: id }],
+      });
+    }
     accountRepository.setDefault(id);
   }
 

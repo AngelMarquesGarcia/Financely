@@ -31,9 +31,9 @@ describe('DatabaseService — lifecycle', () => {
   it('migrate() is idempotent and seeds Uncategorized as the default category', () => {
     svc().migrate();
     svc().migrate();
-    const defaults = svc().db.prepare(`SELECT name FROM categories WHERE is_default = 1`).all() as {
-      name: string;
-    }[];
+    const defaults = svc()
+      .db.prepare(`SELECT c.name FROM categories c JOIN defaults d ON d.category_id = c.id`)
+      .all() as { name: string }[];
     expect(defaults).toEqual([{ name: 'Uncategorized' }]);
     expect(count('movements')).toBe(0); // migrate does NOT seed demo data
   });
@@ -77,7 +77,8 @@ describe('DatabaseService — backup & restore', () => {
 
     svc().restore(backupPath);
     expect(count('movements')).toBe(seeded);
-  });
+    // The online backup copies the file in steps: under the full parallel run it can pass 5 s.
+  }, 20_000);
 
   it('rejects a file that is not one of our databases', () => {
     const badPath = path.join(tmpDir, 'not-a-db.txt');

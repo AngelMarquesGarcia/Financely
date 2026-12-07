@@ -34,9 +34,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
   it('delete refuses when the target is the default envelope', () => {
     const defaultEnv = envelopeService.getAll().find((e) => e.isDefault);
     expect(defaultEnv).toBeDefined();
-    expect(() => envelopeService.delete(defaultEnv!.id)).toThrow(
-      AppErrorCode.ENVELOPE_DELETE_DEFAULT,
-    );
+    expect(() => envelopeService.delete(defaultEnv!.id)).toThrow(AppErrorCode.DEFAULT_DELETE);
   });
 
   it('delete reassigns movements to the account default and removes the envelope', () => {

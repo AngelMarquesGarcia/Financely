@@ -48,6 +48,18 @@ function invoke(fn: (...args: any[]) => unknown) {
   return listeners.get(Channels.ACCOUNT_GET_ALL)!({ sender: {} });
 }
 
+/** A new account with its default envelope (an account can't exist without one). Call it inside a
+ *  transaction: the account's foreign key to the envelope is checked at the COMMIT. */
+function insertAccount(name: string): number {
+  const id = Number(
+    db().prepare(`INSERT INTO ${tables.accounts} (name) VALUES (?)`).run(name).lastInsertRowid,
+  );
+  db()
+    .prepare(`INSERT INTO ${tables.envelopes} (name, account_id, is_default) VALUES (?, ?, 1)`)
+    .run(`${name} envelope`, id);
+  return id;
+}
+
 const accountCount = () =>
   (db().prepare(`SELECT COUNT(*) AS n FROM ${tables.accounts}`).get() as { n: number }).n;
 
@@ -56,8 +68,8 @@ function movementAndOtherAccount(): { id: number; accountId: number; otherAccoun
   const row = db()
     .prepare(`SELECT id, account_id AS accountId FROM ${tables.movements} LIMIT 1`)
     .get() as { id: number; accountId: number };
-  const other = db().prepare(`INSERT INTO ${tables.accounts} (name) VALUES ('Other')`).run();
-  return { ...row, otherAccountId: Number(other.lastInsertRowid) };
+  const otherAccountId = DatabaseService.getInstance().transaction(() => insertAccount('Other'));
+  return { ...row, otherAccountId };
 }
 
 describe('handle with a real database', () => {
@@ -66,7 +78,7 @@ describe('handle with a real database', () => {
   it('undoes every write of a request that throws', async () => {
     const before = accountCount();
     const result = await invoke(() => {
-      db().prepare(`INSERT INTO ${tables.accounts} (name) VALUES ('Written then undone')`).run();
+      insertAccount('Written then undone');
       throw new Error('fails after writing');
     });
     expect(result).toMatchObject({ ok: false, code: AppErrorCode.UNKNOWN });
@@ -77,7 +89,7 @@ describe('handle with a real database', () => {
     const before = accountCount();
     await invoke(() => {
       DatabaseService.getInstance().transaction(() => {
-        db().prepare(`INSERT INTO ${tables.accounts} (name) VALUES ('Nested')`).run();
+        insertAccount('Nested');
       });
       throw new Error('fails after the nested transaction committed its savepoint');
     });
@@ -86,7 +98,7 @@ describe('handle with a real database', () => {
 
   it('keeps the writes of a request that works', async () => {
     const before = accountCount();
-    await invoke(() => db().prepare(`INSERT INTO ${tables.accounts} (name) VALUES ('Kept')`).run());
+    await invoke(() => insertAccount('Kept'));
     expect(accountCount()).toBe(before + 1);
   });
 });

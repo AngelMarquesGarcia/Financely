@@ -868,3 +868,18 @@ Primeros pasos del plan de [implementation-plan.md](implementation-plan.md) (1.1
 - **Códigos genéricos nuevos** (`FIELD_REQUIRED`, `FIELD_INVALID`, `FIELD_FINAL`, `DUPLICATE`, `ID_INVALID`…). `MOVEMENT_ID_INVALID` se sustituye por `ID_INVALID`, que ahora comprueban todos los handlers en cada id que reciben (`validId`).
 - **Primera regla de punta a punta:** el campo `accountId` de un movimiento no puede cambiar. El servicio lo comprueba antes de escribir y un trigger de SQLite lo impide si algo se lo salta; las dos vías llegan al usuario con el mismo código y el mismo texto. Nuevo caso en `/test/logging-and-errors`.
 - Tests nuevos: transacciones contra una base de datos real, la traducción de errores de SQLite, los ids, las plantillas del frontend.
+
+---
+
+## 07/12/2026
+
+### Reglas: valores por defecto en la base de datos
+
+Paso 1.4 de [implementation-plan.md](implementation-plan.md).
+
+- **Cuenta y categoría por defecto en la tabla `defaults`** (una sola fila), que sustituye las columnas `is_default` de ambas. Los repositorios leen `isDefault` de ella y `setDefault` es una sola escritura. La base de datos impide borrar la fila, dejarla vacía o apuntarla a algo que no existe.
+- **Sobre por defecto garantizado:** una columna calculada (`default_for`) con el id de la cuenta solo en el sobre por defecto, única, y una clave foránea diferida desde la cuenta hacia ella. Toda cuenta tiene exactamente un sobre por defecto, comprobado al confirmar la transacción.
+- **Triggers** que dan su código a los borrados prohibidos (`DEFAULT_DELETE`, `DEFAULT_MISSING`); las claves foráneas quedan detrás. Los servicios usan los códigos nuevos y comprueban que el id de `setDefault` existe (`NOT_FOUND`).
+- Las filas iniciales (cuenta, sobre, categoría y `defaults`) se crean en una transacción. `dropAllTables` también va en una, y `restore` quita los triggers de borrado mientras sustituye las filas.
+- **Base de datos antigua:** si una tabla no coincide con el esquema, la app no arranca y pide borrar la base de datos (no hay migraciones mientras la versión sea 1).
+- Tests nuevos: cada garantía de las dos tablas de _Defaults_ en `rules-enforcement.md`, con una escritura directa que intenta romperla.

@@ -5,8 +5,11 @@ import { tables } from '../constants';
 export class CategoryRepository {
   private readonly db = DatabaseService.getInstance().db;
 
-  private readonly selectCols = `id, name, color, emoji, envelope_id as envelopeId, is_default as isDefault`;
-  private readonly selectColsWithCount = `c.id, c.name, c.color, c.emoji, c.envelope_id as envelopeId, c.is_default as isDefault, COUNT(m.id) as movementCount`;
+  /** `isDefault` comes from the `defaults` row (docs/functional/rules-enforcement.md, _Defaults_). */
+  private readonly selectCols = `id, name, color, emoji, envelope_id as envelopeId,
+    id = (SELECT category_id FROM ${tables.defaults}) as isDefault`;
+  private readonly selectColsWithCount = `c.id, c.name, c.color, c.emoji, c.envelope_id as envelopeId,
+    c.id = (SELECT category_id FROM ${tables.defaults}) as isDefault, COUNT(m.id) as movementCount`;
 
   insertCategory(cat: Omit<CategoryT, 'id' | 'isDefault'>): number | bigint {
     const stmt = this.db.prepare(
@@ -52,27 +55,20 @@ export class CategoryRepository {
   }
 
   isDefault(id: number): boolean {
-    const row = this.db
-      .prepare(`SELECT is_default as isDefault FROM ${tables.categories} WHERE id = ?`)
-      .get(id) as { isDefault: number } | undefined;
-    return row?.isDefault === 1;
+    return this.getDefault() === id;
   }
 
-  /** Returns the id of the default category, or undefined if none is set. */
+  /** Returns the id of the default category, or undefined if there's no `defaults` row. */
   getDefault(): number | undefined {
-    const row = this.db
-      .prepare(`SELECT id FROM ${tables.categories} WHERE is_default = 1 LIMIT 1`)
-      .get() as { id: number } | undefined;
+    const row = this.db.prepare(`SELECT category_id as id FROM ${tables.defaults}`).get() as
+      | { id: number }
+      | undefined;
     return row?.id;
   }
 
-  /** Sets the given category as the only default. Transactional. */
+  /** Makes the category the default: one write to the `defaults` row. */
   setDefault(id: number): void {
-    const tx = this.db.transaction((targetId: number) => {
-      this.db.prepare(`UPDATE ${tables.categories} SET is_default = 0 WHERE is_default = 1`).run();
-      this.db.prepare(`UPDATE ${tables.categories} SET is_default = 1 WHERE id = ?`).run(targetId);
-    });
-    tx(id);
+    this.db.prepare(`UPDATE ${tables.defaults} SET category_id = ?`).run(id);
   }
 
   /** Reassigns all movements from one category to another. */
