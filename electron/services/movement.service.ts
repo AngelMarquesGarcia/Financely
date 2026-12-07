@@ -163,6 +163,14 @@ export class MovementService {
     // The split (and thus the affected envelopes) may change, so collect both the old and new
     // periods and refresh the union. Old envelopes recompute without the movement; new ones gain it.
     const stored = movementRepository.getMovementById(movement.id);
+    // Nothing owned by an account moves to another (docs/functional/rules.md); the database's trigger
+    // is the fallback.
+    if (stored != undefined && movement.accountId !== stored.accountId) {
+      throw new AppError(AppErrorCode.FIELD_FINAL, {
+        details: [{ entity: 'Movement', field: 'accountId', value: movement.accountId }],
+        message: `movement ${movement.id} is in account ${stored.accountId}`,
+      });
+    }
     // A parented movement must remain a valid compound child through the edit (D2/D6/D12).
     if (stored?.parentId != null) this.assertCompoundChildStillValid(stored, movement);
     // An edit that leaves cash flow untouched (only isAnomalous / name / concept / category / notes
@@ -207,8 +215,13 @@ export class MovementService {
   }
 
   deleteMany(ids: number[]): number {
-    if (!Array.isArray(ids) || ids.some((id) => !Number.isInteger(id) || id <= 0)) {
-      throw new AppError(AppErrorCode.MOVEMENT_ID_INVALID);
+    const invalid = Array.isArray(ids)
+      ? ids.find((id) => !Number.isInteger(id) || id <= 0)
+      : String(ids);
+    if (invalid !== undefined) {
+      throw new AppError(AppErrorCode.ID_INVALID, {
+        details: [{ entity: 'Movement', field: 'id', value: invalid }],
+      });
     }
     const periods = new Map<string, Period>();
     const parentIds = new Set<number>();

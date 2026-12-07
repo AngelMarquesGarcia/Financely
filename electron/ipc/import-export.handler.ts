@@ -1,7 +1,7 @@
 import { dialog, BrowserWindow } from 'electron';
 import * as fs from 'fs';
 import { Channels } from './channels';
-import { handle } from './ipc-utils';
+import { handle, validId } from './ipc-utils';
 import { importExportService } from '../services/import-export.service';
 import { MovementDraftT, MovementFilter } from '@shared/types';
 
@@ -33,16 +33,17 @@ function pickSavePath(event, title: string, defaultName: string): string | undef
 
 export function registerImportExportHandlers(): void {
   handle(Channels.IMPORT_EXPORT_PREVIEW, (event, arg: { targetAccountId: number }) => {
+    const accountId = validId(arg?.targetAccountId, 'Account');
     const filePath = pickOpenPath(event, 'Import movements from CSV');
     if (!filePath) return null;
     const content = fs.readFileSync(filePath, 'utf8');
-    return importExportService.previewImport(content, arg.targetAccountId);
+    return importExportService.previewImport(content, accountId);
   });
 
   handle(
     Channels.IMPORT_EXPORT_COMMIT,
     (_event, arg: { drafts: MovementDraftT[]; targetAccountId: number }) =>
-      importExportService.commitImport(arg.drafts, arg.targetAccountId),
+      importExportService.commitImport(arg.drafts, validId(arg?.targetAccountId, 'Account')),
   );
 
   handle(Channels.IMPORT_EXPORT_EXPORT, (event, filter?: MovementFilter) => {

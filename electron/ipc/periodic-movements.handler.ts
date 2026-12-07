@@ -1,5 +1,5 @@
 import { Channels } from './channels';
-import { found, handle } from './ipc-utils';
+import { found, handle, validId, validIds } from './ipc-utils';
 import { AppErrorCode } from '@shared/error-codes';
 import { periodicMovementService } from '../services/periodic-movement.service';
 import { PeriodicMovementT } from '@shared/types';
@@ -11,29 +11,37 @@ type NewTemplate = Omit<
 
 export function registerPeriodicMovementHandlers(): void {
   handle(Channels.PERIODIC_CREATE, (_event, arg: { template: NewTemplate; tagIds: number[] }) =>
-    periodicMovementService.create(arg.template, arg.tagIds),
+    periodicMovementService.create(arg.template, validIds(arg?.tagIds ?? [], 'Tag')),
   );
 
   handle(Channels.PERIODIC_GET_ALL, (_event) => periodicMovementService.getAll());
 
   handle(Channels.PERIODIC_GET_BY_ID, (_event, id: number) =>
-    found(periodicMovementService.getById(id), AppErrorCode.PERIODIC_NOT_FOUND, id),
+    found(
+      periodicMovementService.getById(validId(id, 'PeriodicMovement')),
+      AppErrorCode.PERIODIC_NOT_FOUND,
+      id,
+    ),
   );
 
   handle(Channels.PERIODIC_GET_TAGS, (_event, id: number) =>
-    periodicMovementService.getTagsForPeriodicMovement(id),
+    periodicMovementService.getTagsForPeriodicMovement(validId(id, 'PeriodicMovement')),
   );
 
   handle(
     Channels.PERIODIC_UPDATE,
-    (_event, arg: { template: PeriodicMovementT; tagIds: number[] }) =>
-      periodicMovementService.update(arg.template, arg.tagIds),
+    (_event, arg: { template: PeriodicMovementT; tagIds: number[] }) => {
+      validId(arg?.template?.id, 'PeriodicMovement');
+      return periodicMovementService.update(arg.template, validIds(arg.tagIds ?? [], 'Tag'));
+    },
   );
 
-  handle(Channels.PERIODIC_DELETE, (_event, id: number) => periodicMovementService.delete(id));
+  handle(Channels.PERIODIC_DELETE, (_event, id: number) =>
+    periodicMovementService.delete(validId(id, 'PeriodicMovement')),
+  );
 
   handle(Channels.PERIODIC_SET_ACTIVE, (_event, arg: { id: number; active: boolean }) =>
-    periodicMovementService.setActive(arg.id, arg.active),
+    periodicMovementService.setActive(validId(arg?.id, 'PeriodicMovement'), arg.active),
   );
 
   handle(Channels.PERIODIC_RUN_DUE, (_event) => periodicMovementService.generateDueForAll());
@@ -45,7 +53,7 @@ export function registerPeriodicMovementHandlers(): void {
       arg: { id: number; date?: Date; amountCents?: number; envelopeIdMap?: Map<number, number> },
     ) =>
       periodicMovementService.instantiateCurrentMonthEarly(
-        arg.id,
+        validId(arg?.id, 'PeriodicMovement'),
         arg.date,
         arg.amountCents,
         arg.envelopeIdMap,
@@ -53,7 +61,7 @@ export function registerPeriodicMovementHandlers(): void {
   );
 
   handle(Channels.PERIODIC_SKIP_CURRENT, (_event, id: number) =>
-    periodicMovementService.skipCurrentMonth(id),
+    periodicMovementService.skipCurrentMonth(validId(id, 'PeriodicMovement')),
   );
 
   handle(
@@ -63,7 +71,7 @@ export function registerPeriodicMovementHandlers(): void {
       arg: { id: number; date: Date; amountCents?: number; envelopeIdMap?: Map<number, number> },
     ) =>
       periodicMovementService.createAdditionalInstance(
-        arg.id,
+        validId(arg?.id, 'PeriodicMovement'),
         arg.date,
         arg.amountCents,
         arg.envelopeIdMap,

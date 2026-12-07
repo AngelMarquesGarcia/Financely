@@ -16,4 +16,20 @@ describe('unwrap (IPC envelope)', () => {
       expect(e).toMatchObject({ code: AppErrorCode.BACKUP_FAILED, severity: 'warning' });
     }
   });
+
+  it('keeps the details and reason the backend sent', () => {
+    const details = [{ entity: 'Movement', field: 'accountId', value: 2 }];
+    try {
+      unwrap({
+        ok: false,
+        code: AppErrorCode.FIELD_FINAL,
+        severity: 'error',
+        details,
+        reason: 'r',
+      });
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toMatchObject({ code: AppErrorCode.FIELD_FINAL, details, reason: 'r' });
+    }
+  });
 });

@@ -234,6 +234,7 @@ export type DevFailure =
   | 'app-error-with-message'
   | 'app-error-with-cause'
   | 'constraint'
+  | 'db-rule'
   | 'unexpected'
   | 'unexpected-async'
   | 'outside-request'

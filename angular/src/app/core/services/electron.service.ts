@@ -15,7 +15,7 @@ export class ElectronService {
    * Turns a backend call into an Observable of its data. The backend answers every call with an
    * envelope (IpcResult). Unwrapping happens on the Promise itself, so it runs once whether or not
    * anyone subscribes: on success the Observable emits the data; on failure it errors with an
-   * AppError rebuilt from the code and severity the backend sent. A subscriber's `error:` callback
+   * AppError rebuilt from the code, severity, details and reason the backend sent. A subscriber's `error:` callback
    * gets it; with no subscriber, the global ErrorHandler does (docs/functional/error-handling.md).
    * Calls start right away, not on subscribe.
    */
@@ -81,5 +81,9 @@ export class ElectronService {
 /** Envelope → its data, or throws the AppError the backend described. */
 export function unwrap<T>(result: IpcResult<T>): T {
   if (result.ok) return result.data;
-  throw new AppError(result.code, { severity: result.severity });
+  throw new AppError(result.code, {
+    severity: result.severity,
+    details: result.details,
+    reason: result.reason,
+  });
 }

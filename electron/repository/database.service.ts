@@ -67,6 +67,17 @@ export class DatabaseService {
   }
 
   /**
+   * Runs `fn` in one transaction: committed if it returns, rolled back if it throws. A transaction
+   * opened inside it (a repository's own) becomes a savepoint, so the outer one still decides.
+   * `fn` must be synchronous: better-sqlite3 transactions can't span an `await` (it throws if `fn`
+   * returns a promise). The IPC wrapper runs every request in one (docs/functional/rules-enforcement.md,
+   * _Transactions_).
+   */
+  transaction<T>(fn: () => T): T {
+    return this.db.transaction(fn)();
+  }
+
+  /**
    * Runs on every app start. Idempotent and non-destructive: creates any missing tables/indexes and
    * seeds the minimal defaults the app needs to function, preserving existing data. Populating the app
    * with demo data (and wiping it) is now explicit and front-triggered via `createExampleData()` /
@@ -156,6 +167,18 @@ export class DatabaseService {
     this.db
       .prepare(
         `CREATE UNIQUE INDEX IF NOT EXISTS uq_category_default ON ${tables.categories}(is_default) WHERE is_default = 1`,
+      )
+      .run();
+    //#endregion
+
+    //#region Triggers: rules the database enforces (docs/functional/rules-enforcement.md, Per code)
+    // Each RAISE text is `CODE:Entity.field`, which sqlite-errors.ts maps back to the AppError.
+    this.db
+      .prepare(
+        `CREATE TRIGGER IF NOT EXISTS final_movement_account_id
+           BEFORE UPDATE OF account_id ON ${tables.movements}
+           WHEN NEW.account_id IS NOT OLD.account_id
+           BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Movement.accountId'); END`,
       )
       .run();
     //#endregion

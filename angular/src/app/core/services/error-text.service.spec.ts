@@ -18,6 +18,31 @@ describe('ErrorTextService', () => {
     );
   });
 
+  it("fills the code's template with the details", () => {
+    const final = new AppError(AppErrorCode.FIELD_FINAL, {
+      details: [{ entity: 'Movement', field: 'accountId', value: 2 }],
+    });
+    expect(service.describe(final)).toBe('Attempted to modify Movement.accountId.');
+
+    const duplicate = new AppError(AppErrorCode.DUPLICATE, {
+      details: [{ entity: 'Account', field: 'name', value: 'Savings' }],
+    });
+    expect(service.describe(duplicate)).toBe('Account with name = "Savings" already exists.');
+
+    const invalid = new AppError(AppErrorCode.FIELD_INVALID, {
+      details: [{ entity: 'Movement', field: 'quantityCents', value: -5 }],
+      reason: 'a positive whole number of cents',
+    });
+    expect(service.describe(invalid)).toBe(
+      'Movement.quantityCents = -5 needs to be a positive whole number of cents.',
+    );
+  });
+
+  it("falls back to the code's text when the details don't fill the template", () => {
+    const fk = new AppError(AppErrorCode.REFERENCE_INVALID);
+    expect(service.describe(fk)).toBe(service.text(AppErrorCode.REFERENCE_INVALID));
+  });
+
   it('describes anything else with the generic text', () => {
     expect(service.describe(new Error('boom'))).toBe('Something went wrong.');
     expect(service.describe('a string')).toBe('Something went wrong.');

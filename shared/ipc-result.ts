@@ -1,10 +1,19 @@
-import type { AppErrorCode, ErrorSeverity } from './error-codes';
+import type { AppErrorCode, ErrorDetail, ErrorSeverity } from './error-codes';
 
 /** A call that worked: what the handler returned. */
 export type IpcSuccess<T> = { ok: true; data: T };
 
-/** A call that failed: which error, and how serious. Never carries internals (stack, SQL, paths). */
-export type IpcFailure = { ok: false; code: AppErrorCode; severity: ErrorSeverity };
+/**
+ * A call that failed: which error, how serious, and what it's about (details and reason, only when
+ * the error has them). Never carries internals (stack, SQL, paths).
+ */
+export type IpcFailure = {
+  ok: false;
+  code: AppErrorCode;
+  severity: ErrorSeverity;
+  details?: ErrorDetail[];
+  reason?: string;
+};
 
 /**
  * What every IPC call resolves to (the envelope). The backend's `handle()` builds it

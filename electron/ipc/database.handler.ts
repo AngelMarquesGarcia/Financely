@@ -13,42 +13,52 @@ const DB_FILTERS = [{ name: 'SQLite Database', extensions: ['db'] }];
  * and must never be surfaced as normal user actions.
  */
 export function registerDatabaseHandlers(): void {
-  handle(Channels.DB_BACKUP, async (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const options: Electron.SaveDialogSyncOptions = {
-      title: 'Back up database',
-      defaultPath: 'financely-backup.db',
-      filters: DB_FILTERS,
-    };
-    const savePath = win
-      ? dialog.showSaveDialogSync(win, options)
-      : dialog.showSaveDialogSync(options);
-    if (!savePath) return null;
-    try {
-      await DatabaseService.getInstance().backup(savePath);
-    } catch (e) {
-      // Logged by the ipc wrapper, with `e` as its cause.
-      throw new AppError(AppErrorCode.BACKUP_FAILED, { cause: e });
-    }
-    return savePath;
-  });
+  // Async (the backup API), so it can't run in a transaction; it only reads.
+  handle(
+    Channels.DB_BACKUP,
+    async (event) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      const options: Electron.SaveDialogSyncOptions = {
+        title: 'Back up database',
+        defaultPath: 'financely-backup.db',
+        filters: DB_FILTERS,
+      };
+      const savePath = win
+        ? dialog.showSaveDialogSync(win, options)
+        : dialog.showSaveDialogSync(options);
+      if (!savePath) return null;
+      try {
+        await DatabaseService.getInstance().backup(savePath);
+      } catch (e) {
+        // Logged by the ipc wrapper, with `e` as its cause.
+        throw new AppError(AppErrorCode.BACKUP_FAILED, { cause: e });
+      }
+      return savePath;
+    },
+    { transaction: false },
+  );
 
-  handle(Channels.DB_RESTORE, (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const options: Electron.OpenDialogSyncOptions = {
-      title: 'Restore database from backup',
-      filters: DB_FILTERS,
-      properties: ['openFile'],
-    };
-    const result = win
-      ? dialog.showOpenDialogSync(win, options)
-      : dialog.showOpenDialogSync(options);
-    const filePath = result?.[0];
-    if (!filePath) return false;
-    // Throws RESTORE_INVALID_FILE (an AppError) when the file isn't one of our databases.
-    DatabaseService.getInstance().restore(filePath);
-    return true;
-  });
+  // ATTACH can't run inside a transaction; restore opens its own around the copy.
+  handle(
+    Channels.DB_RESTORE,
+    (event) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      const options: Electron.OpenDialogSyncOptions = {
+        title: 'Restore database from backup',
+        filters: DB_FILTERS,
+        properties: ['openFile'],
+      };
+      const result = win
+        ? dialog.showOpenDialogSync(win, options)
+        : dialog.showOpenDialogSync(options);
+      const filePath = result?.[0];
+      if (!filePath) return false;
+      // Throws RESTORE_INVALID_FILE (an AppError) when the file isn't one of our databases.
+      DatabaseService.getInstance().restore(filePath);
+      return true;
+    },
+    { transaction: false },
+  );
 
   handle(Channels.DB_DROP_ALL, () => {
     // Wipe, then recreate an empty schema with the minimal defaults so the app stays functional.

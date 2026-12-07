@@ -1,5 +1,5 @@
 import { Channels } from './channels';
-import { handle } from './ipc-utils';
+import { handle, validId } from './ipc-utils';
 import { transferService } from '../services/transfer.service';
 
 export function registerTransferHandlers(): void {
@@ -29,8 +29,10 @@ export function registerTransferHandlers(): void {
   handle(Channels.TRANSFER_GET_ALL, (_event) => transferService.getAll());
 
   handle(Channels.TRANSFER_GET_FOR_ENVELOPE, (_event, envelopeId: number) =>
-    transferService.getForEnvelope(envelopeId),
+    transferService.getForEnvelope(validId(envelopeId, 'Envelope')),
   );
 
-  handle(Channels.TRANSFER_DELETE, (_event, id: number) => transferService.delete(id));
+  handle(Channels.TRANSFER_DELETE, (_event, id: number) =>
+    transferService.delete(validId(id, 'Transfer')),
+  );
 }

@@ -99,8 +99,15 @@ export class LoggingAndErrorsTestComponent {
         },
         {
           label: 'Constraint error (simulated)',
-          expect: "Warning toast, CONSTRAINT_VIOLATION. Terminal: [info] with SQLite's message.",
+          expect:
+            'Warning toast "test with the same name already exists." (DUPLICATE, mapped from a SQLite UNIQUE error). Terminal: [info] AppError: DUPLICATE test.name ← Error: UNIQUE constraint failed…',
           run: () => this.unhandled('constraint'),
+        },
+        {
+          label: 'Database rule (a real trigger)',
+          expect:
+            'Error toast "Attempted to modify Movement.accountId." (FIELD_FINAL). Terminal: [error] AppError: FIELD_FINAL Movement.accountId ← SqliteError: FIELD_FINAL:Movement.accountId. Needs a movement in the database; nothing is changed.',
+          run: () => this.unhandled('db-rule'),
         },
         {
           label: 'Unexpected error · UNKNOWN',

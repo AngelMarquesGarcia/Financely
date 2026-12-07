@@ -1,10 +1,24 @@
 export const AppErrorCode = {
+  // Generic: one code per family of rules, the entity and field in the details
+  // (docs/functional/rules.md, Rules inventory). Replacing the specific codes below, entity by entity.
+  FIELD_REQUIRED: 'FIELD_REQUIRED',
+  FIELD_INVALID: 'FIELD_INVALID',
+  FIELDS_INCOMPLETE: 'FIELDS_INCOMPLETE',
+  FIELD_FINAL: 'FIELD_FINAL',
+  REFERENCE_INVALID: 'REFERENCE_INVALID',
+  REFERENCE_CROSS_ACCOUNT: 'REFERENCE_CROSS_ACCOUNT',
+  DUPLICATE: 'DUPLICATE',
+  NOT_FOUND: 'NOT_FOUND',
+  ID_INVALID: 'ID_INVALID',
+  DEFAULT_DELETE: 'DEFAULT_DELETE',
+  DEFAULT_MISSING: 'DEFAULT_MISSING',
+  SPLIT_SUM_MISMATCH: 'SPLIT_SUM_MISMATCH',
+  // Specific
   MOVEMENT_NAME_REQUIRED: 'MOVEMENT_NAME_REQUIRED',
   MOVEMENT_AMOUNT_INVALID: 'MOVEMENT_AMOUNT_INVALID',
   MOVEMENT_DATE_INVALID: 'MOVEMENT_DATE_INVALID',
   MOVEMENT_CATEGORY_REQUIRED: 'MOVEMENT_CATEGORY_REQUIRED',
   MOVEMENT_ENVELOPE_REQUIRED: 'MOVEMENT_ENVELOPE_REQUIRED',
-  MOVEMENT_ID_INVALID: 'MOVEMENT_ID_INVALID',
   MOVEMENT_PREVIOUS_MONTH_TENTATIVE: 'MOVEMENT_PREVIOUS_MONTH_TENTATIVE',
   MOVEMENT_NOT_TENTATIVE: 'MOVEMENT_NOT_TENTATIVE',
   MOVEMENT_SPLIT_SUM_MISMATCH: 'MOVEMENT_SPLIT_SUM_MISMATCH',
@@ -79,22 +93,33 @@ export type AppErrorCode = (typeof AppErrorCode)[keyof typeof AppErrorCode];
  * the level the backend logs it at (SEVERITY_LOG_LEVEL in logging.ts). `warning`: the user did
  * something the data refuses and can fix it (a duplicate name, pending tentatives, a bad file).
  * `error`: the code is wrong, the frontend's (a request it shouldn't have sent) or the backend's (a
- * failure). See the kinds in docs/functional/logging.md (_Error kinds_).
+ * failure). See the faults in docs/functional/logging.md (_Fault_).
  */
 export type ErrorSeverity = 'warning' | 'error';
 
 /**
  * Default severity of each code; a throw can override it. A Record over every code, so adding a code
- * without a severity doesn't compile. Each code's kind (content → warning; shape, failure → error)
- * is in docs/functional/logging.md (_Kind of each code_).
+ * without a severity doesn't compile. It follows the code's fault (user → warning; frontend, backend
+ * → error), given in docs/functional/rules.md (_Rules inventory_).
  */
 export const ERROR_SEVERITY: Record<AppErrorCode, ErrorSeverity> = {
+  FIELD_REQUIRED: 'error',
+  FIELD_INVALID: 'error',
+  FIELDS_INCOMPLETE: 'error',
+  FIELD_FINAL: 'error',
+  REFERENCE_INVALID: 'error',
+  REFERENCE_CROSS_ACCOUNT: 'error',
+  DUPLICATE: 'warning',
+  NOT_FOUND: 'error',
+  ID_INVALID: 'error',
+  DEFAULT_DELETE: 'error',
+  DEFAULT_MISSING: 'error',
+  SPLIT_SUM_MISMATCH: 'error',
   MOVEMENT_NAME_REQUIRED: 'error',
   MOVEMENT_AMOUNT_INVALID: 'error',
   MOVEMENT_DATE_INVALID: 'error',
   MOVEMENT_CATEGORY_REQUIRED: 'error',
   MOVEMENT_ENVELOPE_REQUIRED: 'error',
-  MOVEMENT_ID_INVALID: 'error',
   MOVEMENT_PREVIOUS_MONTH_TENTATIVE: 'warning',
   MOVEMENT_NOT_TENTATIVE: 'error',
   MOVEMENT_SPLIT_SUM_MISMATCH: 'error',
@@ -156,10 +181,24 @@ export const ERROR_SEVERITY: Record<AppErrorCode, ErrorSeverity> = {
   IMPORT_MISSING_COLUMNS: 'warning',
   BACKUP_FAILED: 'error',
   RESTORE_INVALID_FILE: 'warning',
-  CONSTRAINT_VIOLATION: 'warning',
+  CONSTRAINT_VIOLATION: 'error',
   INTEGRITY_CHECK_FAILED: 'error',
   UNKNOWN: 'error',
 };
+
+/** A value in an error's details. Plain values only: they cross IPC. */
+export type ErrorDetailValue = string | number | boolean | null;
+
+/**
+ * What an error is about: an entity, one of its fields, the value it had; each part optional. Built
+ * into the message the user sees by the frontend, from the code's template
+ * (docs/functional/error-handling.md, _Error details_).
+ */
+export interface ErrorDetail {
+  entity?: string;
+  field?: string;
+  value?: ErrorDetailValue;
+}
 
 export interface AppErrorOptions {
   /** Overrides the code's default severity (ERROR_SEVERITY) for this throw. */
@@ -167,29 +206,53 @@ export interface AppErrorOptions {
   /** The error we caught and turned into this code (the standard Error option). Logged with it. */
   cause?: unknown;
   /**
-   * What our own check found, for the log: ids and counts only, no personal data. Goes after the
-   * code in Error.message. Generic codes (INTEGRITY_CHECK_FAILED) always carry one.
+   * What our own check found, for the log: mostly ids and counts, no movement names or notes. Goes
+   * after the code in Error.message. Generic codes (INTEGRITY_CHECK_FAILED) always carry one.
    */
   message?: string;
+  /** What the error is about. Crosses to the renderer, and goes in Error.message (so in the log). */
+  details?: ErrorDetail[];
+  /** Why, where the code's message needs it (FIELD_INVALID: what the value needs to be). */
+  reason?: string;
 }
 
 /**
- * The error services throw for anything expected. Its message is the code (plus the message
- * option, if any). Only code and severity cross to the renderer, which rebuilds the AppError from
- * them (ElectronService); cause and message stay in the main process, in its log.
+ * The error services throw for anything expected. Its message is the code, then its details and
+ * reason, then the message option (`FIELD_FINAL Movement.accountId=2: movement 12`). Code, severity,
+ * details and reason cross to the renderer, which rebuilds the AppError from them (ElectronService);
+ * cause and message stay in the main process, in its log.
  */
 export class AppError extends Error {
   readonly severity: ErrorSeverity;
+  readonly details: ErrorDetail[];
+  readonly reason?: string;
 
   constructor(
     public readonly code: AppErrorCode,
     options: AppErrorOptions = {},
   ) {
+    const about = describeDetails(options.details ?? [], options.reason);
+    const head = about ? `${code} ${about}` : code;
     super(
-      options.message ? `${code}: ${options.message}` : code,
+      options.message ? `${head}: ${options.message}` : head,
       options.cause !== undefined ? { cause: options.cause } : undefined,
     );
     this.name = 'AppError';
     this.severity = options.severity ?? ERROR_SEVERITY[code];
+    this.details = options.details ?? [];
+    if (options.reason !== undefined) this.reason = options.reason;
   }
+}
+
+/** Details and reason as one line for the log: `Movement.accountId=2, Movement.id=12 (reason)`. */
+export function describeDetails(details: ErrorDetail[], reason?: string): string {
+  const parts = details.map((d) => {
+    const name = [d.entity, d.field].filter((part) => part !== undefined).join('.');
+    if (d.value === undefined) return name;
+    const value = typeof d.value === 'string' ? JSON.stringify(d.value) : String(d.value);
+    return name ? `${name}=${value}` : value;
+  });
+  const text = parts.join(', ');
+  if (reason === undefined) return text;
+  return text ? `${text} (${reason})` : `(${reason})`;
 }

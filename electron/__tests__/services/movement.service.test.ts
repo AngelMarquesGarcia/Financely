@@ -255,8 +255,8 @@ describe('MovementService — validation and CRUD', () => {
   });
 
   it('deleteMany rejects non-integer/non-positive ids', () => {
-    expect(() => movementService.deleteMany([1, 0])).toThrow(AppErrorCode.MOVEMENT_ID_INVALID);
-    expect(() => movementService.deleteMany([1, -3])).toThrow(AppErrorCode.MOVEMENT_ID_INVALID);
+    expect(() => movementService.deleteMany([1, 0])).toThrow(AppErrorCode.ID_INVALID);
+    expect(() => movementService.deleteMany([1, -3])).toThrow('ID_INVALID Movement.id=-3');
   });
 
   // ── suggestNames ───────────────────────────────────────────────────────────

@@ -36,11 +36,11 @@ describe('dev:fail', () => {
     ['app-error-shape', AppErrorCode.ACCOUNT_NAME_REQUIRED, 'error', 'error'],
     ['app-error-with-message', AppErrorCode.INTEGRITY_CHECK_FAILED, 'error', 'error'],
     ['app-error-with-cause', AppErrorCode.BACKUP_FAILED, 'error', 'error'],
-    ['constraint', AppErrorCode.CONSTRAINT_VIOLATION, 'warning', 'info'],
+    ['constraint', AppErrorCode.DUPLICATE, 'warning', 'info'],
     ['unexpected', AppErrorCode.UNKNOWN, 'error', 'error'],
     ['unexpected-async', AppErrorCode.UNKNOWN, 'error', 'error'],
   ] as const)('%s → %s (%s), logged at %s', async (kind, code, severity, level) => {
-    expect(await fail(kind)).toEqual({ ok: false, code, severity });
+    expect(await fail(kind)).toMatchObject({ ok: false, code, severity });
     expect(failureLevels).toEqual([level]);
   });
 

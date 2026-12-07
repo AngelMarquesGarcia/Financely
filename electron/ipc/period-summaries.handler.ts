@@ -1,5 +1,5 @@
 import { Channels } from './channels';
-import { handle } from './ipc-utils';
+import { handle, validId } from './ipc-utils';
 import { periodSummaryService } from '../services/period-summary.service';
 import { PeriodT, PeriodSummaryT } from '@shared/types';
 import { Period, PeriodSummary } from '@shared/domain';
@@ -18,7 +18,7 @@ export function registerPeriodSummaryHandlers(): void {
   handle(Channels.PERIOD_SUMMARY_GET_ALL, () => periodSummaryService.getAll());
 
   handle(Channels.PERIOD_SUMMARY_GET_LATEST, (_event, envelopeId: number) =>
-    periodSummaryService.getLatestPeriodSummary(envelopeId),
+    periodSummaryService.getLatestPeriodSummary(validId(envelopeId, 'Envelope')),
   );
 
   // null when the month has no summary: not stale data (a period names an account and an envelope,
