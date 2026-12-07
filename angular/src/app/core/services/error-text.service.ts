@@ -48,14 +48,10 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
     'This template already generated movements. Deactivate it instead of deleting.',
   [AppErrorCode.PERIODIC_DATE_FUTURE]: 'The date cannot be in the future.',
   [AppErrorCode.PERIODIC_ALREADY_INSTANTIATED]: "This month's instance was already created.",
-  [AppErrorCode.ENVELOPE_NAME_REQUIRED]: 'Envelope name cannot be empty.',
-  [AppErrorCode.ENVELOPE_ACCOUNT_REQUIRED]: 'An envelope must belong to an account.',
-  [AppErrorCode.ENVELOPE_UPDATE_DEFAULT]:
-    'Only the budget and savings cap of the default envelope can be changed. Use "Set as default" to change which envelope is the default.',
   [AppErrorCode.ENVELOPE_NOT_FOUND]: 'Envelope not found.',
-  [AppErrorCode.ENVELOPE_BUDGET_NEGATIVE]: 'Budget cannot be negative.',
-  [AppErrorCode.ENVELOPE_MAXSAVINGS_NEGATIVE]: 'Max savings cannot be negative.',
   [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: 'An envelope cannot overflow into itself.',
+  [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]:
+    "The default envelope can't have a savings cap or an overflow target.",
   [AppErrorCode.TRANSFER_SAME_ENVELOPE]: 'A transfer must be between two different envelopes.',
   [AppErrorCode.TRANSFER_AMOUNT_INVALID]:
     'Transfer amount must be a positive whole number of cents.',
@@ -150,6 +146,12 @@ const TEMPLATES: Partial<Record<AppErrorCode, Template>> = {
     d?.entity ? `Attempted to delete the default ${d.entity}.` : null,
   [AppErrorCode.DEFAULT_MISSING]: ([d]) =>
     d?.entity ? `There is no default ${d.entity} (should never happen).` : null,
+  [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: ([d]) =>
+    d?.value != null ? `Envelope ${show(d.value)} can't overflow into itself.` : null,
+  [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]: ([envelope, d]) =>
+    envelope?.value != null && d?.field
+      ? `Default envelope ${show(envelope.value)} can't have ${d.field} set.`
+      : null,
   [AppErrorCode.SPLIT_SUM_MISMATCH]: ([owner, total], reason) =>
     owner?.entity &&
     owner.value !== undefined &&

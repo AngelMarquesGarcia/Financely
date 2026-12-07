@@ -1,5 +1,4 @@
 import { EnvelopeT } from '@shared/types';
-import { AppError, AppErrorCode } from '@shared/error-codes';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
 
@@ -72,20 +71,33 @@ export class EnvelopeRepository {
     return row?.id;
   }
 
-  /** Sets the given envelope as the only default within its account. Transactional. */
-  setDefault(id: number): void {
-    const env = this.getEnvelopeById(id);
-    if (!env) throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND);
-    const accountId = env.accountId;
-    const tx = this.db.transaction((targetId: number, accId: number) => {
+  /**
+   * Makes the envelope the only default of its account, which must exist. One transaction, in the
+   * order the checks need (docs/functional/rules-enforcement.md, _Writing order_): its savings cap
+   * and overflow target are cleared (a default never overflows), the old default unset, then it set.
+   */
+  setDefault(id: number, accountId: number): void {
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `UPDATE ${tables.envelopes} SET max_savings_cents = NULL, overflows_to = NULL WHERE id = ?`,
+        )
+        .run(id);
       this.db
         .prepare(
           `UPDATE ${tables.envelopes} SET is_default = 0 WHERE account_id = ? AND is_default = 1`,
         )
-        .run(accId);
-      this.db.prepare(`UPDATE ${tables.envelopes} SET is_default = 1 WHERE id = ?`).run(targetId);
-    });
-    tx(id, accountId);
+        .run(accountId);
+      this.db.prepare(`UPDATE ${tables.envelopes} SET is_default = 1 WHERE id = ?`).run(id);
+    })();
+  }
+
+  /** The envelope with this name in the account, if any (unique per account). */
+  getIdByName(accountId: number, name: string): number | undefined {
+    const row = this.db
+      .prepare(`SELECT id FROM ${tables.envelopes} WHERE account_id = ? AND name = ?`)
+      .get(accountId, name) as { id: number } | undefined;
+    return row?.id;
   }
 
   /** Reassigns all movement and periodic-template allocations from one envelope to another. */

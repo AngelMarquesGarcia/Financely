@@ -38,6 +38,20 @@ describe('ErrorTextService', () => {
     );
   });
 
+  it('fills the envelope templates', () => {
+    const cap = new AppError(AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW, {
+      details: [
+        { entity: 'Envelope', field: 'id', value: 3 },
+        { entity: 'Envelope', field: 'maxSavingsCents', value: 500 },
+      ],
+    });
+    expect(service.describe(cap)).toBe("Default envelope 3 can't have maxSavingsCents set.");
+    const self = new AppError(AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF, {
+      details: [{ entity: 'Envelope', field: 'id', value: 4 }],
+    });
+    expect(service.describe(self)).toBe("Envelope 4 can't overflow into itself.");
+  });
+
   it("falls back to the code's text when the details don't fill the template", () => {
     const fk = new AppError(AppErrorCode.REFERENCE_INVALID);
     expect(service.describe(fk)).toBe(service.text(AppErrorCode.REFERENCE_INVALID));

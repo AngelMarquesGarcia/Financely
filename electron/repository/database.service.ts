@@ -147,6 +147,12 @@ export class DatabaseService {
         `CREATE INDEX IF NOT EXISTS idx_movements_category ON ${tables.movements}(category_id)`,
       )
       .run();
+    // The envelopes overflowing into one: the foreign key (SET NULL) when it's deleted.
+    this.db
+      .prepare(
+        `CREATE INDEX IF NOT EXISTS idx_envelopes_overflows_to ON ${tables.envelopes}(overflows_to)`,
+      )
+      .run();
     // An account's envelopes: listing them, and the cascade when the account is deleted.
     this.db
       .prepare(
@@ -197,6 +203,33 @@ export class DatabaseService {
       `BEFORE UPDATE OF account_id ON ${tables.movements}
        WHEN NEW.account_id IS NOT OLD.account_id
        BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Movement.accountId'); END`,
+    );
+
+    // Envelope (docs/functional/rules.md, Envelope).
+    trigger(
+      'final_envelope_account_id',
+      `BEFORE UPDATE OF account_id ON ${tables.envelopes}
+       WHEN NEW.account_id IS NOT OLD.account_id
+       BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Envelope.accountId'); END`,
+    );
+    trigger(
+      'envelope_overflows_to_self',
+      `BEFORE UPDATE OF overflows_to ON ${tables.envelopes}
+       WHEN NEW.overflows_to = NEW.id
+       BEGIN SELECT RAISE(ABORT, 'ENVELOPE_OVERFLOWS_TO_SELF:Envelope.overflowsTo'); END`,
+    );
+    // The target in another account (a missing one is the foreign key's).
+    const overflowsCrossAccount = `
+       WHEN NEW.overflows_to IS NOT NULL AND EXISTS (SELECT 1 FROM ${tables.envelopes}
+         WHERE id = NEW.overflows_to AND account_id IS NOT NEW.account_id)
+       BEGIN SELECT RAISE(ABORT, 'REFERENCE_CROSS_ACCOUNT:Envelope.overflowsTo'); END`;
+    trigger(
+      'envelope_overflows_cross_account_insert',
+      `BEFORE INSERT ON ${tables.envelopes} ${overflowsCrossAccount}`,
+    );
+    trigger(
+      'envelope_overflows_cross_account_update',
+      `BEFORE UPDATE OF overflows_to ON ${tables.envelopes} ${overflowsCrossAccount}`,
     );
 
     // Defaults. The foreign keys refuse the same deletes; these give the code.

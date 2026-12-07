@@ -6,20 +6,75 @@ import { periodSummaryService } from './period-summary.service';
 import { EnvelopeT } from '@shared/types';
 import { Envelope, Period } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { accountRepository } from '../repository/account-repository.service';
+import { checkFinal, checkInteger, checkText, existing, referenceInvalid } from './checks';
+
+type EnvelopeFields = Pick<
+  EnvelopeT,
+  'name' | 'accountId' | 'startingBalance' | 'budgetCents' | 'maxSavingsCents' | 'overflowsTo'
+>;
 
 /**
- * `isDefault` only changes through setDefault. The default envelope mirrors its account, so only its
- * budget and savings cap are editable.
+ * The rules of an envelope's own fields (docs/functional/rules.md, Envelope). `id` is null on
+ * create; `isDefault` is the stored one (it only changes through setDefault).
  */
-function changesLockedField(stored: EnvelopeT, next: EnvelopeT): boolean {
-  if (next.isDefault !== stored.isDefault) return true;
-  if (!stored.isDefault) return false;
-  return (
-    next.name !== stored.name ||
-    next.accountId !== stored.accountId ||
-    next.startingBalance !== stored.startingBalance ||
-    (next.overflowsTo ?? null) !== (stored.overflowsTo ?? null)
-  );
+function checkFields(e: EnvelopeFields, id: number | null, isDefault: boolean): void {
+  checkText(e.name, 'Envelope', 'name');
+  if (e.accountId == null) {
+    throw new AppError(AppErrorCode.FIELD_REQUIRED, {
+      details: [{ entity: 'Envelope', field: 'accountId' }],
+    });
+  }
+  if (accountRepository.getAccountById(e.accountId) === undefined) {
+    throw referenceInvalid('Envelope', 'accountId', e.accountId, 'Account');
+  }
+  checkInteger(e.startingBalance, 'Envelope', 'startingBalance', { cents: true });
+  checkInteger(e.budgetCents, 'Envelope', 'budgetCents', { cents: true, min: 0, optional: true });
+  checkInteger(e.maxSavingsCents, 'Envelope', 'maxSavingsCents', {
+    cents: true,
+    min: 0,
+    optional: true,
+  });
+  const sameName = envelopeRepository.getIdByName(e.accountId, e.name);
+  if (sameName !== undefined && sameName !== id) {
+    throw new AppError(AppErrorCode.DUPLICATE, {
+      details: [
+        { entity: 'Envelope', field: 'accountId', value: e.accountId },
+        { entity: 'Envelope', field: 'name', value: e.name },
+      ],
+    });
+  }
+  if (e.overflowsTo != null) {
+    if (e.overflowsTo === id) {
+      throw new AppError(AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF, {
+        details: [{ entity: 'Envelope', field: 'id', value: id }],
+      });
+    }
+    const targetAccountId = envelopeRepository.getAccountId(e.overflowsTo);
+    if (targetAccountId === undefined) {
+      throw referenceInvalid('Envelope', 'overflowsTo', e.overflowsTo, 'Envelope');
+    }
+    if (targetAccountId !== e.accountId) {
+      throw new AppError(AppErrorCode.REFERENCE_CROSS_ACCOUNT, {
+        details: [
+          { entity: 'Envelope', field: 'accountId', value: e.accountId },
+          { entity: 'Envelope', field: 'accountId', value: targetAccountId },
+        ],
+      });
+    }
+  }
+  if (isDefault) {
+    const field =
+      e.maxSavingsCents != null ? 'maxSavingsCents' : e.overflowsTo != null ? 'overflowsTo' : null;
+    if (field) {
+      throw new AppError(AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW, {
+        details: [
+          { entity: 'Envelope', field: 'id', value: id },
+          { entity: 'Envelope', field, value: e[field] },
+        ],
+      });
+    }
+  }
 }
 
 export class EnvelopeService {
@@ -33,12 +88,11 @@ export class EnvelopeService {
     maxSavingsCents: number | null = null,
     overflowsTo: number | null = null,
   ): number | bigint {
-    if (!name.trim()) throw new AppError(AppErrorCode.ENVELOPE_NAME_REQUIRED);
-    if (!accountId) throw new AppError(AppErrorCode.ENVELOPE_ACCOUNT_REQUIRED);
-    if (budgetCents != null && budgetCents < 0)
-      throw new AppError(AppErrorCode.ENVELOPE_BUDGET_NEGATIVE);
-    if (maxSavingsCents != null && maxSavingsCents < 0)
-      throw new AppError(AppErrorCode.ENVELOPE_MAXSAVINGS_NEGATIVE);
+    checkFields(
+      { name, accountId, startingBalance, budgetCents, maxSavingsCents, overflowsTo },
+      null,
+      false,
+    );
     return envelopeRepository.insertEnvelope({
       name,
       accountId,
@@ -58,17 +112,20 @@ export class EnvelopeService {
   }
 
   update(envelope: Envelope): boolean {
-    if (!envelope.name.trim()) throw new AppError(AppErrorCode.ENVELOPE_NAME_REQUIRED);
-    const stored = envelopeRepository.getEnvelopeById(envelope.id);
-    if (stored && changesLockedField(stored, envelope)) {
-      throw new AppError(AppErrorCode.ENVELOPE_UPDATE_DEFAULT);
+    const stored = existing(
+      envelopeRepository.getEnvelopeById(envelope.id),
+      'Envelope',
+      envelope.id,
+    );
+    checkFinal(stored.accountId, envelope.accountId, 'Envelope', 'accountId');
+    // Not FINAL, but it only changes through setDefault (which keeps exactly one per account).
+    if (envelope.isDefault !== stored.isDefault) {
+      throw new AppError(AppErrorCode.FIELD_FINAL, {
+        details: [{ entity: 'Envelope', field: 'isDefault', value: envelope.isDefault }],
+        message: 'isDefault changes through setDefault',
+      });
     }
-    if (envelope.budgetCents != null && envelope.budgetCents < 0)
-      throw new AppError(AppErrorCode.ENVELOPE_BUDGET_NEGATIVE);
-    if (envelope.maxSavingsCents != null && envelope.maxSavingsCents < 0)
-      throw new AppError(AppErrorCode.ENVELOPE_MAXSAVINGS_NEGATIVE);
-    if (envelope.overflowsTo === envelope.id)
-      throw new AppError(AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF);
+    checkFields(envelope, envelope.id, stored.isDefault);
     const updated = envelopeRepository.updateEnvelope(envelope);
     if (updated) {
       // Re-stamp the budget + savings-cap snapshots on the current + future summaries; past months stay frozen.
@@ -85,15 +142,13 @@ export class EnvelopeService {
   }
 
   delete(id: number): boolean {
+    existing(envelopeRepository.getEnvelopeById(id), 'Envelope', id);
     if (envelopeRepository.isDefault(id)) {
       throw new AppError(AppErrorCode.DEFAULT_DELETE, {
         details: [{ entity: 'Envelope', field: 'id', value: id }],
       });
     }
-    const accountId = envelopeRepository.getAccountId(id);
-    if (accountId == undefined) {
-      throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND, { message: `id ${id}` });
-    }
+    const accountId = envelopeRepository.getAccountId(id)!;
     const defaultId = envelopeRepository.getDefaultForAccount(accountId);
     if (defaultId == null) {
       throw new AppError(AppErrorCode.DEFAULT_MISSING, {
@@ -122,8 +177,10 @@ export class EnvelopeService {
     return result;
   }
 
+  /** Makes it its account's default, clearing its savings cap and overflow target first. */
   setDefault(id: number): void {
-    envelopeRepository.setDefault(id);
+    const envelope = existing(envelopeRepository.getEnvelopeById(id), 'Envelope', id);
+    envelopeRepository.setDefault(id, envelope.accountId!);
   }
 }
 

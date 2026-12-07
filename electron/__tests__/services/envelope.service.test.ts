@@ -21,6 +21,7 @@ import { accountService } from '../../services/account.service';
 import { movementService } from '../../services/movement.service';
 import { Envelope } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import { refusal, run } from '../helpers/refusal';
 
 describe('EnvelopeService — delete, setDefault, and account-create side effect', () => {
   beforeAll(() => {
@@ -124,14 +125,14 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
   it('create rejects a negative budget', () => {
     const accId = envelopeService.getAll().find((e) => e.isDefault)!.accountId!;
     expect(() => envelopeService.create('Bad', accId, 0, -1)).toThrow(
-      AppErrorCode.ENVELOPE_BUDGET_NEGATIVE,
+      'FIELD_INVALID Envelope.budgetCents=-1 (a whole number of cents, at least 0)',
     );
   });
 
   it('update rejects a negative budget', () => {
     const env = envelopeService.getAll().find((e) => e.name === 'Monthly Expenses')!;
     expect(() => envelopeService.update(Envelope.from({ ...env, budgetCents: -5 }))).toThrow(
-      AppErrorCode.ENVELOPE_BUDGET_NEGATIVE,
+      'FIELD_INVALID Envelope.budgetCents=-5',
     );
   });
 
@@ -140,51 +141,144 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     const id = Number(envelopeService.create('Capped', accId, 0, 30000, 60000));
     expect(envelopeService.getById(id)!.maxSavingsCents).toBe(60000);
     expect(() => envelopeService.create('Bad cap', accId, 0, 30000, -1)).toThrow(
-      AppErrorCode.ENVELOPE_MAXSAVINGS_NEGATIVE,
+      'FIELD_INVALID Envelope.maxSavingsCents=-1',
     );
   });
 
   it('update rejects a negative savings cap', () => {
     const env = envelopeService.getAll().find((e) => e.name === 'Monthly Expenses')!;
     expect(() => envelopeService.update(Envelope.from({ ...env, maxSavingsCents: -5 }))).toThrow(
-      AppErrorCode.ENVELOPE_MAXSAVINGS_NEGATIVE,
+      'FIELD_INVALID Envelope.maxSavingsCents=-5',
     );
   });
 
-  it('update lets the default envelope change its budget and savings cap', () => {
+  it('update lets the default envelope change its name and budget, but not set a savings cap', () => {
     const def = envelopeService.getAll().find((e) => e.isDefault)!;
     expect(
-      envelopeService.update(Envelope.from({ ...def, budgetCents: 25000, maxSavingsCents: 90000 })),
+      envelopeService.update(Envelope.from({ ...def, name: 'Renamed', budgetCents: 25000 })),
     ).toBe(true);
     const saved = envelopeService.getById(def.id)!;
+    expect(saved.name).toBe('Renamed');
     expect(saved.budgetCents).toBe(25000);
-    expect(saved.maxSavingsCents).toBe(90000);
+    expect(() =>
+      envelopeService.update(Envelope.from({ ...saved, maxSavingsCents: 90000 })),
+    ).toThrow(
+      `ENVELOPE_DEFAULT_CAN_OVERFLOW Envelope.id=${def.id}, Envelope.maxSavingsCents=90000`,
+    );
+    const other = envelopeService.getAll().find((e) => !e.isDefault)!;
+    expect(() =>
+      envelopeService.update(Envelope.from({ ...saved, overflowsTo: other.id })),
+    ).toThrow(AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW);
   });
 
-  it('update rejects changes to the default envelope’s locked fields', () => {
+  it('update refuses changing the account (FIELD_FINAL) or flipping isDefault', () => {
     const def = envelopeService.getAll().find((e) => e.isDefault)!;
     const other = envelopeService.getAll().find((e) => !e.isDefault)!;
-    for (const change of [
-      { name: 'Renamed' },
-      { startingBalance: def.startingBalance + 1 },
-      { overflowsTo: other.id },
-      { accountId: (def.accountId ?? 0) + 1 },
-    ]) {
-      expect(() => envelopeService.update(Envelope.from({ ...def, ...change }))).toThrow(
-        AppErrorCode.ENVELOPE_UPDATE_DEFAULT,
-      );
-    }
-  });
-
-  it('update rejects flipping isDefault (setDefault is the only way)', () => {
-    const def = envelopeService.getAll().find((e) => e.isDefault)!;
-    const other = envelopeService.getAll().find((e) => !e.isDefault)!;
+    const otherAccount = Number(accountService.create('Elsewhere'));
+    expect(() =>
+      envelopeService.update(Envelope.from({ ...other, accountId: otherAccount })),
+    ).toThrow(`FIELD_FINAL Envelope.accountId=${otherAccount}`);
     expect(() => envelopeService.update(Envelope.from({ ...other, isDefault: true }))).toThrow(
-      AppErrorCode.ENVELOPE_UPDATE_DEFAULT,
+      'FIELD_FINAL Envelope.isDefault=true',
     );
     expect(() => envelopeService.update(Envelope.from({ ...def, isDefault: false }))).toThrow(
-      AppErrorCode.ENVELOPE_UPDATE_DEFAULT,
+      'FIELD_FINAL Envelope.isDefault=false',
     );
+  });
+
+  it('create and update check the name: FIELD_REQUIRED, and DUPLICATE only within the account', () => {
+    const accId = envelopeService.getAll().find((e) => e.isDefault)!.accountId!;
+    expect(() => envelopeService.create(' ', accId)).toThrow('FIELD_REQUIRED Envelope.name');
+    expect(() => envelopeService.create('Savings', accId)).toThrow(
+      `DUPLICATE Envelope.accountId=${accId}, Envelope.name="Savings"`,
+    );
+    const otherAccount = Number(accountService.create('Elsewhere'));
+    expect(envelopeService.create('Savings', otherAccount)).toBeGreaterThan(0);
+  });
+
+  it('create checks the account: FIELD_REQUIRED when missing, REFERENCE_INVALID when unknown', () => {
+    expect(() => envelopeService.create('X', null as unknown as number)).toThrow(
+      'FIELD_REQUIRED Envelope.accountId',
+    );
+    expect(() => envelopeService.create('X', 9999)).toThrow(
+      'REFERENCE_INVALID Envelope.accountId=9999, Account',
+    );
+  });
+
+  it('the overflow target: not itself, existing, and in the same account', () => {
+    const monthly = envelopeService.getAll().find((e) => e.name === 'Monthly Expenses')!;
+    expect(() =>
+      envelopeService.update(Envelope.from({ ...monthly, overflowsTo: monthly.id })),
+    ).toThrow(`ENVELOPE_OVERFLOWS_TO_SELF Envelope.id=${monthly.id}`);
+    expect(() => envelopeService.update(Envelope.from({ ...monthly, overflowsTo: 9999 }))).toThrow(
+      AppErrorCode.REFERENCE_INVALID,
+    );
+    const otherAccount = Number(accountService.create('Elsewhere'));
+    const foreign = envelopeService.getAll().find((e) => e.accountId === otherAccount)!;
+    expect(() =>
+      envelopeService.update(Envelope.from({ ...monthly, overflowsTo: foreign.id })),
+    ).toThrow(
+      `REFERENCE_CROSS_ACCOUNT Envelope.accountId=${monthly.accountId}, Envelope.accountId=${otherAccount}`,
+    );
+  });
+
+  it('setDefault clears the new default’s savings cap and overflow target', () => {
+    const def = envelopeService.getAll().find((e) => e.isDefault)!;
+    const accId = def.accountId!;
+    const capped = Number(envelopeService.create('Capped', accId, 0, 100, 500, def.id));
+    envelopeService.setDefault(capped);
+    const saved = envelopeService.getById(capped)!;
+    expect(saved.isDefault).toBe(true);
+    expect(saved.maxSavingsCents).toBeNull();
+    expect(saved.overflowsTo).toBeNull();
+  });
+
+  it('update, delete and setDefault throw NOT_FOUND for an envelope that does not exist', () => {
+    const ghost = Envelope.from({ ...envelopeService.getAll()[0], id: 9999 });
+    expect(() => envelopeService.update(ghost)).toThrow('NOT_FOUND Envelope.id=9999');
+    expect(() => envelopeService.delete(9999)).toThrow('NOT_FOUND Envelope.id=9999');
+    expect(() => envelopeService.setDefault(9999)).toThrow('NOT_FOUND Envelope.id=9999');
+  });
+
+  it('the database refuses what the service checks', () => {
+    const envs = envelopeService.getAll();
+    const def = envs.find((e) => e.isDefault)!;
+    const monthly = envs.find((e) => e.name === 'Monthly Expenses')!;
+    const otherAccount = Number(accountService.create('Elsewhere'));
+    const foreign = envelopeService.getAll().find((e) => e.accountId === otherAccount)!;
+    const cases: [string, unknown[], string, string][] = [
+      [`name = ' '`, [], 'FIELD_REQUIRED', 'name'],
+      [`name = 'Savings'`, [], 'DUPLICATE', 'name'],
+      [`budget_cents = -1`, [], 'FIELD_INVALID', 'budgetCents'],
+      [`max_savings_cents = 1.5`, [], 'FIELD_INVALID', 'maxSavingsCents'],
+      [`starting_balance = 0.5`, [], 'FIELD_INVALID', 'startingBalance'],
+      [`is_default = 2`, [], 'FIELD_INVALID', 'isDefault'],
+      [`overflows_to = id`, [], 'ENVELOPE_OVERFLOWS_TO_SELF', 'overflowsTo'],
+      [`overflows_to = ?`, [foreign.id], 'REFERENCE_CROSS_ACCOUNT', 'overflowsTo'],
+      [`account_id = ?`, [otherAccount], 'FIELD_FINAL', 'accountId'],
+    ];
+    for (const [set, params, code, field] of cases) {
+      const refused = refusal(() =>
+        run(`UPDATE envelopes SET ${set} WHERE id = ?`, ...params, monthly.id),
+      );
+      expect(refused.code).toBe(code);
+      expect(refused.details).toContainEqual({ entity: 'Envelope', field });
+    }
+    expect(
+      refusal(() => run(`UPDATE envelopes SET max_savings_cents = 5 WHERE id = ?`, def.id)),
+    ).toEqual({
+      code: AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW,
+      details: [{ entity: 'Envelope' }],
+    });
+    expect(
+      refusal(() =>
+        run(
+          `INSERT INTO envelopes (name, account_id, overflows_to) VALUES ('New', ?, ?)`,
+          monthly.accountId,
+          foreign.id,
+        ),
+      ).code,
+    ).toBe(AppErrorCode.REFERENCE_CROSS_ACCOUNT);
   });
 
   it('accountService.create auto-creates a default envelope named after the account', () => {

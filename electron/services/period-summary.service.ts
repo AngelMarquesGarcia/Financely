@@ -31,8 +31,9 @@ export class PeriodSummaryService {
     if (period.envelopeId == null) return;
     const envelope = envelopeService.getById(period.envelopeId);
     if (envelope == undefined || envelope.accountId !== period.accountId) {
-      throw new AppError(AppErrorCode.ENVELOPE_NOT_FOUND, {
-        message: `envelope ${period.envelopeId} in account ${period.accountId}`,
+      throw new AppError(AppErrorCode.NOT_FOUND, {
+        details: [{ entity: 'Envelope', field: 'id', value: period.envelopeId }],
+        message: `in account ${period.accountId}`,
       });
     }
   }

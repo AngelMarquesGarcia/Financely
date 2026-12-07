@@ -73,12 +73,7 @@ Decided 2026-11-24:
 - New entities carry `id: null` (`id: number | null`), not `-1` or an optional id.
 - Nothing owned by an account (movement, envelope, compound, periodic movement, transfer) moves to
   another account.
-- A default envelope has no savings cap (so it never overflows); `setDefault` clears it. Its name
-  becomes editable (no longer "mirrors its account"); its starting balance stays final like every
-  envelope's (2026-11-28). `ENVELOPE_UPDATE_DEFAULT` goes.
 - Movement tags stay separate writes (a movement doesn't hold its tags).
-- The default envelope: `isDefault` only through `setDefault`, account fixed, no overflow target, no
-  savings cap; name and starting balance editable.
 - A compound's owner month no longer has to be one of its children's months (deprecated: it breaks
   nothing; at most a frontend warning). `functional-overview.md` still describes the current rule.
 - New codes, docs only so far (marked ✎ in `invariants-v1.md`), e.g. `ACCOUNT_NAME_DUPLICATE`,

@@ -348,57 +348,57 @@ switch in the code (`tracking/implementation-plan.md`, 1.5); _Switched_ marks th
 `error-codes.ts`. Where a code covers two cases, both are given ("missing" is no value; "names none" is a value
 that matches no row).
 
-| Today's code                        | v3 code (entity.field)                                                                                                                  |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `MOVEMENT_NAME_REQUIRED`            | `FIELD_REQUIRED` (Movement.name)                                                                                                        |
-| `MOVEMENT_AMOUNT_INVALID`           | `FIELD_INVALID` (Movement.quantityCents)                                                                                                |
-| `MOVEMENT_DATE_INVALID`             | `FIELD_INVALID` (Movement.date; also thrown for compound children and periodic instances)                                               |
-| `MOVEMENT_CATEGORY_REQUIRED`        | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (Movement.categoryId)                                                        |
-| `MOVEMENT_ENVELOPE_REQUIRED`        | `FIELD_REQUIRED` (Movement.envelopeIdMap, empty)                                                                                        |
-| `MOVEMENT_SPLIT_AMOUNT_INVALID`     | `FIELD_INVALID` (Movement.envelopeIdMap, an amount)                                                                                     |
-| `MOVEMENT_SPLIT_ENVELOPE_INVALID`   | names none: `REFERENCE_INVALID`; another account's: `REFERENCE_CROSS_ACCOUNT` (Movement.envelopeIdMap)                                  |
-| `MOVEMENT_SPLIT_SUM_MISMATCH`       | `SPLIT_SUM_MISMATCH` (Movement)                                                                                                         |
-| `MOVEMENT_ID_INVALID`               | `ID_INVALID`                                                                                                                            |
-| `MOVEMENT_PREVIOUS_MONTH_TENTATIVE` | `MOVEMENT_TENTATIVE_NOT_LAST` (checking the whole rule)                                                                                 |
-| `MOVEMENT_NOT_FOUND`                | `NOT_FOUND` (Movement)                                                                                                                  |
-| `PERIODIC_NAME_REQUIRED`            | `FIELD_REQUIRED` (PeriodicMovement.name)                                                                                                |
-| `PERIODIC_NAME_DUPLICATE`           | `DUPLICATE` (PeriodicMovement.name)                                                                                                     |
-| `PERIODIC_AMOUNT_INVALID`           | `FIELD_INVALID` (PeriodicMovement.quantityCents)                                                                                        |
-| `PERIODIC_DAY_INVALID`              | `FIELD_INVALID` (PeriodicMovement.dayOfMonth)                                                                                           |
-| `PERIODIC_ACCOUNT_REQUIRED`         | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (PeriodicMovement.accountId)                                                 |
-| `PERIODIC_CATEGORY_REQUIRED`        | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (PeriodicMovement.categoryId)                                                |
-| `PERIODIC_ENVELOPE_REQUIRED`        | empty: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID`; another account's: `REFERENCE_CROSS_ACCOUNT` (PeriodicMovement.envelopeIdMap) |
-| `PERIODIC_NOT_FOUND`                | `NOT_FOUND` (PeriodicMovement)                                                                                                          |
-| `PERIODIC_DATE_FUTURE`              | Same code; now "after the current month", not "after now"                                                                               |
-| `COMPOUND_NAME_REQUIRED`            | `FIELD_REQUIRED` (CompoundMovement.name)                                                                                                |
-| `COMPOUND_NOT_FOUND`                | `NOT_FOUND` (CompoundMovement)                                                                                                          |
-| `COMPOUND_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Movement.parentId)                                                                                           |
-| `COMPOUND_OWNER_MONTH_INVALID`      | half set: `FIELDS_INCOMPLETE` (CompoundMovement.ownerYear, ownerMonth; gone with `YearMonth`); not a child's month: no longer a rule    |
-| `CATEGORY_NAME_REQUIRED`            | `FIELD_REQUIRED` (Category.name). Switched 2026-12-07                                                                                   |
-| `CATEGORY_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Category). Switched 2026-12-07                                                                                        |
-| `CATEGORY_NO_DEFAULT`               | `DEFAULT_MISSING` (Category). Switched 2026-12-07                                                                                       |
-| `CATEGORY_NOT_FOUND`                | `NOT_FOUND` (Category). Switched 2026-12-07                                                                                             |
-| `ACCOUNT_NAME_REQUIRED`             | `FIELD_REQUIRED` (Account.name). Switched 2026-12-07                                                                                    |
-| `ACCOUNT_DELETE_DEFAULT`            | `DEFAULT_DELETE` (Account). Switched 2026-12-07                                                                                         |
-| `ACCOUNT_NOT_FOUND`                 | `NOT_FOUND` (Account). Switched 2026-12-07                                                                                              |
-| `ENVELOPE_NAME_REQUIRED`            | `FIELD_REQUIRED` (Envelope.name)                                                                                                        |
-| `ENVELOPE_ACCOUNT_REQUIRED`         | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (Envelope.accountId)                                                         |
-| `ENVELOPE_UPDATE_DEFAULT`           | Split: `FIELD_FINAL` (Envelope.accountId, startingBalance) and `ENVELOPE_DEFAULT_CAN_OVERFLOW` (overflowsTo); the name is editable now  |
-| `ENVELOPE_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Envelope). Switched 2026-12-07                                                                                        |
-| `ENVELOPE_ACCOUNT_NO_DEFAULT`       | `DEFAULT_MISSING` (Envelope, with the account). Switched 2026-12-07                                                                     |
-| `ENVELOPE_NOT_FOUND`                | `NOT_FOUND` (Envelope)                                                                                                                  |
-| `ENVELOPE_BUDGET_NEGATIVE`          | `FIELD_INVALID` (Envelope.budgetCents)                                                                                                  |
-| `ENVELOPE_MAXSAVINGS_NEGATIVE`      | `FIELD_INVALID` (Envelope.maxSavingsCents)                                                                                              |
-| `TRANSFER_AMOUNT_INVALID`           | `FIELD_INVALID` (Transfer.quantityCents)                                                                                                |
-| `TRANSFER_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Transfer.fromEnvelopeId or toEnvelopeId)                                                                     |
-| `TRANSFER_DATE_INVALID`             | `FIELD_INVALID` (Transfer.date)                                                                                                         |
-| `TRANSFER_NOT_FOUND`                | `NOT_FOUND` (Transfer)                                                                                                                  |
-| `PERIODSUMMARY_NOT_FOUND`           | `NOT_FOUND` (PeriodSummary)                                                                                                             |
-| `PERIODSUMMARY_ALREADY_EXISTS`      | `DUPLICATE` (PeriodSummary: accountId, envelopeId, year, month)                                                                         |
-| `PERIODSUMMARY_PERIOD_EMPTY`        | Gone (_Deprecated_)                                                                                                                     |
-| `TAG_TYPE_REQUIRED`                 | `FIELD_REQUIRED` (Tag.type). Switched 2026-12-07                                                                                        |
-| `TAG_NAME_REQUIRED`                 | `FIELD_REQUIRED` (Tag.name). Switched 2026-12-07                                                                                        |
-| `TAG_NOT_FOUND`                     | `NOT_FOUND` (Tag). Switched 2026-12-07                                                                                                  |
+| Today's code                        | v3 code (entity.field)                                                                                                                                      |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MOVEMENT_NAME_REQUIRED`            | `FIELD_REQUIRED` (Movement.name)                                                                                                                            |
+| `MOVEMENT_AMOUNT_INVALID`           | `FIELD_INVALID` (Movement.quantityCents)                                                                                                                    |
+| `MOVEMENT_DATE_INVALID`             | `FIELD_INVALID` (Movement.date; also thrown for compound children and periodic instances)                                                                   |
+| `MOVEMENT_CATEGORY_REQUIRED`        | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (Movement.categoryId)                                                                            |
+| `MOVEMENT_ENVELOPE_REQUIRED`        | `FIELD_REQUIRED` (Movement.envelopeIdMap, empty)                                                                                                            |
+| `MOVEMENT_SPLIT_AMOUNT_INVALID`     | `FIELD_INVALID` (Movement.envelopeIdMap, an amount)                                                                                                         |
+| `MOVEMENT_SPLIT_ENVELOPE_INVALID`   | names none: `REFERENCE_INVALID`; another account's: `REFERENCE_CROSS_ACCOUNT` (Movement.envelopeIdMap)                                                      |
+| `MOVEMENT_SPLIT_SUM_MISMATCH`       | `SPLIT_SUM_MISMATCH` (Movement)                                                                                                                             |
+| `MOVEMENT_ID_INVALID`               | `ID_INVALID`                                                                                                                                                |
+| `MOVEMENT_PREVIOUS_MONTH_TENTATIVE` | `MOVEMENT_TENTATIVE_NOT_LAST` (checking the whole rule)                                                                                                     |
+| `MOVEMENT_NOT_FOUND`                | `NOT_FOUND` (Movement)                                                                                                                                      |
+| `PERIODIC_NAME_REQUIRED`            | `FIELD_REQUIRED` (PeriodicMovement.name)                                                                                                                    |
+| `PERIODIC_NAME_DUPLICATE`           | `DUPLICATE` (PeriodicMovement.name)                                                                                                                         |
+| `PERIODIC_AMOUNT_INVALID`           | `FIELD_INVALID` (PeriodicMovement.quantityCents)                                                                                                            |
+| `PERIODIC_DAY_INVALID`              | `FIELD_INVALID` (PeriodicMovement.dayOfMonth)                                                                                                               |
+| `PERIODIC_ACCOUNT_REQUIRED`         | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (PeriodicMovement.accountId)                                                                     |
+| `PERIODIC_CATEGORY_REQUIRED`        | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (PeriodicMovement.categoryId)                                                                    |
+| `PERIODIC_ENVELOPE_REQUIRED`        | empty: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID`; another account's: `REFERENCE_CROSS_ACCOUNT` (PeriodicMovement.envelopeIdMap)                     |
+| `PERIODIC_NOT_FOUND`                | `NOT_FOUND` (PeriodicMovement)                                                                                                                              |
+| `PERIODIC_DATE_FUTURE`              | Same code; now "after the current month", not "after now"                                                                                                   |
+| `COMPOUND_NAME_REQUIRED`            | `FIELD_REQUIRED` (CompoundMovement.name)                                                                                                                    |
+| `COMPOUND_NOT_FOUND`                | `NOT_FOUND` (CompoundMovement)                                                                                                                              |
+| `COMPOUND_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Movement.parentId)                                                                                                               |
+| `COMPOUND_OWNER_MONTH_INVALID`      | half set: `FIELDS_INCOMPLETE` (CompoundMovement.ownerYear, ownerMonth; gone with `YearMonth`); not a child's month: no longer a rule                        |
+| `CATEGORY_NAME_REQUIRED`            | `FIELD_REQUIRED` (Category.name). Switched 2026-12-07                                                                                                       |
+| `CATEGORY_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Category). Switched 2026-12-07                                                                                                            |
+| `CATEGORY_NO_DEFAULT`               | `DEFAULT_MISSING` (Category). Switched 2026-12-07                                                                                                           |
+| `CATEGORY_NOT_FOUND`                | `NOT_FOUND` (Category). Switched 2026-12-07                                                                                                                 |
+| `ACCOUNT_NAME_REQUIRED`             | `FIELD_REQUIRED` (Account.name). Switched 2026-12-07                                                                                                        |
+| `ACCOUNT_DELETE_DEFAULT`            | `DEFAULT_DELETE` (Account). Switched 2026-12-07                                                                                                             |
+| `ACCOUNT_NOT_FOUND`                 | `NOT_FOUND` (Account). Switched 2026-12-07                                                                                                                  |
+| `ENVELOPE_NAME_REQUIRED`            | `FIELD_REQUIRED` (Envelope.name). Switched 2026-12-07                                                                                                       |
+| `ENVELOPE_ACCOUNT_REQUIRED`         | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (Envelope.accountId). Switched 2026-12-07                                                        |
+| `ENVELOPE_UPDATE_DEFAULT`           | Split: `FIELD_FINAL` (Envelope.accountId, startingBalance) and `ENVELOPE_DEFAULT_CAN_OVERFLOW` (overflowsTo); the name is editable now. Switched 2026-12-07 |
+| `ENVELOPE_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Envelope). Switched 2026-12-07                                                                                                            |
+| `ENVELOPE_ACCOUNT_NO_DEFAULT`       | `DEFAULT_MISSING` (Envelope, with the account). Switched 2026-12-07                                                                                         |
+| `ENVELOPE_NOT_FOUND`                | `NOT_FOUND` (Envelope)                                                                                                                                      |
+| `ENVELOPE_BUDGET_NEGATIVE`          | `FIELD_INVALID` (Envelope.budgetCents). Switched 2026-12-07                                                                                                 |
+| `ENVELOPE_MAXSAVINGS_NEGATIVE`      | `FIELD_INVALID` (Envelope.maxSavingsCents). Switched 2026-12-07                                                                                             |
+| `TRANSFER_AMOUNT_INVALID`           | `FIELD_INVALID` (Transfer.quantityCents)                                                                                                                    |
+| `TRANSFER_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Transfer.fromEnvelopeId or toEnvelopeId)                                                                                         |
+| `TRANSFER_DATE_INVALID`             | `FIELD_INVALID` (Transfer.date)                                                                                                                             |
+| `TRANSFER_NOT_FOUND`                | `NOT_FOUND` (Transfer)                                                                                                                                      |
+| `PERIODSUMMARY_NOT_FOUND`           | `NOT_FOUND` (PeriodSummary)                                                                                                                                 |
+| `PERIODSUMMARY_ALREADY_EXISTS`      | `DUPLICATE` (PeriodSummary: accountId, envelopeId, year, month)                                                                                             |
+| `PERIODSUMMARY_PERIOD_EMPTY`        | Gone (_Deprecated_)                                                                                                                                         |
+| `TAG_TYPE_REQUIRED`                 | `FIELD_REQUIRED` (Tag.type). Switched 2026-12-07                                                                                                            |
+| `TAG_NAME_REQUIRED`                 | `FIELD_REQUIRED` (Tag.name). Switched 2026-12-07                                                                                                            |
+| `TAG_NOT_FOUND`                     | `NOT_FOUND` (Tag). Switched 2026-12-07                                                                                                                      |
 
 **Unchanged:** `MOVEMENT_NOT_TENTATIVE`, `PERIODIC_DELETE_HAS_INSTANCES`,
 `PERIODIC_ALREADY_INSTANTIATED`, `COMPOUND_TOO_FEW_CHILDREN`, `COMPOUND_CHILD_SPLIT`,

@@ -597,11 +597,12 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 
 - **Returns:** `Promise<number | bigint>` — new envelope id.
 - **Errors:**
-  - `ENVELOPE_NAME_REQUIRED`.
-  - `ENVELOPE_ACCOUNT_REQUIRED` — `accountId` falsy (`0`/`null`/`undefined`). **Note:** a positive but
-    nonexistent `accountId` is _not_ caught here — it surfaces as `REFERENCE_INVALID` (FK failure).
-  - `ENVELOPE_BUDGET_NEGATIVE` — `budgetCents` given and negative.
-  - `ENVELOPE_MAXSAVINGS_NEGATIVE` — `maxSavingsCents` given and negative.
+  - `FIELD_REQUIRED` — an empty `name`, or no `accountId`.
+  - `REFERENCE_INVALID` — an `accountId` or `overflowsTo` that names nothing.
+  - `FIELD_INVALID` — `startingBalance` not whole cents; `budgetCents` or `maxSavingsCents` given and
+    negative or not whole cents.
+  - `DUPLICATE` — the name is in use in that account (names are unique per account).
+  - `REFERENCE_CROSS_ACCOUNT` — `overflowsTo` is an envelope of another account.
 
 ### `getAll()`
 
@@ -609,7 +610,7 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 
 ### `getById(id)`
 
-`envelope:getById` — `Promise<EnvelopeT>`. **Errors:** `ENVELOPE_NOT_FOUND`.
+`envelope:getById` — `Promise<EnvelopeT>`. **Errors:** `NOT_FOUND`.
 
 ### `update(envelope)`
 
@@ -620,13 +621,12 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
   future existing months are _not_ retroactively re-stamped either — see [known-issues.md](../tracking/known-issues.md)).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
-  - `ENVELOPE_NAME_REQUIRED`.
-  - `ENVELOPE_UPDATE_DEFAULT` — the update changes `isDefault` (use `setDefault` instead), or it
-    targets the **default envelope** and changes anything other than `budgetCents` /
-    `maxSavingsCents` (its `name`, `accountId`, `startingBalance` and `overflowsTo` are locked,
-    since it mirrors its account). Compared against the stored row.
-  - `ENVELOPE_BUDGET_NEGATIVE`, `ENVELOPE_MAXSAVINGS_NEGATIVE`.
-  - `ENVELOPE_OVERFLOWS_TO_SELF` — `overflowsTo === envelope.id`.
+  - `NOT_FOUND`.
+  - `FIELD_FINAL` — the update changes `accountId`, or `isDefault` (use `setDefault` instead).
+    Compared against the stored row.
+  - As `create`, plus `ENVELOPE_OVERFLOWS_TO_SELF` (`overflowsTo === envelope.id`) and
+    `ENVELOPE_DEFAULT_CAN_OVERFLOW` (the default envelope with a `maxSavingsCents` or an
+    `overflowsTo`: it never overflows). The default's name, budget and starting balance can change.
 
 ### `delete(id)`
 
@@ -639,7 +639,7 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
   - `DEFAULT_DELETE` — can't delete an account's default envelope.
-  - `ENVELOPE_NOT_FOUND` — no envelope with that id.
+  - `NOT_FOUND` — no envelope with that id.
   - `DEFAULT_MISSING` — the account has no default envelope to reassign into (can't occur: the
     database refuses an account without one).
 - **Pending implementation (decided 2026-11-28):** refused while any movement, periodic movement or
@@ -671,7 +671,8 @@ A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
 ### `setDefault(id)`
 
 `envelope:setDefault` — `Promise<void>`. One default per account (the database guarantees exactly
-one: `rules-enforcement.md`, _Defaults_).
+one: `rules-enforcement.md`, _Defaults_). Clears the new default's `maxSavingsCents` and
+`overflowsTo` first (a default never overflows). **Errors:** `NOT_FOUND`.
 
 ---
 

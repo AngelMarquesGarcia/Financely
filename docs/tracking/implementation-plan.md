@@ -140,9 +140,13 @@ the templates for its codes. Order, simplest first:
       `(type, name)` (`DUPLICATE` from the service, with both values); `NOT_FOUND` on get, update,
       delete, and for the tag and the movement when linking; indexes `movement_tags(tag_id)` and
       `periodic_movement_tags(tag_id)`.
-- [ ] **Envelope**: name unique per account (today unique app-wide: becomes `UNIQUE(account_id,
-name)`); `ENVELOPE_DEFAULT_CAN_OVERFLOW` (`setDefault` clears both); `ENVELOPE_OVERFLOWS_TO_SELF`;
-      `overflowsTo` in the same account (gap); account FINAL (gap). `ENVELOPE_IN_USE` waits for 2.3.
+- [x] **Envelope** (2026-12-07): name NOT EMPTY, unique per account (`UNIQUE(account_id, name)`;
+      import now matches names within the target account); `ENVELOPE_DEFAULT_CAN_OVERFLOW` (a named
+      `CHECK`; `setDefault` clears both first); `ENVELOPE_OVERFLOWS_TO_SELF` (service and trigger);
+      `overflowsTo` in the same account (`REFERENCE_CROSS_ACCOUNT`, service and triggers); account
+      FINAL (service and trigger); `isDefault` only through `setDefault` (`FIELD_FINAL` in update);
+      amounts `FIELD_INVALID` (named `CHECK`s); `NOT_FOUND`; index `envelopes(overflows_to)`.
+      `ENVELOPE_NOT_FOUND` stays until Transfer (its last user). `ENVELOPE_IN_USE` waits for 2.3.
 - [ ] **Transfer**: `TRANSFER_SAME_ENVELOPE` as a `CHECK`; both envelopes in its account.
 - [ ] **Movement**: decision 2; envelopes in its account (gap); update checks the category, that it
       exists, the tentative rule (gap); `MOVEMENT_TENTATIVE_NOT_LAST` as the full suffix check

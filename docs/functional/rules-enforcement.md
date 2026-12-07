@@ -56,7 +56,7 @@ check is the only one:
 ## Per code
 
 Where each rule is checked. Implemented entity by entity (`tracking/implementation-plan.md`, 1.5):
-so far the defaults (1.4), Account, Category and Tag. The services' field checks are the helpers in
+so far the defaults (1.4), Account, Category, Tag and Envelope. The services' field checks are the helpers in
 `electron/services/checks.ts`. Each code's error details and message are in
 `error-handling.md`, _Error details_. **Broken by** is the writes that could break it, in
 generic terms; _Write paths_ below lists the actual methods.
@@ -363,11 +363,8 @@ movement or compound clears `template_id` / `parent_id` on its movements; a tag 
 Where today's code doesn't check what it should (from `invariants-v1.md`, 2026-11-22, revised 2026-11-24; tracked in `known-issues.md`):
 
 - **Movement envelopes from another account** aren't refused. (Already in `known-issues.md`.)
-- **Periodic movements can change account** through an update; envelopes other than the default can
-  too. (Movements: fixed 2026-12-06, `FIELD_FINAL` in the service and a trigger.)
-- **Envelope overflow into another account's envelope** isn't refused; the redirect then fails inside
-  the movement create that triggered it.
-- **A default envelope can have a savings cap.** Its overflow would target itself, and is skipped.
+- **Periodic movements can change account** through an update. (Movements: fixed 2026-12-06;
+  envelopes: 2026-12-07, `FIELD_FINAL` in the service and a trigger.)
 - **Periodic movement envelopes** aren't checked against the template's account, though `logging.md`'s
   code table says they are.
 - **Movement update** doesn't check the category, doesn't check that the movement exists, and doesn't

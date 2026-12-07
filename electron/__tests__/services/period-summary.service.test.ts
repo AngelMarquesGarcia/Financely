@@ -129,16 +129,16 @@ describe('PeriodSummaryService', () => {
     );
   });
 
-  it('checkPeriod throws ENVELOPE_NOT_FOUND for a missing envelope or one from another account', () => {
+  it('checkPeriod throws NOT_FOUND for a missing envelope or one from another account', () => {
     const acc = defaultAccountId();
     expect(() => periodSummaryService.checkPeriod(new Period(acc, 999999, 2026, 3))).toThrow(
-      AppErrorCode.ENVELOPE_NOT_FOUND,
+      'NOT_FOUND Envelope.id=999999',
     );
     const other = Number(accountService.create('Other Account'));
     const otherEnvelope = envelopeService.getAll().find((e) => e.accountId === other)!;
     expect(() =>
       periodSummaryService.checkPeriod(new Period(acc, otherEnvelope.id, 2026, 3)),
-    ).toThrow(AppErrorCode.ENVELOPE_NOT_FOUND);
+    ).toThrow(`NOT_FOUND Envelope.id=${otherEnvelope.id}`);
   });
 
   it('markDirty on a period without a summary is an integrity failure', () => {

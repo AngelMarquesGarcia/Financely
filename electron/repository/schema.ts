@@ -24,14 +24,21 @@ export const TagSchema = `
  *  account's id points at it, so every account has exactly one default envelope. */
 export const EnvelopeSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL CONSTRAINT "FIELD_REQUIRED:Envelope.name" CHECK (trim(name) <> ''),
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  is_default INTEGER NOT NULL DEFAULT 0,
+  is_default INTEGER NOT NULL DEFAULT 0
+    CONSTRAINT "FIELD_INVALID:Envelope.isDefault" CHECK (is_default IN (0, 1)),
   default_for INTEGER GENERATED ALWAYS AS (CASE WHEN is_default = 1 THEN account_id END) STORED,
-  starting_balance INTEGER NOT NULL DEFAULT 0,
-  budget_cents INTEGER,
-  max_savings_cents INTEGER,
-  overflows_to INTEGER REFERENCES envelopes(id) ON DELETE SET NULL
+  starting_balance INTEGER NOT NULL DEFAULT 0
+    CONSTRAINT "FIELD_INVALID:Envelope.startingBalance" CHECK (typeof(starting_balance) = 'integer'),
+  budget_cents INTEGER CONSTRAINT "FIELD_INVALID:Envelope.budgetCents"
+    CHECK (budget_cents IS NULL OR (typeof(budget_cents) = 'integer' AND budget_cents >= 0)),
+  max_savings_cents INTEGER CONSTRAINT "FIELD_INVALID:Envelope.maxSavingsCents"
+    CHECK (max_savings_cents IS NULL OR (typeof(max_savings_cents) = 'integer' AND max_savings_cents >= 0)),
+  overflows_to INTEGER REFERENCES envelopes(id) ON DELETE SET NULL,
+  CONSTRAINT "ENVELOPE_DEFAULT_CAN_OVERFLOW:Envelope"
+    CHECK (is_default = 0 OR (max_savings_cents IS NULL AND overflows_to IS NULL)),
+  UNIQUE (account_id, name)
 `;
 
 export const CategorySchema = `

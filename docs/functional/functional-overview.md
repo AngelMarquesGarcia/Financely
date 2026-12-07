@@ -36,12 +36,11 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in â‰
 
 - **Fields:** `startingBalance`, optional `budgetCents` (monthly spending cap), optional
   `maxSavingsCents` (savings cap), optional `overflowsTo` (redirect target).
-- **Rules:** unique name (per account, decided 2026-11-28; today across all accounts); one default
-  per account; can't delete the default. An envelope never
-  moves to another account. The default's `isDefault` only changes through `setDefault`, and the
-  default never overflows: no `overflowsTo` and no `maxSavingsCents`. Its name can change.
-  _(Decided 2026-11-24, not implemented: today the default's name is locked too, and its
-  `maxSavingsCents` is editable.)_
+- **Rules:** unique name per account (decided 2026-11-28); one default per account; can't delete the
+  default. An envelope never moves to another account, and overflows only into an envelope of its
+  own account. The default's `isDefault` only changes through `setDefault`, and the default never
+  overflows: no `overflowsTo` and no `maxSavingsCents` (`setDefault` clears both). Its name can
+  change. (Implemented 2026-12-07.)
 - **Starting balances** _(decided 2026-11-24 and 2026-11-28, pending with the creation dates in
   [period-summaries.md](./period-summaries.md))_: an account's and its envelopes' starting balances
   never change. The account is created together with its envelopes (the default and any others, each

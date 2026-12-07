@@ -36,9 +36,6 @@ already solved or built were removed.
 
 ### Envelopes and transfers
 
-- **An envelope can overflow into another account's envelope.** `overflowsTo` isn't checked against
-  the account; the overflow redirect then fails (`TRANSFER_CROSS_ACCOUNT`) inside the movement create
-  that triggered it, after the movement was saved. (`functional/rules-enforcement.md`, _Gaps in today's code_.)
 - **`EnvelopeService.update()` persists a whole `Envelope` from the IPC.** Envelope attributes derived
   from movements (e.g. a running balance) should be computed the way `PeriodSummary` is, not
   hand-edited. Works today because there are no such derived fields yet; will need rework once there
@@ -62,8 +59,6 @@ already solved or built were removed.
 - **Periodic movements can change account through an update** (2026-11-24): the update writes
   `accountId` as given. Decided: nothing owned by an account moves to another account. (Movements:
   fixed 2026-12-06, `FIELD_FINAL`.)
-- **A default envelope can have a savings cap** (2026-11-24). Its overflow would target itself and is
-  skipped. Decided: the default has no cap; `setDefault` clears it.
 - **An account with movements can't be deleted** (2026-11-24): `movements.account_id` has no
   `ON DELETE CASCADE`, so the delete fails as `CONSTRAINT_VIOLATION`. Not verified by a test.
 - **Movement create and update don't check that the envelopes belong to the movement's account.**

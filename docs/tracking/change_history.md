@@ -905,3 +905,12 @@ Primer paso de 1.5 (una entidad cada vez).
 - Tipo, nombre y color no pueden estar vacíos (el color es nuevo), también con `CHECK` con nombre. El par tipo y nombre no puede repetirse (`DUPLICATE` desde el servicio, con los dos valores).
 - `NOT_FOUND` al leer, actualizar o borrar una etiqueta que no existe, y al enlazar o desenlazar una etiqueta o un movimiento que no existen. Desaparecen `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED` y `TAG_NOT_FOUND`.
 - Índices nuevos `movement_tags(tag_id)` y `periodic_movement_tags(tag_id)`: los borrados en cascada al borrar una etiqueta.
+
+### Reglas: sobres
+
+- **Nombre único por cuenta** (antes, en toda la app): `UNIQUE(account_id, name)`. La importación busca los sobres por nombre solo en la cuenta de destino.
+- **El sobre por defecto no se desborda:** sin tope de ahorro ni destino de desbordamiento (`ENVELOPE_DEFAULT_CAN_OVERFLOW`, nuevo, también un `CHECK` con nombre). `setDefault` borra ambos antes de marcarlo. Su nombre ya se puede cambiar; desaparece `ENVELOPE_UPDATE_DEFAULT`.
+- **Desbordamiento:** no hacia sí mismo (servicio y trigger) ni hacia un sobre de otra cuenta (`REFERENCE_CROSS_ACCOUNT`, servicio y triggers). Cierra dos problemas conocidos: el desbordamiento entre cuentas y el sobre por defecto con tope.
+- **La cuenta de un sobre no cambia** (`FIELD_FINAL`, servicio y trigger), e `isDefault` solo cambia con `setDefault`.
+- Presupuesto, tope y saldo inicial: enteros de céntimos (los dos primeros, no negativos), con `CHECK` con nombre. `NOT_FOUND` al leer, actualizar, borrar o marcar como predeterminado un sobre que no existe. Desaparecen `ENVELOPE_NAME_REQUIRED`, `ENVELOPE_ACCOUNT_REQUIRED`, `ENVELOPE_BUDGET_NEGATIVE` y `ENVELOPE_MAXSAVINGS_NEGATIVE`.
+- Índice nuevo `envelopes(overflows_to)`. Plantillas de mensaje en el frontend para `ENVELOPE_OVERFLOWS_TO_SELF` y `ENVELOPE_DEFAULT_CAN_OVERFLOW`.

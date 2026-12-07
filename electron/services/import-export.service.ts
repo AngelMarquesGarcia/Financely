@@ -82,8 +82,9 @@ export class ImportExportService {
       (c) => c.name,
       (c) => c.id,
     );
+    // Envelope names are unique per account: only the target account's are candidates.
     const envByName = lowerMap(
-      envelopeRepository.getAllEnvelopes(),
+      envelopeRepository.getAllEnvelopes().filter((e) => e.accountId === targetAccountId),
       (e) => e.name,
       (e) => e.id,
     );

@@ -34,7 +34,7 @@ export class AccountService {
           overflowsTo: null,
         }),
       );
-      envelopeRepository.setDefault(envelopeId);
+      envelopeRepository.setDefault(envelopeId, accountId);
       return accountId;
     });
     return tx(name, description, startingBalance);
