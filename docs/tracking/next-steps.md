@@ -9,7 +9,9 @@ ideas are in `known-issues.md`.
 - **Now: enforcing the rules** (order agreed 2026-12-06; _Enforcing the rules_ below). The
   concrete steps and the decisions they need are in `implementation-plan.md`:
   1. Enforcement for the current shape of the data: transactions, then one rule as a trigger end to
-     end (with the `defaults` table and error details), then the rest, and the indexes.
+     end (with the `defaults` table and error details), then the rest, and the indexes. Done
+     2026-12-07 (phase 1 of the plan), except the `PERIODSUMMARY_*` codes, which switch with the
+     period summaries rework.
   2. Changes to the shape of the data, each with its own enforcement, possibly one commit each:
      creation dates (`DATE_BEFORE_START`), starting balances on the envelopes (account create with
      its envelopes), maybe the envelope merge. No period summary changes: what they need is recorded
@@ -37,6 +39,10 @@ Next. Fix bugs 1–3 in `functional/period-summaries.md` (_Known bugs_; 4 is fix
 maybe simplify the engine: its _Rework ideas_ (drop lazy cleaning, no gaps in the chain, when a
 summary is created). Design the plan first, in that doc. Update `technical-reference.md` (_Period
 summary engine_) and `README.md`'s `dirtyState` description to match.
+
+Its codes switch with it (`PERIODSUMMARY_NOT_FOUND`, `PERIODSUMMARY_ALREADY_EXISTS`,
+`PERIODSUMMARY_PERIOD_EMPTY`; `rules.md`, _From today's codes_), as do the summaries' named
+`CHECK`s and `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`.
 
 Creation dates and starting balances are no longer part of it (2026-12-06): they're done before,
 in _Order_ step 2; the rework picks up only their effect on summaries (`period-summaries.md`, _Rework

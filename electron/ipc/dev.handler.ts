@@ -18,10 +18,10 @@ export function registerDevHandlers(): void {
       switch (kind) {
         // The user's doing (content): default severity warning, logged at info.
         case 'app-error':
-          throw new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE);
+          throw new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES);
         // The same code, with the severity overridden for this throw: logged at error.
         case 'app-error-as-error':
-          throw new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE, { severity: 'error' });
+          throw new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES, { severity: 'error' });
         // A request the frontend shouldn't have sent (shape): severity error, logged at error.
         case 'app-error-shape':
           throw new AppError(AppErrorCode.ID_INVALID);

@@ -68,7 +68,7 @@ export const MovementSchema = `
   date TEXT NOT NULL CONSTRAINT "FIELD_INVALID:Movement.date" CHECK (date(date) IS date),
   category_id INTEGER NOT NULL REFERENCES categories(id),
   additional_notes TEXT,
-  template_id INTEGER REFERENCES periodic_movements(id) ON DELETE SET NULL,
+  template_id INTEGER REFERENCES periodic_movements(id),
   is_tentative INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:Movement.isTentative" CHECK (is_tentative IN (0, 1)),
   is_anomalous INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:Movement.isAnomalous" CHECK (is_anomalous IN (0, 1)),
   parent_id INTEGER REFERENCES compound_movements(id) ON DELETE SET NULL,
@@ -107,18 +107,22 @@ export const MovementEnvelopeSchema = `
 export const PeriodicMovementSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  name TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL UNIQUE CONSTRAINT "FIELD_REQUIRED:PeriodicMovement.name" CHECK (trim(name) <> ''),
   concept TEXT,
-  quantity_cents INTEGER NOT NULL,
-  isPositive INTEGER NOT NULL,
-  day_of_month INTEGER NOT NULL CHECK(day_of_month >= 1 AND day_of_month <= 31),
+  quantity_cents INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.quantityCents" CHECK (typeof(quantity_cents) = 'integer' AND quantity_cents > 0),
+  isPositive INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.isPositive" CHECK (isPositive IN (0, 1)),
+  day_of_month INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.dayOfMonth" CHECK (typeof(day_of_month) = 'integer' AND day_of_month BETWEEN 1 AND 31),
   category_id INTEGER NOT NULL REFERENCES categories(id),
   additional_notes TEXT,
-  active INTEGER NOT NULL DEFAULT 1,
-  start_year INTEGER NOT NULL,
-  start_month INTEGER NOT NULL CHECK(start_month >= 0 AND start_month <= 11),
-  last_created_year INTEGER,
-  last_created_month INTEGER CHECK(last_created_month IS NULL OR (last_created_month >= 0 AND last_created_month <= 11))
+  active INTEGER NOT NULL DEFAULT 1 CONSTRAINT "FIELD_INVALID:PeriodicMovement.active" CHECK (active IN (0, 1)),
+  start_year INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.startYear" CHECK (typeof(start_year) = 'integer' AND start_year >= 1970),
+  start_month INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.startMonth" CHECK (typeof(start_month) = 'integer' AND start_month BETWEEN 0 AND 11),
+  last_created_year INTEGER CONSTRAINT "FIELD_INVALID:PeriodicMovement.lastCreatedYear"
+    CHECK (last_created_year IS NULL OR (typeof(last_created_year) = 'integer' AND last_created_year >= 1970)),
+  last_created_month INTEGER CONSTRAINT "FIELD_INVALID:PeriodicMovement.lastCreatedMonth"
+    CHECK (last_created_month IS NULL OR (typeof(last_created_month) = 'integer' AND last_created_month BETWEEN 0 AND 11)),
+  CONSTRAINT "FIELDS_INCOMPLETE:PeriodicMovement.lastCreatedYear"
+    CHECK ((last_created_year IS NULL) = (last_created_month IS NULL))
 `;
 
 export const PeriodicMovementTagSchema = `
@@ -131,7 +135,7 @@ export const PeriodicMovementTagSchema = `
 export const PeriodicMovementEnvelopeSchema = `
   periodic_movement_id INTEGER NOT NULL REFERENCES periodic_movements(id) ON DELETE CASCADE,
   envelope_id INTEGER NOT NULL REFERENCES envelopes(id) ON DELETE CASCADE,
-  amount_cents INTEGER NOT NULL CHECK(amount_cents > 0),
+  amount_cents INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.envelopeIdMap" CHECK (typeof(amount_cents) = 'integer' AND amount_cents > 0),
   PRIMARY KEY (periodic_movement_id, envelope_id)
 `;
 

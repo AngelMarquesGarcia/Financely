@@ -55,44 +55,46 @@ function checkFields(m: MovementFields, id: number | null): void {
 }
 
 /**
- * The allocations (`envelopeIdMap`): at least one, each envelope in the movement's account, each
- * amount whole cents above 0, adding up to the movement's amount (a non-split movement has one).
+ * The allocations (`envelopeIdMap`) of a movement or a periodic movement (`entity`): at least one,
+ * each envelope in its account, each amount whole cents above 0, adding up to its amount (a
+ * non-split one has one).
  */
 export function checkAllocations(
   map: unknown,
   accountId: number,
   quantityCents: number,
   id: number | null,
+  entity = 'Movement',
 ): void {
   if (!(map instanceof Map) || map.size === 0) {
     throw new AppError(AppErrorCode.FIELD_REQUIRED, {
-      details: [{ entity: 'Movement', field: 'envelopeIdMap' }],
+      details: [{ entity, field: 'envelopeIdMap' }],
     });
   }
   let sum = 0;
   for (const [envelopeId, amount] of map as Map<unknown, unknown>) {
-    checkInteger(envelopeId, 'Movement', 'envelopeIdMap');
+    checkInteger(envelopeId, entity, 'envelopeIdMap');
     const envelopeAccount = envelopeRepository.getAccountId(envelopeId as number);
     if (envelopeAccount == undefined) {
-      throw referenceInvalid('Movement', 'envelopeIdMap', envelopeId as number, 'Envelope');
+      throw referenceInvalid(entity, 'envelopeIdMap', envelopeId as number, 'Envelope');
     }
     if (envelopeAccount !== accountId) {
       throw new AppError(AppErrorCode.REFERENCE_CROSS_ACCOUNT, {
         details: [
-          { entity: 'Movement', field: 'accountId', value: accountId },
+          { entity, field: 'accountId', value: accountId },
           { entity: 'Envelope', field: 'accountId', value: envelopeAccount },
         ],
         message: `envelope ${String(envelopeId)}`,
       });
     }
-    checkInteger(amount, 'Movement', 'envelopeIdMap', { cents: true, min: 1 });
+    checkInteger(amount, entity, 'envelopeIdMap', { cents: true, min: 1 });
     sum += amount as number;
   }
   if (sum !== quantityCents) {
     throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
       details: [
-        id == null ? { entity: 'Movement' } : { entity: 'Movement', field: 'id', value: id },
-        { entity: 'Movement', field: 'quantityCents', value: quantityCents },
+        id == null ? { entity } : { entity, field: 'id', value: id },
+        { entity, field: 'quantityCents', value: quantityCents },
       ],
       reason: String(sum),
     });

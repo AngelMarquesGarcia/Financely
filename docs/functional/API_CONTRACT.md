@@ -233,22 +233,21 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 
 `periodic:create`
 
-- **What it does:** Creates a template. Validates name/amount/day-of-month/references, rejects a
-  duplicate name. `id`, `active` (forced `true`), `startYear`/`startMonth` (now), and the generation
+- **What it does:** Creates a template. Validates name/amount/day-of-month/references (the
+  envelopes in its account), rejects a duplicate name. `id`, `active` (forced `true`), `startYear`/`startMonth` (now), and the generation
   cursor (`null`) are backend-managed — omit them from `template`.
 - **Parameters:** `template: Omit<PeriodicMovementT, 'id'|'active'|'lastCreatedYear'|'lastCreatedMonth'|'startYear'|'startMonth'>`, `tagIds: number[]`.
 - **Returns:** `Promise<number | bigint>` — new template id.
 - **Errors:**
-  - `PERIODIC_NAME_REQUIRED` — blank name.
-  - `PERIODIC_NAME_DUPLICATE` — another template already has this name.
-  - `PERIODIC_AMOUNT_INVALID` — `quantityCents` not a positive integer.
-  - `PERIODIC_DAY_INVALID` — `dayOfMonth` outside `[1, 31]`.
-  - `PERIODIC_ACCOUNT_REQUIRED` — `accountId` invalid **or doesn't reference an existing account**
-    (existence is actually checked here, unlike plain `movement:create`).
-  - `PERIODIC_CATEGORY_REQUIRED` — same, for `categoryId`.
-  - `PERIODIC_ENVELOPE_REQUIRED` — split empty, or an envelope id doesn't exist.
-  - `FIELD_INVALID` (PeriodicMovement.envelopeIdMap) / `SPLIT_SUM_MISMATCH` (PeriodicMovement) — split
-    validation, same rules as movements.
+  - `FIELD_REQUIRED` (PeriodicMovement.name) — blank name; (PeriodicMovement.envelopeIdMap) — split
+    empty.
+  - `DUPLICATE` (PeriodicMovement.name) — another template already has this name.
+  - `FIELD_INVALID` (PeriodicMovement.quantityCents, isPositive, dayOfMonth, envelopeIdMap) — not a
+    positive whole number of cents, not a boolean, outside `[1, 31]`, a share that isn't one.
+  - `REFERENCE_INVALID` (PeriodicMovement.accountId, categoryId, envelopeIdMap) — names nothing.
+  - `REFERENCE_CROSS_ACCOUNT` (PeriodicMovement.envelopeIdMap) — an envelope of another account.
+  - `SPLIT_SUM_MISMATCH` (PeriodicMovement) — the shares don't add up to `quantityCents` (also
+    re-checked on the written rows).
 
 ### `getAll()`
 
@@ -256,7 +255,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 
 ### `getById(id)`
 
-`periodic:getById` — `Promise<PeriodicMovementT>`. **Errors:** `PERIODIC_NOT_FOUND`.
+`periodic:getById` — `Promise<PeriodicMovementT>`. **Errors:** `NOT_FOUND` (PeriodicMovement).
 
 ### `getTagsForPeriodicMovement(id)`
 
@@ -266,10 +265,14 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 
 `periodic:update`
 
-- **What it does:** Same validation as `create`, plus existence and duplicate-name-on-rename checks.
-  Replaces the template's tag set with `tagIds`.
+- **What it does:** Same validation as `create`, plus existence and duplicate-name-on-rename checks,
+  and the fields `create` manages (`active`, `startYear` ≥ 1970, `startMonth`, the cursor: year ≥
+  1970, month 0–11, both or neither). `accountId` is FINAL. Replaces the template's tag set with
+  `tagIds`.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** Same as `create`, plus `PERIODIC_NOT_FOUND` if `template.id` doesn't exist.
+- **Errors:** Same as `create`, plus `NOT_FOUND` (PeriodicMovement) if `template.id` doesn't exist,
+  `FIELD_FINAL` (PeriodicMovement.accountId), `FIELD_INVALID` / `FIELDS_INCOMPLETE` on the managed
+  fields.
 
 ### `delete(id)`
 
@@ -278,7 +281,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **What it does:** Hard-deletes the template. Refuses if it has ever generated any instance — use
   `setActive(id, false)` to pause instead; history-preserving.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `PERIODIC_NOT_FOUND`, `PERIODIC_DELETE_HAS_INSTANCES`.
+- **Errors:** `NOT_FOUND` (PeriodicMovement), `PERIODIC_DELETE_HAS_INSTANCES` (with the count; the
+  database refuses it too: `movements.template_id` is `NO ACTION`).
 
 ### `setActive(id, active)`
 
@@ -287,7 +291,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **What it does:** Pauses/reactivates generation. Reactivating (`active: true`) **snaps the cursor
   to the current month** — the dormant gap is never back-filled.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `PERIODIC_NOT_FOUND`.
+- **Errors:** `NOT_FOUND` (PeriodicMovement), `FIELD_INVALID` (PeriodicMovement.active).
 
 ### `runDue()`
 
@@ -312,9 +316,10 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
   `amountCents` on a multi-envelope template — see errors).
 - **Returns:** `Promise<number | bigint>` — new movement id.
 - **Errors:**
-  - `PERIODIC_NOT_FOUND`.
+  - `NOT_FOUND` (PeriodicMovement).
   - `FIELD_INVALID` (Movement.date) — `date` not a valid `Date`.
-  - `PERIODIC_DATE_FUTURE` — `date` is after now.
+  - `PERIODIC_DATE_FUTURE` — `date` is in a month after the current one (any day of this month is
+    fine).
   - `PERIODIC_ALREADY_INSTANTIATED` — this month's instance already exists.
   - `SPLIT_SUM_MISMATCH` (Movement) — `amountCents` given without `envelopeIdMap` on a template whose
     default split has more than one envelope (the backend can't auto-derive new per-envelope shares).
@@ -331,7 +336,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 - **Returns:** `Promise<void>`.
 - **Use when:** User clicks "Skip" on an upcoming (not yet generated) periodic in the dashboard's
   tentative & upcoming list. (Skipping an already-generated _tentative_ instance is `movement:delete`.)
-- **Errors:** `PERIODIC_NOT_FOUND`, `PERIODIC_ALREADY_INSTANTIATED` (this month's instance already exists).
+- **Errors:** `NOT_FOUND` (PeriodicMovement), `PERIODIC_ALREADY_INSTANTIATED` (this month's instance already exists).
 
 ### `createAdditionalInstance(id, date, amountCents?, envelopeIdMap?)`
 
@@ -341,7 +346,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
   does **not** advance the generation cursor, so it's safe to call repeatedly (e.g. "I paid the gym
   twice this month").
 - **Returns:** `Promise<number | bigint>` — new movement id.
-- **Errors:** `PERIODIC_NOT_FOUND`, `FIELD_INVALID` (Movement.date), `PERIODIC_DATE_FUTURE`,
+- **Errors:** `NOT_FOUND` (PeriodicMovement), `FIELD_INVALID` (Movement.date), `PERIODIC_DATE_FUTURE` (a later month),
   `SPLIT_SUM_MISMATCH` (same multi-envelope caveat as above).
 
 ---
@@ -974,5 +979,5 @@ installed app the call has no handler.
   and `outside-request-rejection` (the call succeeds; an error is thrown, or a promise rejected,
   afterwards in the main process).
 - **Returns:** `Promise<void>` for the `outside-request` kinds; every other kind fails.
-- **Errors:** `PERIODIC_NAME_DUPLICATE`, `ID_INVALID`, `INTEGRITY_CHECK_FAILED`,
+- **Errors:** `PERIODIC_DELETE_HAS_INSTANCES`, `ID_INVALID`, `INTEGRITY_CHECK_FAILED`,
   `BACKUP_FAILED`, `DUPLICATE`, `FIELD_FINAL` or `UNKNOWN`, depending on `kind`.

@@ -163,10 +163,11 @@ The rule applies to every method, not only to requests. How the code follows it:
   answer, not a failure. `periodSummaryService.getByPeriod` used to throw `PERIODSUMMARY_NOT_FOUND`
   (also when the summary deleted itself while being cleaned); it returns `null` now.
 - **Whoever needs the item turns that into an error.** The get-by-id handlers (`account:getById`,
-  `movement:getById`…) wrap the getter in `found()` (`electron/ipc/ipc-utils.ts`), which throws the
-  `*_NOT_FOUND` (`CATEGORY_NOT_FOUND` and `TAG_NOT_FOUND` were added for theirs). A mutation that
-  names a missing id (delete, update, confirm, add to a compound, the envelopes of a transfer…)
-  throws `*_NOT_FOUND`.
+  `movement:getById`…) wrap the getter in `existing()` (`electron/services/checks.ts`), which throws
+  `NOT_FOUND` with the entity and id (until 2026-12-07, `found()` and a `*_NOT_FOUND` per entity). A
+  mutation that names a missing id (delete, update, confirm, add to a compound…) throws `NOT_FOUND`
+  the same way; a missing reference inside an entity's fields (the envelopes of a transfer) is
+  `REFERENCE_INVALID`.
 - **Parameters are checked on entry** (a public method's first lines); everything looked up after
   that is the method's own, so a missing one is `INTEGRITY_CHECK_FAILED`.
 - **A month without a summary isn't stale data:** a `Period` names an account and an envelope, not a

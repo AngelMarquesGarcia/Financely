@@ -79,16 +79,6 @@ function toAppError(e: unknown): AppError | null {
 }
 
 /**
- * For a get-by-id channel: the item, or `code` (a `*_NOT_FOUND`) if there's none. Services' getters
- * return nothing for a missing id; the handler decides it's an error, since the id came from the
- * renderer (docs/functional/logging.md, Not found).
- */
-export function found<T>(item: T | null | undefined, code: AppErrorCode, id: number): T {
-  if (item == null) throw new AppError(code, { message: `id ${id}` });
-  return item;
-}
-
-/**
  * An id the renderer sent: a positive integer, or ID_INVALID (docs/functional/rules.md). Checked
  * here, once, for every id a handler receives as an argument; ids inside an entity's fields are
  * the services' to check.

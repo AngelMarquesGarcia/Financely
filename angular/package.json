@@ -1,6 +1,6 @@
 {
   "name": "financely_renderer_process",
-  "version": "0.0.64",
+  "version": "0.0.65",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

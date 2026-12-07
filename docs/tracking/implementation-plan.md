@@ -34,7 +34,7 @@ EXISTS`, so a changed table (a named `CHECK`, `NO ACTION`, a new column) never r
 7. **Set rules** [1.5]: the service checks the input, and the repository method re-checks what it
    wrote (one `SUM` or `COUNT`), as in `rules-enforcement.md`.
 
-## Phase 1: enforcement for today's data
+## Phase 1: enforcement for today's data ✔ (2026-12-07)
 
 One commit per step. Every step: tests, `change_history.md` (Spanish, append-only), and the docs it
 changes (`rules-enforcement.md` _Per code_ and _Write paths_, `API_CONTRACT.md` errors,
@@ -119,7 +119,7 @@ transaction and `restore` drops the guards while it replaces the rows. A table f
 stops the start with a message to delete the database (`checkTablesMatchSchema`): existing databases
 must be deleted once (decision 3). Tests: `defaults.test.ts`.
 
-### 1.5 Per entity
+### 1.5 Per entity ✔ (2026-12-07)
 
 Each entity in one commit: switch its codes (`rules.md`, _From today's codes_), the service checks
 for every rule in its _Rules by entity_ section, the database checks (named `CHECK`s, triggers,
@@ -174,8 +174,17 @@ the templates for its codes. Order, simplest first:
       they join or before the compound is (writing order); `COMPOUND_TOO_FEW_CHILDREN` re-counted at
       the end of `create`; with only new children, the account is their envelope's (it was the
       default account). No new index (`idx_movements_parent` serves the triggers).
-- [ ] **Periodic movement**: envelopes in its account (gap); account FINAL (gap); `startYear` ≥ 1970
-      (new); `template_id` becomes `NO ACTION` (`PERIODIC_DELETE_HAS_INSTANCES`); decision 5.
+- [x] **Periodic movement** (2026-12-07): generic codes for every `PERIODIC_*` code but
+      `PERIODIC_DELETE_HAS_INSTANCES`, `PERIODIC_ALREADY_INSTANTIATED` and `PERIODIC_DATE_FUTURE`
+      (which got details and templates); envelopes in its account (`REFERENCE_CROSS_ACCOUNT`,
+      service and triggers); account FINAL (service and trigger); `startYear` ≥ 1970 and the cursor
+      (named `CHECK`s; update checks the managed fields too); `SPLIT_SUM_MISMATCH` and at least one
+      allocation re-checked by the repository; `movements.template_id` `NO ACTION`, with the
+      `Movement.templateId` FINAL trigger and `guard_delete_periodic_with_instances` (the code);
+      `PERIODIC_DATE_FUTURE` after the current month (decision 5; service and an insert trigger);
+      index `movements(template_id)` (the count, the list and the delete's foreign key check).
+      Then `found()` went from `ipc-utils.ts` (every get-by-id handler uses `existing()`). The
+      `PERIODSUMMARY_*` codes wait for the period summaries rework.
 
 **Indexes**, added in the entity step that needs them (today there are only
 `idx_movement_envelopes_envelope`, `idx_periodic_movement_envelopes_envelope`, `idx_movements_parent`

@@ -88,6 +88,27 @@ export function checkDate(value: unknown, entity: string, field: string): void {
   });
 }
 
+/**
+ * Fields that go together (`FIELDS_INCOMPLETE`): both null or both set. The details name the set
+ * field first, then the null one.
+ */
+export function checkTogether(
+  a: unknown,
+  b: unknown,
+  entity: string,
+  fieldA: string,
+  fieldB: string,
+): void {
+  if ((a == null) === (b == null)) return;
+  const [set, unset] = a == null ? [fieldB, fieldA] : [fieldA, fieldB];
+  throw new AppError(AppErrorCode.FIELDS_INCOMPLETE, {
+    details: [
+      { entity, field: set },
+      { entity, field: unset },
+    ],
+  });
+}
+
 /** FINAL: the update must keep the stored value. FIELD_FINAL with the value it was given. */
 export function checkFinal(stored: unknown, next: unknown, entity: string, field: string): void {
   if ((stored ?? null) === (next ?? null)) return;

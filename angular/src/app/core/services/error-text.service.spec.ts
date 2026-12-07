@@ -113,6 +113,27 @@ describe('ErrorTextService', () => {
     ).toBe(service.text(AppErrorCode.COMPOUND_CHILD_SPLIT));
   });
 
+  it('fills the periodic movement templates', () => {
+    const periodic = { entity: 'PeriodicMovement', field: 'id', value: 3 };
+    const inUse = new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES, {
+      details: [periodic],
+      reason: '4',
+    });
+    expect(service.describe(inUse)).toBe(
+      'Periodic movement 3 has 4 instances: deactivate it instead.',
+    );
+    const done = new AppError(AppErrorCode.PERIODIC_ALREADY_INSTANTIATED, {
+      details: [periodic, { entity: 'Movement', field: 'id', value: 9 }],
+    });
+    expect(service.describe(done)).toBe("Periodic movement 3 already has this month's instance.");
+    const future = new AppError(AppErrorCode.PERIODIC_DATE_FUTURE, {
+      details: [periodic, { entity: 'Movement', field: 'date', value: '2099-01-01' }],
+    });
+    expect(service.describe(future)).toBe(
+      "Periodic movement 3 can't be instantiated on 2099-01-01: it's after the current month.",
+    );
+  });
+
   it('fills the transfer template', () => {
     const same = new AppError(AppErrorCode.TRANSFER_SAME_ENVELOPE, {
       details: [{ entity: 'Transfer', field: 'fromEnvelopeId', value: 5 }],

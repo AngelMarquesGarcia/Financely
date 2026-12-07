@@ -1,20 +1,32 @@
 import { PeriodicMovementT, TagT } from '@shared/types';
 import { PeriodicMovement } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
-import { checkDate, checkInteger } from './checks';
+import {
+  checkBoolean,
+  checkDate,
+  checkFinal,
+  checkInteger,
+  checkText,
+  checkTogether,
+  duplicate,
+  existing,
+  referenceInvalid,
+} from './checks';
 import { periodicMovementRepository } from '../repository/periodic-movement-repository.service';
 import { movementRepository } from '../repository/movement-repository.service';
 import { tagRepository } from '../repository/tag-repository.service';
 import { accountRepository } from '../repository/account-repository.service';
 import { categoryRepository } from '../repository/category-repository.service';
-import { envelopeRepository } from '../repository/envelope-repository.service';
-import { movementService } from './movement.service';
+import { dateToISO } from '../repository/date-utils';
+import { checkAllocations, movementService } from './movement.service';
 
 /** Fields the caller supplies on create; the rest (id, active, start anchor, cursor) are managed. */
 type NewPeriodicTemplate = Omit<
   PeriodicMovementT,
   'id' | 'active' | 'lastCreatedYear' | 'lastCreatedMonth' | 'startYear' | 'startMonth'
 >;
+
+const ENTITY = 'PeriodicMovement';
 
 function nextPeriod(year: number, month: number): { year: number; month: number } {
   return month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 };
@@ -25,16 +37,61 @@ function periodLE(y1: number, m1: number, y2: number, m2: number): boolean {
   return y1 < y2 || (y1 === y2 && m1 <= m2);
 }
 
+/**
+ * A template's field rules (docs/functional/rules.md, Periodic movement), on create and update: the
+ * references exist, the envelopes are in its account, the shares add up. `id` is null on create.
+ */
+function checkFields(t: NewPeriodicTemplate, id: number | null): void {
+  checkInteger(t.accountId, ENTITY, 'accountId');
+  if (accountRepository.getAccountById(t.accountId) == undefined) {
+    throw referenceInvalid(ENTITY, 'accountId', t.accountId, 'Account');
+  }
+  checkText(t.name, ENTITY, 'name');
+  checkInteger(t.quantityCents, ENTITY, 'quantityCents', { cents: true, min: 1 });
+  checkBoolean(t.isPositive, ENTITY, 'isPositive');
+  checkInteger(t.dayOfMonth, ENTITY, 'dayOfMonth', { min: 1, max: 31 });
+  checkInteger(t.categoryId, ENTITY, 'categoryId');
+  if (categoryRepository.getCategoryById(t.categoryId) == undefined) {
+    throw referenceInvalid(ENTITY, 'categoryId', t.categoryId, 'Category');
+  }
+  checkAllocations(t.envelopeIdMap, t.accountId, t.quantityCents, id, ENTITY);
+}
+
+/** The managed fields an update carries: active, the start month and the cursor. */
+function checkSchedule(t: PeriodicMovementT): void {
+  checkBoolean(t.active, ENTITY, 'active');
+  checkInteger(t.startYear, ENTITY, 'startYear', { min: 1970 });
+  checkInteger(t.startMonth, ENTITY, 'startMonth', { min: 0, max: 11 });
+  checkInteger(t.lastCreatedYear, ENTITY, 'lastCreatedYear', { min: 1970, optional: true });
+  checkInteger(t.lastCreatedMonth, ENTITY, 'lastCreatedMonth', {
+    min: 0,
+    max: 11,
+    optional: true,
+  });
+  checkTogether(
+    t.lastCreatedYear,
+    t.lastCreatedMonth,
+    ENTITY,
+    'lastCreatedYear',
+    'lastCreatedMonth',
+  );
+}
+
+/** UNIQUE name: another template (not `id`) with it is a DUPLICATE. */
+function checkNameFree(name: string, id: number | null): void {
+  const byName = periodicMovementRepository.getByName(name);
+  if (byName != undefined && byName.id !== id) throw duplicate(ENTITY, 'name', name);
+}
+
 export class PeriodicMovementService {
   create(fields: NewPeriodicTemplate, tagIds: number[] = []): number | bigint {
-    this.validate(fields);
-    if (periodicMovementRepository.getByName(fields.name.trim()) != undefined) {
-      throw new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE);
-    }
+    checkFields(fields, null);
+    const name = fields.name.trim();
+    checkNameFree(name, null);
     const now = new Date();
     const id = periodicMovementRepository.insert({
       ...fields,
-      name: fields.name.trim(),
+      name,
       active: true,
       startYear: now.getFullYear(),
       startMonth: now.getMonth(),
@@ -61,32 +118,34 @@ export class PeriodicMovementService {
   }
 
   update(template: PeriodicMovementT, tagIds: number[] = []): boolean {
-    this.validate(template);
-    const byName = periodicMovementRepository.getByName(template.name.trim());
-    if (byName != undefined && byName.id !== template.id) {
-      throw new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE);
-    }
-    if (periodicMovementRepository.getById(template.id) == undefined) {
-      throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
-    }
-    const ok = periodicMovementRepository.update({ ...template, name: template.name.trim() });
+    const stored = this.getOrThrow(template.id);
+    // Nothing owned by an account moves to another (docs/functional/rules.md); the trigger is the
+    // fallback.
+    checkFinal(stored.accountId, template.accountId, ENTITY, 'accountId');
+    checkFields(template, template.id);
+    checkSchedule(template);
+    const name = template.name.trim();
+    checkNameFree(name, template.id);
+    const ok = periodicMovementRepository.update({ ...template, name });
     periodicMovementRepository.setTags(template.id, tagIds);
     return ok;
   }
 
   delete(id: number): boolean {
-    if (periodicMovementRepository.getById(id) == undefined) {
-      throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
-    }
-    if (movementRepository.countByTemplate(id) > 0) {
-      throw new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES);
+    this.getOrThrow(id);
+    const instances = movementRepository.countByTemplate(id);
+    if (instances > 0) {
+      throw new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES, {
+        details: [{ entity: ENTITY, field: 'id', value: id }],
+        reason: String(instances),
+      });
     }
     return periodicMovementRepository.delete(id);
   }
 
   setActive(id: number, active: boolean): boolean {
-    const template = periodicMovementRepository.getById(id);
-    if (template == undefined) throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
+    this.getOrThrow(id);
+    checkBoolean(active, ENTITY, 'active');
     // Reactivating: snap the cursor to the current month so the dormant gap is never back-filled.
     if (active) {
       const now = new Date();
@@ -131,31 +190,24 @@ export class PeriodicMovementService {
     return count;
   }
 
-  /** Creates this month's instance early (born confirmed). Rejects future dates. */
+  /** Creates this month's instance early (born confirmed). Any day up to the end of this month. */
   instantiateCurrentMonthEarly(
     id: number,
     date?: Date,
     amountCents?: number,
     envelopeIdMap?: Map<number, number>,
   ): number | bigint {
-    const t = periodicMovementRepository.getById(id);
-    if (t == undefined) throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
+    const t = this.getOrThrow(id);
     const now = new Date();
     const target = date ?? now;
     checkDate(target, 'Movement', 'date');
-    if (target > now) throw new AppError(AppErrorCode.PERIODIC_DATE_FUTURE);
+    this.assertNotAfterCurrentMonth(id, target);
 
     // For this to be reachable the app is open, so startup's generateDueForAll has already caught the
     // cursor up — there is no backlog to fill here. If the cursor already covers the current month,
     // the instance exists (auto-generated) and there is nothing to create early.
     // (If a "pause/postpone generation" feature is added later, revisit whether to catch up here.)
-    if (
-      t.lastCreatedYear != null &&
-      t.lastCreatedMonth != null &&
-      periodLE(now.getFullYear(), now.getMonth(), t.lastCreatedYear, t.lastCreatedMonth)
-    ) {
-      throw new AppError(AppErrorCode.PERIODIC_ALREADY_INSTANTIATED);
-    }
+    this.assertNotInstantiated(t);
 
     const newId = this.instantiate(
       PeriodicMovement.from(t),
@@ -174,31 +226,69 @@ export class PeriodicMovementService {
    * instantiateCurrentMonthEarly (startup's generateDueForAll has already caught the cursor up).
    */
   skipCurrentMonth(id: number): void {
-    const t = periodicMovementRepository.getById(id);
-    if (t == undefined) throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
+    const t = this.getOrThrow(id);
+    this.assertNotInstantiated(t);
     const now = new Date();
-    if (
-      t.lastCreatedYear != null &&
-      t.lastCreatedMonth != null &&
-      periodLE(now.getFullYear(), now.getMonth(), t.lastCreatedYear, t.lastCreatedMonth)
-    ) {
-      throw new AppError(AppErrorCode.PERIODIC_ALREADY_INSTANTIATED);
-    }
     periodicMovementRepository.setCursor(id, now.getFullYear(), now.getMonth());
   }
 
-  /** Creates an extra confirmed instance without advancing the cursor. Rejects future dates. */
+  /**
+   * Creates an extra confirmed instance without advancing the cursor. Any day up to the end of this
+   * month.
+   */
   createAdditionalInstance(
     id: number,
     date: Date,
     amountCents?: number,
     envelopeIdMap?: Map<number, number>,
   ): number | bigint {
-    const t = periodicMovementRepository.getById(id);
-    if (t == undefined) throw new AppError(AppErrorCode.PERIODIC_NOT_FOUND);
+    const t = this.getOrThrow(id);
     checkDate(date, 'Movement', 'date');
-    if (date > new Date()) throw new AppError(AppErrorCode.PERIODIC_DATE_FUTURE);
+    this.assertNotAfterCurrentMonth(id, date);
     return this.instantiate(PeriodicMovement.from(t), date, false, amountCents, envelopeIdMap);
+  }
+
+  private getOrThrow(id: number): PeriodicMovementT {
+    return existing(periodicMovementRepository.getById(id), ENTITY, id);
+  }
+
+  /**
+   * `PERIODIC_DATE_FUTURE` (decision 5): an instance created by hand can be dated any day of the
+   * current month, not in a later one (that would move the cursor ahead). The trigger
+   * `periodic_date_future` checks the same on insert.
+   */
+  private assertNotAfterCurrentMonth(id: number, date: Date): void {
+    const now = new Date();
+    if (periodLE(date.getFullYear(), date.getMonth(), now.getFullYear(), now.getMonth())) return;
+    throw new AppError(AppErrorCode.PERIODIC_DATE_FUTURE, {
+      details: [
+        { entity: ENTITY, field: 'id', value: id },
+        { entity: 'Movement', field: 'date', value: dateToISO(date) },
+      ],
+    });
+  }
+
+  /** The cursor already covers the current month: its instance exists, or it was skipped. */
+  private assertNotInstantiated(t: PeriodicMovementT): void {
+    const now = new Date();
+    if (
+      t.lastCreatedYear == null ||
+      t.lastCreatedMonth == null ||
+      !periodLE(now.getFullYear(), now.getMonth(), t.lastCreatedYear, t.lastCreatedMonth)
+    ) {
+      return;
+    }
+    const instance = movementRepository
+      .getByTemplate(t.id)
+      .find(
+        (m) => m.date.getFullYear() === now.getFullYear() && m.date.getMonth() === now.getMonth(),
+      );
+    throw new AppError(AppErrorCode.PERIODIC_ALREADY_INSTANTIATED, {
+      details: [
+        { entity: ENTITY, field: 'id', value: t.id },
+        ...(instance ? [{ entity: 'Movement', field: 'id', value: instance.id }] : []),
+      ],
+    });
   }
 
   /** Persists one instance through the movement service (so the guard/summary/overflow logic runs)
@@ -257,67 +347,6 @@ export class PeriodicMovementService {
       ],
       reason: String(template.quantityCents),
     });
-  }
-
-  /**
-   * Asserts a template's fields produce a valid instance: required name, positive integer amount,
-   * day-of-month in [1, 31], and references (account / category / envelope) that actually exist —
-   * not merely positive ids, so a template can never point at a deleted entity.
-   */
-  private validate(fields: NewPeriodicTemplate): void {
-    if (!fields.name.trim()) throw new AppError(AppErrorCode.PERIODIC_NAME_REQUIRED);
-    if (!Number.isInteger(fields.quantityCents) || fields.quantityCents <= 0) {
-      throw new AppError(AppErrorCode.PERIODIC_AMOUNT_INVALID);
-    }
-    if (!Number.isInteger(fields.dayOfMonth) || fields.dayOfMonth < 1 || fields.dayOfMonth > 31) {
-      throw new AppError(AppErrorCode.PERIODIC_DAY_INVALID);
-    }
-    if (
-      !Number.isInteger(fields.accountId) ||
-      fields.accountId <= 0 ||
-      accountRepository.getAccountById(fields.accountId) == undefined
-    ) {
-      throw new AppError(AppErrorCode.PERIODIC_ACCOUNT_REQUIRED);
-    }
-    if (
-      !Number.isInteger(fields.categoryId) ||
-      fields.categoryId <= 0 ||
-      categoryRepository.getCategoryById(fields.categoryId) == undefined
-    ) {
-      throw new AppError(AppErrorCode.PERIODIC_CATEGORY_REQUIRED);
-    }
-    this.validateEnvelopeMap(fields.envelopeIdMap, fields.quantityCents);
-  }
-
-  /**
-   * Validates a template's envelope split: non-empty, each envelope existing, each share a positive
-   * integer, and the shares summing exactly to the template total. A single entry for a non-split template.
-   */
-  private validateEnvelopeMap(map: Map<number, number>, quantityCents: number): void {
-    if (!(map instanceof Map) || map.size === 0) {
-      throw new AppError(AppErrorCode.PERIODIC_ENVELOPE_REQUIRED);
-    }
-    let sum = 0;
-    for (const [envelopeId, amount] of map) {
-      if (
-        !Number.isInteger(envelopeId) ||
-        envelopeId <= 0 ||
-        envelopeRepository.getEnvelopeById(envelopeId) == undefined
-      ) {
-        throw new AppError(AppErrorCode.PERIODIC_ENVELOPE_REQUIRED);
-      }
-      checkInteger(amount, 'PeriodicMovement', 'envelopeIdMap', { cents: true, min: 1 });
-      sum += amount;
-    }
-    if (sum !== quantityCents) {
-      throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
-        details: [
-          { entity: 'PeriodicMovement' },
-          { entity: 'PeriodicMovement', field: 'quantityCents', value: quantityCents },
-        ],
-        reason: String(sum),
-      });
-    }
   }
 }
 

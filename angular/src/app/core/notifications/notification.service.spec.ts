@@ -174,10 +174,10 @@ describe('NotificationService', () => {
   describe('notifyError', () => {
     it("toasts an AppError with its severity and its code's text", () => {
       const toast = vi.spyOn(service, 'toast');
-      service.notifyError(new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE));
+      service.notifyError(new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES));
       expect(toast).toHaveBeenCalledWith(
         'warning',
-        'A periodic movement with this name already exists.',
+        'This template already generated movements. Deactivate it instead of deleting.',
       );
     });
 

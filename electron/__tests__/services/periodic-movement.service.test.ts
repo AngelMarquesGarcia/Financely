@@ -22,6 +22,8 @@ import { movementRepository } from '../../repository/movement-repository.service
 import { tagRepository } from '../../repository/tag-repository.service';
 import { PeriodicMovement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import { accountService } from '../../services/account.service';
+import { refusal, run } from '../helpers/refusal';
 
 function ids() {
   const db = DatabaseService.getInstance().db;
@@ -85,41 +87,97 @@ describe('PeriodicMovementService', () => {
   it('rejects a duplicate name', () => {
     periodicMovementService.create(baseFields({ name: 'Rent' }), []);
     expect(() => periodicMovementService.create(baseFields({ name: 'Rent' }), [])).toThrow(
-      AppErrorCode.PERIODIC_NAME_DUPLICATE,
+      'DUPLICATE PeriodicMovement.name="Rent"',
     );
   });
 
   it('rejects an out-of-range day', () => {
     expect(() => periodicMovementService.create(baseFields({ day: 0 }), [])).toThrow(
-      AppErrorCode.PERIODIC_DAY_INVALID,
+      'FIELD_INVALID PeriodicMovement.dayOfMonth=0 (a whole number from 1 to 31)',
     );
     expect(() => periodicMovementService.create(baseFields({ day: 32 }), [])).toThrow(
-      AppErrorCode.PERIODIC_DAY_INVALID,
+      'FIELD_INVALID PeriodicMovement.dayOfMonth=32',
     );
   });
 
   it('rejects a non-positive amount', () => {
     expect(() => periodicMovementService.create({ ...baseFields(), quantityCents: 0 }, [])).toThrow(
-      AppErrorCode.PERIODIC_AMOUNT_INVALID,
+      'FIELD_INVALID PeriodicMovement.quantityCents=0 (a whole number of cents, at least 1)',
     );
   });
 
   it('rejects a non-existent account', () => {
     expect(() => periodicMovementService.create(baseFields({ accountId: 999999 }), [])).toThrow(
-      AppErrorCode.PERIODIC_ACCOUNT_REQUIRED,
+      'REFERENCE_INVALID PeriodicMovement.accountId=999999, Account',
     );
   });
 
   it('rejects a non-existent category', () => {
     expect(() => periodicMovementService.create(baseFields({ categoryId: 999999 }), [])).toThrow(
-      AppErrorCode.PERIODIC_CATEGORY_REQUIRED,
+      'REFERENCE_INVALID PeriodicMovement.categoryId=999999, Category',
     );
   });
 
   it('rejects a non-existent envelope', () => {
     expect(() => periodicMovementService.create(baseFields({ envelopeId: 999999 }), [])).toThrow(
-      AppErrorCode.PERIODIC_ENVELOPE_REQUIRED,
+      'REFERENCE_INVALID PeriodicMovement.envelopeIdMap=999999, Envelope',
     );
+  });
+
+  it("rejects another account's envelope, a blank name and an empty split", () => {
+    const { accountId } = ids();
+    const other = Number(accountService.create('Bank B'));
+    const foreign = (
+      DatabaseService.getInstance()
+        .db.prepare('SELECT id FROM envelopes WHERE account_id = ?')
+        .get(other) as { id: number }
+    ).id;
+    expect(() =>
+      periodicMovementService.create(baseFields({ envelopeId: foreign, accountId }), []),
+    ).toThrow(
+      `REFERENCE_CROSS_ACCOUNT PeriodicMovement.accountId=${accountId}, ` +
+        `Envelope.accountId=${other}: envelope ${foreign}`,
+    );
+    expect(() => periodicMovementService.create(baseFields({ name: '  ' }), [])).toThrow(
+      'FIELD_REQUIRED PeriodicMovement.name',
+    );
+    expect(() =>
+      periodicMovementService.create({ ...baseFields(), envelopeIdMap: new Map() }, []),
+    ).toThrow('FIELD_REQUIRED PeriodicMovement.envelopeIdMap');
+  });
+
+  it('update checks the account (FINAL), the start month and the cursor', () => {
+    const id = Number(periodicMovementService.create(baseFields(), []));
+    const t = periodicMovementService.getById(id)!;
+    const other = Number(accountService.create('Bank B'));
+    expect(() => periodicMovementService.update({ ...t, accountId: other })).toThrow(
+      `FIELD_FINAL PeriodicMovement.accountId=${other}`,
+    );
+    expect(() => periodicMovementService.update({ ...t, startYear: 1969 })).toThrow(
+      'FIELD_INVALID PeriodicMovement.startYear=1969 (a whole number, at least 1970)',
+    );
+    expect(() =>
+      periodicMovementService.update({ ...t, lastCreatedYear: 2026, lastCreatedMonth: null }),
+    ).toThrow(
+      'FIELDS_INCOMPLETE PeriodicMovement.lastCreatedYear, PeriodicMovement.lastCreatedMonth',
+    );
+    expect(() => periodicMovementService.update({ ...t, name: 'Renamed' })).not.toThrow();
+    expect(periodicMovementService.getById(id)?.name).toBe('Renamed');
+  });
+
+  it('refuses a missing template on every call that names one', () => {
+    const t = periodicMovementService.getById(
+      Number(periodicMovementService.create(baseFields(), [])),
+    )!;
+    const missing = 'NOT_FOUND PeriodicMovement.id=999999';
+    expect(() => periodicMovementService.update({ ...t, id: 999999 })).toThrow(missing);
+    expect(() => periodicMovementService.delete(999999)).toThrow(missing);
+    expect(() => periodicMovementService.setActive(999999, true)).toThrow(missing);
+    expect(() => periodicMovementService.skipCurrentMonth(999999)).toThrow(missing);
+    expect(() => periodicMovementService.instantiateCurrentMonthEarly(999999)).toThrow(missing);
+    expect(() =>
+      periodicMovementService.createAdditionalInstance(999999, new Date('2020-01-01')),
+    ).toThrow(missing);
   });
 
   it('stores and returns tags', () => {
@@ -218,7 +276,19 @@ describe('PeriodicMovementService', () => {
     const future = new Date();
     future.setFullYear(future.getFullYear() + 1);
     expect(() => periodicMovementService.createAdditionalInstance(id, future)).toThrow(
-      AppErrorCode.PERIODIC_DATE_FUTURE,
+      `PERIODIC_DATE_FUTURE PeriodicMovement.id=${id}, Movement.date=`,
+    );
+  });
+
+  it('accepts any day of the current month, but not the next month (decision 5)', () => {
+    const id = Number(periodicMovementService.create(baseFields(), []));
+    const now = new Date();
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0, 12);
+    periodicMovementService.createAdditionalInstance(id, lastDay);
+    expect(movementRepository.getByTemplate(id).length).toBe(1);
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1, 12);
+    expect(() => periodicMovementService.createAdditionalInstance(id, nextMonth)).toThrow(
+      'PERIODIC_DATE_FUTURE',
     );
   });
 
@@ -227,7 +297,7 @@ describe('PeriodicMovementService', () => {
     const future = new Date();
     future.setFullYear(future.getFullYear() + 1);
     expect(() => periodicMovementService.instantiateCurrentMonthEarly(id, future)).toThrow(
-      AppErrorCode.PERIODIC_DATE_FUTURE,
+      `PERIODIC_DATE_FUTURE PeriodicMovement.id=${id}, Movement.date=`,
     );
   });
 
@@ -266,7 +336,7 @@ describe('PeriodicMovementService', () => {
       }),
     );
     expect(() => periodicMovementService.instantiateCurrentMonthEarly(id)).toThrow(
-      AppErrorCode.PERIODIC_ALREADY_INSTANTIATED,
+      `PERIODIC_ALREADY_INSTANTIATED PeriodicMovement.id=${id}`,
     );
   });
 
@@ -305,7 +375,7 @@ describe('PeriodicMovementService', () => {
       }),
     );
     expect(() => periodicMovementService.skipCurrentMonth(id)).toThrow(
-      AppErrorCode.PERIODIC_ALREADY_INSTANTIATED,
+      `PERIODIC_ALREADY_INSTANTIATED PeriodicMovement.id=${id}`,
     );
   });
 
@@ -315,7 +385,7 @@ describe('PeriodicMovementService', () => {
     const id = Number(periodicMovementService.create(baseFields(), []));
     periodicMovementService.createAdditionalInstance(id, new Date('2020-01-10'));
     expect(() => periodicMovementService.delete(id)).toThrow(
-      AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES,
+      `PERIODIC_DELETE_HAS_INSTANCES PeriodicMovement.id=${id} (1)`,
     );
   });
 
@@ -383,7 +453,7 @@ describe('PeriodicMovementService', () => {
         },
         [],
       ),
-    ).toThrow(AppErrorCode.SPLIT_SUM_MISMATCH);
+    ).toThrow('SPLIT_SUM_MISMATCH PeriodicMovement, PeriodicMovement.quantityCents=2000 (1900)');
   });
 
   it('generates instances carrying the template split (default amount)', () => {
@@ -399,7 +469,7 @@ describe('PeriodicMovementService', () => {
     const { id } = splitTemplate();
     expect(() =>
       periodicMovementService.createAdditionalInstance(id, new Date('2020-03-15'), 3000),
-    ).toThrow(AppErrorCode.SPLIT_SUM_MISMATCH);
+    ).toThrow('SPLIT_SUM_MISMATCH Movement, Movement.quantityCents=3000 (2000)');
   });
 
   it('accepts a custom-amount instance when a matching split is supplied', () => {
@@ -417,5 +487,122 @@ describe('PeriodicMovementService', () => {
     expect(inst.quantityCents).toBe(3000);
     expect(inst.envelopeIdMap.get(e1)).toBe(2000);
     expect(inst.envelopeIdMap.get(e2)).toBe(1000);
+  });
+});
+
+describe('PeriodicMovement — the database (raw writes)', () => {
+  beforeEach(() => resetTestDb());
+
+  const coded = (code: AppErrorCode, entity: string, field?: string) => ({
+    code,
+    details: [field === undefined ? { entity } : { entity, field }],
+  });
+  const template = () => Number(periodicMovementService.create(baseFields(), []));
+
+  it('refuses a bad field through named CHECKs', () => {
+    const id = template();
+    const bad: [string, AppErrorCode, string][] = [
+      [`name = '  '`, AppErrorCode.FIELD_REQUIRED, 'name'],
+      ['quantity_cents = 0', AppErrorCode.FIELD_INVALID, 'quantityCents'],
+      ['quantity_cents = 1.5', AppErrorCode.FIELD_INVALID, 'quantityCents'],
+      ['isPositive = 2', AppErrorCode.FIELD_INVALID, 'isPositive'],
+      ['day_of_month = 32', AppErrorCode.FIELD_INVALID, 'dayOfMonth'],
+      ['active = 2', AppErrorCode.FIELD_INVALID, 'active'],
+      ['start_year = 1969', AppErrorCode.FIELD_INVALID, 'startYear'],
+      ['start_month = 12', AppErrorCode.FIELD_INVALID, 'startMonth'],
+      [
+        'last_created_year = 1969, last_created_month = 0',
+        AppErrorCode.FIELD_INVALID,
+        'lastCreatedYear',
+      ],
+      [
+        'last_created_year = 2026, last_created_month = -1',
+        AppErrorCode.FIELD_INVALID,
+        'lastCreatedMonth',
+      ],
+      ['last_created_year = 2026', AppErrorCode.FIELDS_INCOMPLETE, 'lastCreatedYear'],
+    ];
+    for (const [set, code, field] of bad) {
+      expect(refusal(() => run(`UPDATE periodic_movements SET ${set} WHERE id = ?`, id))).toEqual(
+        coded(code, 'PeriodicMovement', field),
+      );
+    }
+    expect(
+      refusal(() =>
+        run(
+          'UPDATE periodic_movement_envelopes SET amount_cents = 0 WHERE periodic_movement_id = ?',
+          id,
+        ),
+      ),
+    ).toEqual(coded(AppErrorCode.FIELD_INVALID, 'PeriodicMovement', 'envelopeIdMap'));
+  });
+
+  it("refuses a change of account, and another account's envelope", () => {
+    const id = template();
+    const other = Number(accountService.create('Bank B'));
+    expect(
+      refusal(() => run('UPDATE periodic_movements SET account_id = ? WHERE id = ?', other, id)),
+    ).toEqual(coded(AppErrorCode.FIELD_FINAL, 'PeriodicMovement', 'accountId'));
+    const foreign = (
+      DatabaseService.getInstance()
+        .db.prepare('SELECT id FROM envelopes WHERE account_id = ?')
+        .get(other) as { id: number }
+    ).id;
+    expect(
+      refusal(() => run('INSERT INTO periodic_movement_envelopes VALUES (?, ?, 100)', id, foreign)),
+    ).toEqual(coded(AppErrorCode.REFERENCE_CROSS_ACCOUNT, 'PeriodicMovement', 'envelopeIdMap'));
+  });
+
+  it("refuses deleting a template with instances, and changing an instance's template", () => {
+    const id = template();
+    const second = Number(periodicMovementService.create(baseFields({ name: 'Second' }), []));
+    const instance = Number(
+      periodicMovementService.createAdditionalInstance(id, new Date('2020-01-10')),
+    );
+    expect(refusal(() => run('DELETE FROM periodic_movements WHERE id = ?', id))).toEqual(
+      coded(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES, 'PeriodicMovement'),
+    );
+    expect(
+      refusal(() => run('UPDATE movements SET template_id = ? WHERE id = ?', second, instance)),
+    ).toEqual(coded(AppErrorCode.FIELD_FINAL, 'Movement', 'templateId'));
+    expect(
+      refusal(() => run('UPDATE movements SET template_id = NULL WHERE id = ?', instance)),
+    ).toEqual(coded(AppErrorCode.FIELD_FINAL, 'Movement', 'templateId'));
+  });
+
+  it('refuses an instance dated after the current month', () => {
+    const id = template();
+    const { accountId, categoryId } = ids();
+    expect(
+      refusal(() =>
+        run(
+          `INSERT INTO movements (account_id, name, quantity_cents, isPositive, date, category_id, template_id)
+           VALUES (?, 'Raw', 100, 0, date('now', 'localtime', 'start of month', '+1 month'), ?, ?)`,
+          accountId,
+          categoryId,
+          id,
+        ),
+      ),
+    ).toEqual(coded(AppErrorCode.PERIODIC_DATE_FUTURE, 'Movement', 'date'));
+  });
+
+  it('re-checks the written allocations (set rules)', () => {
+    const fields = {
+      ...baseFields(),
+      active: true,
+      startYear: 2026,
+      startMonth: 0,
+      lastCreatedYear: null,
+      lastCreatedMonth: null,
+    };
+    expect(() =>
+      periodicMovementRepository.insert({
+        ...fields,
+        envelopeIdMap: new Map([[ids().envelopeId, 4000]]),
+      }),
+    ).toThrow('SPLIT_SUM_MISMATCH PeriodicMovement.id=');
+    expect(() =>
+      periodicMovementRepository.insert({ ...fields, envelopeIdMap: new Map() }),
+    ).toThrow('FIELD_REQUIRED PeriodicMovement.envelopeIdMap');
   });
 });

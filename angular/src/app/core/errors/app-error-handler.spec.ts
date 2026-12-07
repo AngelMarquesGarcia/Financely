@@ -29,7 +29,7 @@ describe('AppErrorHandler', () => {
   });
 
   it('logs a warning AppError at info', () => {
-    const error = new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE);
+    const error = new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES);
     handler.handleError(error);
     expect(Logger.prototype.log).toHaveBeenCalledWith('info', 'Unhandled', error);
   });

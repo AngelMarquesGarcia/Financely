@@ -50,16 +50,11 @@ already solved or built were removed.
 
 ### Movements
 
-- **Periodic movements can change account through an update** (2026-11-24): the update writes
-  `accountId` as given. Decided: nothing owned by an account moves to another account. (Movements:
-  fixed 2026-12-06, `FIELD_FINAL`.)
 - **An account with movements can't be deleted** (2026-11-24): `movements.account_id` has no
   `ON DELETE CASCADE`, so the delete fails as `CONSTRAINT_VIOLATION`. Not verified by a test.
 
 ### Periodic movements
 
-- **A periodic movement's envelopes aren't checked against its account.** `validateEnvelopeMap`
-  only checks they exist. (`functional/rules-enforcement.md`, _Gaps in today's code_.)
 - **A tentative can still be written before a confirmed month** (2026-12-07). The reconcile-first
   guard now checks every earlier month for a confirmed movement (`MOVEMENT_TENTATIVE_NOT_LAST`,
   service and triggers), but not the other side: a periodic catch-up generating a tentative for a

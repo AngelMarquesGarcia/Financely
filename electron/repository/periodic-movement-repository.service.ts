@@ -1,4 +1,5 @@
 import { PeriodicMovementT } from '@shared/types';
+import { AppError, AppErrorCode } from '@shared/error-codes';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
 
@@ -106,6 +107,7 @@ export class PeriodicMovementRepository {
       for (const [envelopeId, amount] of template.envelopeIdMap) {
         insertAlloc.run(Number(id), envelopeId, amount);
       }
+      this.recheckAllocations(Number(id), template.quantityCents);
       return id;
     })(t);
   }
@@ -186,8 +188,37 @@ export class PeriodicMovementRepository {
       for (const [envelopeId, amount] of template.envelopeIdMap) {
         insertAlloc.run(template.id, envelopeId, amount);
       }
+      if (changed) this.recheckAllocations(template.id, template.quantityCents);
       return changed;
     })(t);
+  }
+
+  /**
+   * The set rules on what was just written (docs/functional/rules-enforcement.md, _The weak spot: set
+   * rules_): at least one allocation, adding up to the template's amount. The service checked the
+   * input; this checks the rows, in the same transaction.
+   */
+  private recheckAllocations(id: number, quantityCents: number): void {
+    const { count, total } = this.db
+      .prepare(
+        `SELECT COUNT(*) AS count, COALESCE(SUM(amount_cents), 0) AS total
+         FROM ${tables.periodicMovementEnvelopes} WHERE periodic_movement_id = ?`,
+      )
+      .get(id) as { count: number; total: number };
+    if (count === 0) {
+      throw new AppError(AppErrorCode.FIELD_REQUIRED, {
+        details: [{ entity: 'PeriodicMovement', field: 'envelopeIdMap' }],
+      });
+    }
+    if (total !== quantityCents) {
+      throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
+        details: [
+          { entity: 'PeriodicMovement', field: 'id', value: id },
+          { entity: 'PeriodicMovement', field: 'quantityCents', value: quantityCents },
+        ],
+        reason: String(total),
+      });
+    }
   }
 
   setActive(id: number, active: boolean): boolean {
@@ -209,7 +240,10 @@ export class PeriodicMovementRepository {
     );
   }
 
-  /** Removes the template and its tag + allocation links (junctions cleared explicitly — FK cascade is not relied on). */
+  /** Removes the template and its tag + allocation links (junctions cleared explicitly — FK cascade
+   *  is not relied on). Its instances' `template_id` refuses the delete while there are any
+   *  (`PERIODIC_DELETE_HAS_INSTANCES`: the service checks first, the trigger and the foreign key
+   *  behind it). */
   delete(id: number): boolean {
     const tx = this.db.transaction((templateId: number) => {
       this.db

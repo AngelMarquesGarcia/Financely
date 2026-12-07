@@ -7,6 +7,7 @@ import {
   checkFinal,
   checkInteger,
   checkText,
+  checkTogether,
   existing,
   referenceInvalid,
 } from './checks';
@@ -32,14 +33,7 @@ function checkFields(c: CompoundFields): void {
 function checkOwner(year: unknown, month: unknown): void {
   checkInteger(year, 'CompoundMovement', 'ownerYear', { min: 1970, optional: true });
   checkInteger(month, 'CompoundMovement', 'ownerMonth', { min: 0, max: 11, optional: true });
-  if ((year == null) === (month == null)) return;
-  const [set, unset] = year == null ? ['ownerMonth', 'ownerYear'] : ['ownerYear', 'ownerMonth'];
-  throw new AppError(AppErrorCode.FIELDS_INCOMPLETE, {
-    details: [
-      { entity: 'CompoundMovement', field: set },
-      { entity: 'CompoundMovement', field: unset },
-    ],
-  });
+  checkTogether(year, month, 'CompoundMovement', 'ownerYear', 'ownerMonth');
 }
 
 /** The compound as an error detail: its id when it has one. */

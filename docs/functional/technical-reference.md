@@ -29,7 +29,7 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
 - `envelopes(id, name UNIQUE, account_id→accounts CASCADE, is_default, default_for (computed), starting_balance, budget_cents, max_savings_cents, overflows_to→envelopes SET NULL)`
 - `categories(id, name UNIQUE, color, emoji, envelope_id→envelopes SET NULL)`
 - `defaults(id = 1, account_id→accounts, category_id→categories)` — one row: the default account and category
-- `movements(id, account_id, name, concept, quantity_cents, isPositive, date, category_id, additional_notes, template_id→periodic SET NULL, is_tentative, is_anomalous, parent_id→compound SET NULL)`
+- `movements(id, account_id, name, concept, quantity_cents, isPositive, date, category_id, additional_notes, template_id→periodic NO ACTION (FINAL), is_tentative, is_anomalous, parent_id→compound SET NULL)`
 - `movement_envelope(movement_id→movements CASCADE, envelope_id, amount_cents>0, PK(movement,envelope))` — **the split allocation**; every movement has ≥1 row summing to `quantity_cents`.
 - `tags(id, type, name, color, UNIQUE(type,name))`, `movement_tags(movement_id, tag_id)`
 - `compound_movements(id, account_id CASCADE, name, is_cancelable, owner_year, owner_month, is_anomalous, notes)`

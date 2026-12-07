@@ -26,17 +26,9 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST]:
     'An earlier month still has movements awaiting review. Confirm or cancel those first.',
   [AppErrorCode.MOVEMENT_NOT_TENTATIVE]: 'This movement is not awaiting review.',
-  [AppErrorCode.PERIODIC_NAME_REQUIRED]: 'Periodic movement name cannot be empty.',
-  [AppErrorCode.PERIODIC_NAME_DUPLICATE]: 'A periodic movement with this name already exists.',
-  [AppErrorCode.PERIODIC_AMOUNT_INVALID]: 'Amount must be a positive whole number of cents.',
-  [AppErrorCode.PERIODIC_DAY_INVALID]: 'Day of month must be between 1 and 31.',
-  [AppErrorCode.PERIODIC_ACCOUNT_REQUIRED]: 'A valid account must be selected.',
-  [AppErrorCode.PERIODIC_CATEGORY_REQUIRED]: 'A valid category must be selected.',
-  [AppErrorCode.PERIODIC_ENVELOPE_REQUIRED]: 'A valid envelope must be selected.',
-  [AppErrorCode.PERIODIC_NOT_FOUND]: 'Periodic movement not found.',
   [AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES]:
     'This template already generated movements. Deactivate it instead of deleting.',
-  [AppErrorCode.PERIODIC_DATE_FUTURE]: 'The date cannot be in the future.',
+  [AppErrorCode.PERIODIC_DATE_FUTURE]: "The date can't be after the current month.",
   [AppErrorCode.PERIODIC_ALREADY_INSTANTIATED]: "This month's instance was already created.",
   [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: 'An envelope cannot overflow into itself.',
   [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]:
@@ -167,6 +159,18 @@ const TEMPLATES: Partial<Record<AppErrorCode, Template>> = {
   [AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT]: ([compound, child]) =>
     compound?.value != null && child?.value != null
       ? `Child ${show(child.value)} of anomalous compound ${show(compound.value)} isn't anomalous.`
+      : null,
+  [AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES]: ([d], reason) =>
+    d?.value != null && reason !== undefined
+      ? `Periodic movement ${show(d.value)} has ${reason} ${reason === '1' ? 'instance' : 'instances'}: deactivate it instead.`
+      : null,
+  [AppErrorCode.PERIODIC_ALREADY_INSTANTIATED]: ([d]) =>
+    d?.value != null
+      ? `Periodic movement ${show(d.value)} already has this month's instance.`
+      : null,
+  [AppErrorCode.PERIODIC_DATE_FUTURE]: ([d, date]) =>
+    d?.value != null && date?.value != null
+      ? `Periodic movement ${show(d.value)} can't be instantiated on ${String(date.value)}: it's after the current month.`
       : null,
   [AppErrorCode.TRANSFER_SAME_ENVELOPE]: ([d]) =>
     d?.value != null ? `A transfer can't go from envelope ${show(d.value)} to itself.` : null,

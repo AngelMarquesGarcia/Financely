@@ -34,7 +34,7 @@ jest.mock('../../repository/database.service', () => ({
   },
 }));
 
-import { found, handle, toFailure, validId, validIds } from '../../ipc/ipc-utils';
+import { handle, toFailure, validId, validIds } from '../../ipc/ipc-utils';
 import { Channels } from '../../ipc/channels';
 
 /** Registers `fn` and calls it the way the renderer's invoke would. */
@@ -84,13 +84,13 @@ describe('handle (IPC wrapper)', () => {
   });
 
   it("sends a warning AppError's code and severity, logging it at info with the error", async () => {
-    const error = new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE);
+    const error = new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES);
     const result = await invoke(() => {
       throw error;
     });
     expect(result).toEqual({
       ok: false,
-      code: AppErrorCode.PERIODIC_NAME_DUPLICATE,
+      code: AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES,
       severity: 'warning',
     });
     expect(entries).toEqual([['info', expect.stringContaining(Channels.ACCOUNT_GET_ALL), error]]);
@@ -106,7 +106,7 @@ describe('handle (IPC wrapper)', () => {
 
   it('keeps a severity set in the throw, also from an async handler, and logs at its level', async () => {
     const result = await invokeAsync(async () => {
-      throw new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE, { severity: 'error' });
+      throw new AppError(AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES, { severity: 'error' });
     });
     expect(result).toMatchObject({ ok: false, severity: 'error' });
     expect(entries[0][0]).toBe('error');
@@ -188,17 +188,5 @@ describe('validId, validIds (ids the renderer sends)', () => {
 
   it('throws ID_INVALID for a list that is not an array', () => {
     expect(() => validIds('1,2', 'Movement')).toThrow(AppErrorCode.ID_INVALID);
-  });
-});
-
-describe('found (get-by-id channels)', () => {
-  it('returns the item', () => {
-    expect(found({ id: 1 }, AppErrorCode.PERIODIC_NOT_FOUND, 1)).toEqual({ id: 1 });
-  });
-
-  it.each([undefined, null])('throws the code for %s', (missing) => {
-    expect(() => found(missing, AppErrorCode.PERIODIC_NOT_FOUND, 7)).toThrow(
-      'PERIODIC_NOT_FOUND: id 7',
-    );
   });
 });

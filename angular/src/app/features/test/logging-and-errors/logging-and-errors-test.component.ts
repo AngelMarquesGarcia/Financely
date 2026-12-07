@@ -71,7 +71,7 @@ export class LoggingAndErrorsTestComponent {
         {
           label: 'AppError · user error (content)',
           expect:
-            'Warning toast, PERIODIC_NAME_DUPLICATE. Terminal: [main] [info] (ipc) dev:fail failed · the AppError and where it was thrown. DevTools: (ErrorHandler) Unhandled at info, not sent.',
+            'Warning toast, PERIODIC_DELETE_HAS_INSTANCES. Terminal: [main] [info] (ipc) dev:fail failed · the AppError and where it was thrown. DevTools: (ErrorHandler) Unhandled at info, not sent.',
           run: () => this.unhandled('app-error'),
         },
         {

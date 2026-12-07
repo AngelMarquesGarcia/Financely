@@ -167,6 +167,13 @@ export class DatabaseService {
         )
         .run();
     }
+    // A template's instances: the foreign key check when it's deleted (NO ACTION), counting and
+    // listing them.
+    this.db
+      .prepare(
+        `CREATE INDEX IF NOT EXISTS idx_movements_template ON ${tables.movements}(template_id)`,
+      )
+      .run();
     // An account's envelopes: listing them, and the cascade when the account is deleted.
     this.db
       .prepare(
@@ -356,6 +363,46 @@ export class DatabaseService {
        BEGIN SELECT RAISE(ABORT, 'COMPOUND_ANOMALY_CHILD_CONFLICT:CompoundMovement.isAnomalous'); END`,
     );
 
+    // Periodic movement (docs/functional/rules.md, Periodic movement, and Movement's templateId).
+    trigger(
+      'final_periodic_movement_account_id',
+      `BEFORE UPDATE OF account_id ON ${tables.periodicMovements}
+       WHEN NEW.account_id IS NOT OLD.account_id
+       BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:PeriodicMovement.accountId'); END`,
+    );
+    // Its foreign key is NO ACTION, so nothing writes it after the insert.
+    trigger(
+      'final_movement_template_id',
+      `BEFORE UPDATE OF template_id ON ${tables.movements}
+       WHEN NEW.template_id IS NOT OLD.template_id
+       BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Movement.templateId'); END`,
+    );
+    // Each allocation's envelope in the template's account (a missing one is the foreign key's).
+    const periodicAllocationCrossAccount = `
+       WHEN EXISTS (SELECT 1 FROM ${tables.envelopes} e, ${tables.periodicMovements} p
+         WHERE e.id = NEW.envelope_id AND p.id = NEW.periodic_movement_id
+           AND e.account_id IS NOT p.account_id)
+       BEGIN SELECT RAISE(ABORT, 'REFERENCE_CROSS_ACCOUNT:PeriodicMovement.envelopeIdMap'); END`;
+    trigger(
+      'periodic_movement_envelope_cross_account_insert',
+      `BEFORE INSERT ON ${tables.periodicMovementEnvelopes} ${periodicAllocationCrossAccount}`,
+    );
+    trigger(
+      'periodic_movement_envelope_cross_account_update',
+      `BEFORE UPDATE OF envelope_id, periodic_movement_id ON ${tables.periodicMovementEnvelopes}
+       ${periodicAllocationCrossAccount}`,
+    );
+    // An instance is never dated after the current month (decision 5): one created by hand can be
+    // any day of it; generated ones are never later. Insert only: an instance's date is the user's
+    // to edit afterwards.
+    trigger(
+      'periodic_date_future',
+      `BEFORE INSERT ON ${tables.movements}
+       WHEN NEW.template_id IS NOT NULL
+         AND NEW.date >= date('now', 'localtime', 'start of month', '+1 month')
+       BEGIN SELECT RAISE(ABORT, 'PERIODIC_DATE_FUTURE:Movement.date'); END`,
+    );
+
     // Envelope (docs/functional/rules.md, Envelope).
     trigger(
       'final_envelope_account_id',
@@ -434,6 +481,13 @@ export class DatabaseService {
       `BEFORE DELETE ON ${tables.categories}
        WHEN OLD.id = (SELECT category_id FROM ${tables.defaults})
        BEGIN SELECT RAISE(ABORT, 'DEFAULT_DELETE:Category'); END`,
+    );
+    // A template with instances (the foreign key refuses it too; this gives the code).
+    trigger(
+      'guard_delete_periodic_with_instances',
+      `BEFORE DELETE ON ${tables.periodicMovements}
+       WHEN EXISTS (SELECT 1 FROM ${tables.movements} WHERE template_id = OLD.id)
+       BEGIN SELECT RAISE(ABORT, 'PERIODIC_DELETE_HAS_INSTANCES:PeriodicMovement'); END`,
     );
     // Unless the account is going too (its delete cascades to its envelopes).
     trigger(
