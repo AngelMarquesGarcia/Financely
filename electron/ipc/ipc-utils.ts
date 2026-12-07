@@ -1,10 +1,11 @@
 import { ipcMain, IpcMainInvokeEvent } from 'electron';
-import { AppError, AppErrorCode, ERROR_SEVERITY, type ErrorDetailValue } from '@shared/error-codes';
+import { AppError, AppErrorCode, ERROR_SEVERITY } from '@shared/error-codes';
 import type { IpcFailure, IpcResult } from '@shared/ipc-result';
 import { SEVERITY_LOG_LEVEL } from '@shared/logging';
 import { Logger } from '../logging';
 import { DatabaseService } from '../repository/database.service';
 import { fromSqliteError } from '../repository/sqlite-errors';
+import { detailValue } from '../services/checks';
 import type { Channel } from './channels';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -107,14 +108,6 @@ export function validIds(values: unknown, entity: string): number[] {
     });
   }
   return values.map((value) => validId(value, entity));
-}
-
-/** Anything as a detail value: plain values as they are, the rest as short text. */
-function detailValue(value: unknown): ErrorDetailValue {
-  if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
-    return value as ErrorDetailValue;
-  }
-  return String(value).slice(0, 50);
 }
 
 function failure(code: AppErrorCode): IpcFailure {

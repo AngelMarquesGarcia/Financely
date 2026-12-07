@@ -1,6 +1,6 @@
 import { Channels } from './channels';
-import { found, handle, validId } from './ipc-utils';
-import { AppErrorCode } from '@shared/error-codes';
+import { handle, validId } from './ipc-utils';
+import { existing } from '../services/checks';
 import { accountService } from '../services/account.service';
 import { AccountT } from '@shared/types';
 import { Account } from '@shared/domain';
@@ -15,7 +15,7 @@ export function registerAccountHandlers(): void {
   handle(Channels.ACCOUNT_GET_ALL, () => accountService.getAll());
 
   handle(Channels.ACCOUNT_GET_BY_ID, (_event, id: number) =>
-    found(accountService.getById(validId(id, 'Account')), AppErrorCode.ACCOUNT_NOT_FOUND, id),
+    existing(accountService.getById(validId(id, 'Account')), 'Account', id),
   );
 
   handle(Channels.ACCOUNT_UPDATE, (_event, account: AccountT) => {

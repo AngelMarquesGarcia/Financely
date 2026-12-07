@@ -543,7 +543,8 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 - **What it does:** Creates the account **and** auto-creates its non-deletable default envelope
   (named the same as the account), in one transaction.
 - **Returns:** `Promise<number | bigint>` — new account id.
-- **Errors:** `ACCOUNT_NAME_REQUIRED`. (A duplicate name surfaces as `DUPLICATE` — not pre-checked.)
+- **Errors:** `FIELD_REQUIRED` (empty name), `DUPLICATE` (a name in use), `FIELD_INVALID` (a
+  starting balance that isn't whole cents).
 
 ### `getAll()`
 
@@ -551,13 +552,13 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 
 ### `getById(id)`
 
-`account:getById` — `Promise<AccountT>`. **Errors:** `ACCOUNT_NOT_FOUND`.
+`account:getById` — `Promise<AccountT>`. **Errors:** `NOT_FOUND`.
 
 ### `update(account)`
 
 `account:update` — `Promise<boolean>`.
 
-- **Errors:** `ACCOUNT_NAME_REQUIRED`. (Renaming/editing the default account itself is allowed —
+- **Errors:** `NOT_FOUND`, then as `create`. (Renaming/editing the default account itself is allowed —
   only its _deletion_ is blocked; contrast with envelopes, where the default only accepts budget / savings-cap edits.)
 
 ### `delete(id)`
@@ -568,7 +569,7 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
   and tag links all go with it (`ON DELETE CASCADE` in the schema) — this is destructive and has no
   undo beyond a full database restore.
 - **Returns:** `Promise<boolean>`.
-- **Errors:** `DEFAULT_DELETE` — can't delete the default account (set another one as default first).
+- **Errors:** `NOT_FOUND`; `DEFAULT_DELETE` — can't delete the default account (set another one as default first).
 
 ### `setDefault(id)`
 
@@ -762,7 +763,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 - **Parameters:** `period: PeriodT` — `{ accountId, envelopeId, year, month }`.
 - **Returns:** `Promise<number | bigint>`.
 - **Errors:**
-  - `ACCOUNT_NOT_FOUND` — the period's account doesn't exist.
+  - `NOT_FOUND` (Account) — the period's account doesn't exist.
   - `ENVELOPE_NOT_FOUND` — the period's envelope doesn't exist, or belongs to another account.
   - `PERIODSUMMARY_ALREADY_EXISTS` — a summary for this period already exists.
   - `PERIODSUMMARY_PERIOD_EMPTY` — the period has no movements and no transfers to summarize.
@@ -804,7 +805,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 - **Returns:** `Promise<PeriodSummaryT | null>` — cleaned on read if dirty; `null` when the period
   has no summary (no activity, or it's an orphan that just self-deleted while cleaning).
 - **Use when:** A specific month view for an account or envelope (`envelopeId: null` = account-level rollup).
-- **Errors:** `ACCOUNT_NOT_FOUND`, `ENVELOPE_NOT_FOUND` — the period's account or envelope doesn't
+- **Errors:** `NOT_FOUND` (Account), `ENVELOPE_NOT_FOUND` — the period's account or envelope doesn't
   exist (the envelope also when it belongs to another account).
 
 ### `update(summary)`
@@ -954,5 +955,5 @@ installed app the call has no handler.
   and `outside-request-rejection` (the call succeeds; an error is thrown, or a promise rejected,
   afterwards in the main process).
 - **Returns:** `Promise<void>` for the `outside-request` kinds; every other kind fails.
-- **Errors:** `PERIODIC_NAME_DUPLICATE`, `ACCOUNT_NAME_REQUIRED`, `INTEGRITY_CHECK_FAILED`,
+- **Errors:** `PERIODIC_NAME_DUPLICATE`, `ID_INVALID`, `INTEGRITY_CHECK_FAILED`,
   `BACKUP_FAILED`, `DUPLICATE`, `FIELD_FINAL` or `UNKNOWN`, depending on `kind`.

@@ -20,6 +20,8 @@ import { accountService } from '../../services/account.service';
 import { movementService } from '../../services/movement.service';
 import { envelopeService } from '../../services/envelope.service';
 import { AppErrorCode } from '@shared/error-codes';
+import { Account } from '@shared/domain';
+import { refusal, run } from '../helpers/refusal';
 
 describe('AccountService', () => {
   beforeAll(() => {
@@ -30,8 +32,47 @@ describe('AccountService', () => {
     resetTestDb();
   });
 
-  it('create throws ACCOUNT_NAME_REQUIRED for empty name', () => {
-    expect(() => accountService.create('')).toThrow(AppErrorCode.ACCOUNT_NAME_REQUIRED);
+  it('create throws FIELD_REQUIRED for an empty name', () => {
+    expect(() => accountService.create('  ')).toThrow('FIELD_REQUIRED Account.name');
+  });
+
+  it('create throws DUPLICATE for a name in use, update allows keeping its own', () => {
+    const id = Number(accountService.create('Twice'));
+    expect(() => accountService.create('Twice')).toThrow('DUPLICATE Account.name="Twice"');
+    const account = Account.from(accountService.getById(id)!);
+    expect(accountService.update(account)).toBe(true);
+    const other = Account.from({ ...account, id: Number(accountService.create('Other')) });
+    expect(() => accountService.update(other)).toThrow('DUPLICATE Account.name="Twice"');
+  });
+
+  it('create throws FIELD_INVALID for a starting balance that is not whole cents', () => {
+    expect(() => accountService.create('Bad', undefined, 1.5)).toThrow(
+      'FIELD_INVALID Account.startingBalance=1.5 (a whole number of cents)',
+    );
+  });
+
+  it('update and delete throw NOT_FOUND for an account that does not exist', () => {
+    const ghost = Account.from({ ...accountService.getAll()[0], id: 9999 });
+    expect(() => accountService.update(ghost)).toThrow('NOT_FOUND Account.id=9999');
+    expect(() => accountService.delete(9999)).toThrow('NOT_FOUND Account.id=9999');
+  });
+
+  it('the database refuses an empty name, a duplicate one and a starting balance in fractions', () => {
+    const id = Number(accountService.create('Raw'));
+    expect(refusal(() => run(`UPDATE accounts SET name = ' ' WHERE id = ?`, id))).toEqual({
+      code: AppErrorCode.FIELD_REQUIRED,
+      details: [{ entity: 'Account', field: 'name' }],
+    });
+    expect(refusal(() => run(`UPDATE accounts SET name = 'Default' WHERE id = ?`, id))).toEqual({
+      code: AppErrorCode.DUPLICATE,
+      details: [{ entity: 'Account', field: 'name' }],
+    });
+    expect(
+      refusal(() => run(`UPDATE accounts SET starting_balance = 2.5 WHERE id = ?`, id)),
+    ).toEqual({
+      code: AppErrorCode.FIELD_INVALID,
+      details: [{ entity: 'Account', field: 'startingBalance' }],
+    });
   });
 
   it('create auto-creates a default envelope named after the account', () => {

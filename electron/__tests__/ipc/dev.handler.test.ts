@@ -33,7 +33,7 @@ describe('dev:fail', () => {
   it.each([
     ['app-error', AppErrorCode.PERIODIC_NAME_DUPLICATE, 'warning', 'info'],
     ['app-error-as-error', AppErrorCode.PERIODIC_NAME_DUPLICATE, 'error', 'error'],
-    ['app-error-shape', AppErrorCode.ACCOUNT_NAME_REQUIRED, 'error', 'error'],
+    ['app-error-shape', AppErrorCode.ID_INVALID, 'error', 'error'],
     ['app-error-with-message', AppErrorCode.INTEGRITY_CHECK_FAILED, 'error', 'error'],
     ['app-error-with-cause', AppErrorCode.BACKUP_FAILED, 'error', 'error'],
     ['constraint', AppErrorCode.DUPLICATE, 'warning', 'info'],

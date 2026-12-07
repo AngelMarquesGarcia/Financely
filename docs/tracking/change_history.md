@@ -883,3 +883,13 @@ Paso 1.4 de [implementation-plan.md](implementation-plan.md).
 - Las filas iniciales (cuenta, sobre, categoría y `defaults`) se crean en una transacción. `dropAllTables` también va en una, y `restore` quita los triggers de borrado mientras sustituye las filas.
 - **Base de datos antigua:** si una tabla no coincide con el esquema, la app no arranca y pide borrar la base de datos (no hay migraciones mientras la versión sea 1).
 - Tests nuevos: cada garantía de las dos tablas de _Defaults_ en `rules-enforcement.md`, con una escritura directa que intenta romperla.
+
+### Reglas: cuentas
+
+Primer paso de 1.5 (una entidad cada vez).
+
+- **Comprobaciones comunes** en `electron/services/checks.ts`: texto obligatorio, enteros (céntimos y rangos), booleanos, campos finales, `NOT_FOUND`, `DUPLICATE` y `REFERENCE_INVALID`, cada una con su código genérico y la entidad y el campo como detalles. Las usarán las demás entidades.
+- **Cuenta:** el nombre no puede estar vacío ni repetido (el servicio lo comprueba antes, con el valor en los detalles), y el saldo inicial debe ser un número entero de céntimos. La base de datos lo comprueba también con `CHECK` con nombre (`FIELD_REQUIRED:Account.name`, `FIELD_INVALID:Account.startingBalance`).
+- `NOT_FOUND` al leer, actualizar, borrar o marcar como predeterminada una cuenta que no existe. Desaparecen `ACCOUNT_NAME_REQUIRED` y `ACCOUNT_NOT_FOUND`.
+- Índice nuevo `envelopes(account_id)`: los sobres de una cuenta y el borrado en cascada.
+- El saldo inicial pasará a ser final con los de los sobres (paso 2.2).

@@ -126,7 +126,12 @@ for every rule in its _Rules by entity_ section, the database checks (named `CHE
 `NOT NULL`, booleans `NOT NULL DEFAULT 0`), the indexes it needs, and the gaps it closes. Frontend:
 the templates for its codes. Order, simplest first:
 
-- [ ] **Account**: name NOT EMPTY, unique; `FIELD_FINAL` on what's final.
+- [x] **Account** (2026-12-07): name NOT EMPTY (a named `CHECK`), unique (the service checks
+      first: `DUPLICATE` with the value); `startingBalance` whole cents (`FIELD_INVALID`, a named
+      `CHECK`); `NOT_FOUND` on get, update, delete and `setDefault`; index
+      `envelopes(account_id)`. Field checks shared by every entity: `electron/services/checks.ts`.
+      `startingBalance` FINAL waits for 2.2 (starting balances FINAL, with the envelopes'): nothing
+      else on an account is FINAL.
 - [ ] **Category**: name, colour.
 - [ ] **Tag**: `color` NOT EMPTY (new); unique `(type, name)`.
 - [ ] **Envelope**: name unique per account (today unique app-wide: becomes `UNIQUE(account_id,

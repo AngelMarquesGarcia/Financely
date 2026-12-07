@@ -22,35 +22,19 @@ jest.mock('electron', () => ({
 
 import { AppErrorCode } from '@shared/error-codes';
 import { DatabaseService } from '../../repository/database.service';
-import { fromSqliteError } from '../../repository/sqlite-errors';
 import { accountService } from '../../services/account.service';
 import { categoryService } from '../../services/category.service';
 import { envelopeService } from '../../services/envelope.service';
 import { resetTestDb } from '../helpers/reset-db';
+import { refusal, run } from '../helpers/refusal';
 import { tables } from '../../constants';
 
 const service = () => DatabaseService.getInstance();
 const db = () => service().db;
-const run = (sql: string, ...params: unknown[]) =>
-  db()
-    .prepare(sql)
-    .run(...params);
 const get = <T>(sql: string, ...params: unknown[]) =>
   db()
     .prepare(sql)
     .get(...params) as T;
-
-/** Runs `fn` in one transaction and gives the code and details its SQLite error maps to. */
-function refusal(fn: () => unknown): { code: string; details: unknown[] } {
-  try {
-    service().transaction(fn);
-  } catch (e) {
-    const mapped = fromSqliteError(e);
-    if (!mapped) throw e;
-    return { code: mapped.code, details: mapped.details };
-  }
-  throw new Error('the write was not refused');
-}
 
 const defaults = () =>
   get<{ accountId: number; categoryId: number }>(

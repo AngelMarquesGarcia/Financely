@@ -123,9 +123,9 @@ describe('PeriodSummaryService', () => {
     ).not.toThrow();
   });
 
-  it('checkPeriod throws ACCOUNT_NOT_FOUND for an account that does not exist', () => {
+  it('checkPeriod throws NOT_FOUND for an account that does not exist', () => {
     expect(() => periodSummaryService.checkPeriod(new Period(999999, null, 2026, 3))).toThrow(
-      AppErrorCode.ACCOUNT_NOT_FOUND,
+      'NOT_FOUND Account.id=999999',
     );
   });
 

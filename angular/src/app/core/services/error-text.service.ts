@@ -50,7 +50,6 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.PERIODIC_ALREADY_INSTANTIATED]: "This month's instance was already created.",
   [AppErrorCode.CATEGORY_NAME_REQUIRED]: 'Category name cannot be empty.',
   [AppErrorCode.CATEGORY_NOT_FOUND]: 'Category not found.',
-  [AppErrorCode.ACCOUNT_NAME_REQUIRED]: 'Account name cannot be empty.',
   [AppErrorCode.ENVELOPE_NAME_REQUIRED]: 'Envelope name cannot be empty.',
   [AppErrorCode.ENVELOPE_ACCOUNT_REQUIRED]: 'An envelope must belong to an account.',
   [AppErrorCode.ENVELOPE_UPDATE_DEFAULT]:
@@ -66,7 +65,6 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
     'Transfers are only allowed between envelopes of the same account.',
   [AppErrorCode.TRANSFER_DATE_INVALID]: 'The transfer date is invalid.',
   [AppErrorCode.TRANSFER_NOT_FOUND]: 'Transfer not found.',
-  [AppErrorCode.ACCOUNT_NOT_FOUND]: 'Account not found.',
   [AppErrorCode.MOVEMENT_NOT_FOUND]: 'Movement not found.',
   [AppErrorCode.PERIODSUMMARY_NOT_FOUND]: 'Monthly summary not found.',
   [AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS]: 'This month already has a summary.',

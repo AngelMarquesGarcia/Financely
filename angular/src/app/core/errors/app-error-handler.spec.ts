@@ -22,7 +22,7 @@ describe('AppErrorHandler', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("logs an AppError at its severity's level and shows it", () => {
-    const error = new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED);
+    const error = new AppError(AppErrorCode.ID_INVALID);
     handler.handleError(error);
     expect(Logger.prototype.log).toHaveBeenCalledWith('error', 'Unhandled', error);
     expect(notify.notifyError).toHaveBeenCalledWith(error);
@@ -35,7 +35,7 @@ describe('AppErrorHandler', () => {
   });
 
   it("unwraps zone.js's unhandled-rejection wrapper", () => {
-    const error = new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED);
+    const error = new AppError(AppErrorCode.ID_INVALID);
     handler.handleError(Object.assign(new Error('Uncaught (in promise)'), { rejection: error }));
     expect(notify.notifyError).toHaveBeenCalledWith(error);
   });

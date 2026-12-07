@@ -173,7 +173,7 @@ The rule applies to every method, not only to requests. How the code follows it:
   and envelope as parameters. To revisit with the rework, where every month has a row.
 - **The two channels that take a period** (`periodSummary:create`, `periodSummary:getByPeriod`)
   check it in the handler (`periodSummaryService.checkPeriod`): the account exists
-  (`ACCOUNT_NOT_FOUND`), and the envelope exists and belongs to that account (`ENVELOPE_NOT_FOUND`,
+  (`NOT_FOUND`), and the envelope exists and belongs to that account (`ENVELOPE_NOT_FOUND`,
   a missing membership as in the 404 row). `create` used not to check (bug 4 in
   `period-summaries.md`). Internal callers don't: their periods come from stored movements.
 

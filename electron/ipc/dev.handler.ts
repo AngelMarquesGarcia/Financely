@@ -24,7 +24,7 @@ export function registerDevHandlers(): void {
           throw new AppError(AppErrorCode.PERIODIC_NAME_DUPLICATE, { severity: 'error' });
         // A request the frontend shouldn't have sent (shape): severity error, logged at error.
         case 'app-error-shape':
-          throw new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED);
+          throw new AppError(AppErrorCode.ID_INVALID);
         // A generic code with what the check found, in the log only.
         case 'app-error-with-message':
           throw new AppError(AppErrorCode.INTEGRITY_CHECK_FAILED, {

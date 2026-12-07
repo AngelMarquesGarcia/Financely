@@ -8,6 +8,7 @@ import { accountService } from './account.service';
 import { envelopeService } from './envelope.service';
 import { computeBasicSummary } from './basic-summary';
 import { computeCompoundAdjusted } from './compound-summary';
+import { notFound } from './checks';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 
 export class PeriodSummaryService {
@@ -25,9 +26,7 @@ export class PeriodSummaryService {
    */
   checkPeriod(period: Period): void {
     if (accountService.getById(period.accountId) == undefined) {
-      throw new AppError(AppErrorCode.ACCOUNT_NOT_FOUND, {
-        message: `account ${period.accountId}`,
-      });
+      throw notFound('Account', period.accountId);
     }
     if (period.envelopeId == null) return;
     const envelope = envelopeService.getById(period.envelopeId);

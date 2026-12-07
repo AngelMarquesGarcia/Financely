@@ -343,8 +343,9 @@ in doubt, `frontend`. **\*** Accepted as that fault, but it depends on how the f
 
 ### From today's codes
 
-Every code in `shared/error-codes.ts` today and what it becomes (2026-11-28), for the switch in the
-code. Where a code covers two cases, both are given ("missing" is no value; "names none" is a value
+Every code in `shared/error-codes.ts` before the switch and what it becomes (2026-11-28), for the
+switch in the code (`tracking/implementation-plan.md`, 1.5); _Switched_ marks the ones done, gone from
+`error-codes.ts`. Where a code covers two cases, both are given ("missing" is no value; "names none" is a value
 that matches no row).
 
 | Today's code                        | v3 code (entity.field)                                                                                                                  |
@@ -374,17 +375,17 @@ that matches no row).
 | `COMPOUND_CROSS_ACCOUNT`            | `REFERENCE_CROSS_ACCOUNT` (Movement.parentId)                                                                                           |
 | `COMPOUND_OWNER_MONTH_INVALID`      | half set: `FIELDS_INCOMPLETE` (CompoundMovement.ownerYear, ownerMonth; gone with `YearMonth`); not a child's month: no longer a rule    |
 | `CATEGORY_NAME_REQUIRED`            | `FIELD_REQUIRED` (Category.name)                                                                                                        |
-| `CATEGORY_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Category)                                                                                                             |
-| `CATEGORY_NO_DEFAULT`               | `DEFAULT_MISSING` (Category)                                                                                                            |
+| `CATEGORY_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Category). Switched 2026-12-07                                                                                        |
+| `CATEGORY_NO_DEFAULT`               | `DEFAULT_MISSING` (Category). Switched 2026-12-07                                                                                       |
 | `CATEGORY_NOT_FOUND`                | `NOT_FOUND` (Category)                                                                                                                  |
-| `ACCOUNT_NAME_REQUIRED`             | `FIELD_REQUIRED` (Account.name)                                                                                                         |
-| `ACCOUNT_DELETE_DEFAULT`            | `DEFAULT_DELETE` (Account)                                                                                                              |
-| `ACCOUNT_NOT_FOUND`                 | `NOT_FOUND` (Account)                                                                                                                   |
+| `ACCOUNT_NAME_REQUIRED`             | `FIELD_REQUIRED` (Account.name). Switched 2026-12-07                                                                                    |
+| `ACCOUNT_DELETE_DEFAULT`            | `DEFAULT_DELETE` (Account). Switched 2026-12-07                                                                                         |
+| `ACCOUNT_NOT_FOUND`                 | `NOT_FOUND` (Account). Switched 2026-12-07                                                                                              |
 | `ENVELOPE_NAME_REQUIRED`            | `FIELD_REQUIRED` (Envelope.name)                                                                                                        |
 | `ENVELOPE_ACCOUNT_REQUIRED`         | missing: `FIELD_REQUIRED`; names none: `REFERENCE_INVALID` (Envelope.accountId)                                                         |
 | `ENVELOPE_UPDATE_DEFAULT`           | Split: `FIELD_FINAL` (Envelope.accountId, startingBalance) and `ENVELOPE_DEFAULT_CAN_OVERFLOW` (overflowsTo); the name is editable now  |
-| `ENVELOPE_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Envelope)                                                                                                             |
-| `ENVELOPE_ACCOUNT_NO_DEFAULT`       | `DEFAULT_MISSING` (Envelope, with the account)                                                                                          |
+| `ENVELOPE_DELETE_DEFAULT`           | `DEFAULT_DELETE` (Envelope). Switched 2026-12-07                                                                                        |
+| `ENVELOPE_ACCOUNT_NO_DEFAULT`       | `DEFAULT_MISSING` (Envelope, with the account). Switched 2026-12-07                                                                     |
 | `ENVELOPE_NOT_FOUND`                | `NOT_FOUND` (Envelope)                                                                                                                  |
 | `ENVELOPE_BUDGET_NEGATIVE`          | `FIELD_INVALID` (Envelope.budgetCents)                                                                                                  |
 | `ENVELOPE_MAXSAVINGS_NEGATIVE`      | `FIELD_INVALID` (Envelope.maxSavingsCents)                                                                                              |

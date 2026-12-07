@@ -4,12 +4,21 @@ import { envelopeRepository } from '../repository/envelope-repository.service';
 import { AccountT, AccountStats } from '@shared/types';
 import { Account } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { checkInteger, checkText, duplicate, existing } from './checks';
+
+/** The rules of an account's own fields (docs/functional/rules.md, Account). */
+function checkFields(name: unknown, startingBalance: unknown, id: number | null): void {
+  checkText(name, 'Account', 'name');
+  checkInteger(startingBalance, 'Account', 'startingBalance', { cents: true });
+  const sameName = accountRepository.getIdByName(name as string);
+  if (sameName !== undefined && sameName !== id) throw duplicate('Account', 'name', name as string);
+}
 
 export class AccountService {
   private readonly db = DatabaseService.getInstance().db;
 
   create(name: string, description?: string, startingBalance = 0): number | bigint {
-    if (!name.trim()) throw new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED);
+    checkFields(name, startingBalance, null);
 
     const tx = this.db.transaction((n: string, d: string | undefined, sb: number) => {
       const accountId = Number(
@@ -40,11 +49,13 @@ export class AccountService {
   }
 
   update(account: Account): boolean {
-    if (!account.name.trim()) throw new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED);
+    existing(accountRepository.getAccountById(account.id), 'Account', account.id);
+    checkFields(account.name, account.startingBalance, account.id);
     return accountRepository.updateAccount(account);
   }
 
   delete(id: number): boolean {
+    existing(accountRepository.getAccountById(id), 'Account', id);
     if (accountRepository.isDefault(id)) {
       throw new AppError(AppErrorCode.DEFAULT_DELETE, {
         details: [{ entity: 'Account', field: 'id', value: id }],
@@ -54,11 +65,7 @@ export class AccountService {
   }
 
   setDefault(id: number): void {
-    if (!accountRepository.getAccountById(id)) {
-      throw new AppError(AppErrorCode.NOT_FOUND, {
-        details: [{ entity: 'Account', field: 'id', value: id }],
-      });
-    }
+    existing(accountRepository.getAccountById(id), 'Account', id);
     accountRepository.setDefault(id);
   }
 

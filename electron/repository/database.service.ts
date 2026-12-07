@@ -132,6 +132,13 @@ export class DatabaseService {
       .run();
     //#endregion
 
+    // An account's envelopes: listing them, and the cascade when the account is deleted.
+    this.db
+      .prepare(
+        `CREATE INDEX IF NOT EXISTS idx_envelopes_account ON ${tables.envelopes}(account_id)`,
+      )
+      .run();
+
     //#region Defaults (docs/functional/rules-enforcement.md, _Defaults_)
     // At most one default envelope per account: only the default has a default_for, and NULLs don't
     // clash. The accounts' foreign key to it is the "at least one".

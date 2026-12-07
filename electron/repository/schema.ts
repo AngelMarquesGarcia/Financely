@@ -5,9 +5,11 @@
 export const AccountSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT
      REFERENCES envelopes(default_for) DEFERRABLE INITIALLY DEFERRED,
-  name TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL UNIQUE
+    CONSTRAINT "FIELD_REQUIRED:Account.name" CHECK (trim(name) <> ''),
   description TEXT,
   starting_balance INTEGER NOT NULL DEFAULT 0
+    CONSTRAINT "FIELD_INVALID:Account.startingBalance" CHECK (typeof(starting_balance) = 'integer')
 `;
 
 export const TagSchema = `

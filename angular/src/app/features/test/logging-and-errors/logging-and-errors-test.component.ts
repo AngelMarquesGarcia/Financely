@@ -82,7 +82,7 @@ export class LoggingAndErrorsTestComponent {
         },
         {
           label: 'AppError · frontend bug (shape)',
-          expect: 'Error toast, ACCOUNT_NAME_REQUIRED. Terminal: at [error].',
+          expect: 'Error toast, ID_INVALID. Terminal: at [error].',
           run: () => this.unhandled('app-error-shape'),
         },
         {

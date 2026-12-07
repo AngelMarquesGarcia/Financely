@@ -98,7 +98,7 @@ describe('handle (IPC wrapper)', () => {
 
   it('logs an error-severity AppError at error', async () => {
     const result = await invoke(() => {
-      throw new AppError(AppErrorCode.ACCOUNT_NAME_REQUIRED);
+      throw new AppError(AppErrorCode.ID_INVALID);
     });
     expect(result).toMatchObject({ ok: false, severity: 'error' });
     expect(entries[0][0]).toBe('error');
@@ -159,9 +159,9 @@ describe('handle (IPC wrapper)', () => {
 
 describe('toFailure', () => {
   it('leaves out details and reason when the error has none', () => {
-    expect(toFailure(new AppError(AppErrorCode.ACCOUNT_NOT_FOUND))).toEqual({
+    expect(toFailure(new AppError(AppErrorCode.NOT_FOUND))).toEqual({
       ok: false,
-      code: AppErrorCode.ACCOUNT_NOT_FOUND,
+      code: AppErrorCode.NOT_FOUND,
       severity: 'error',
     });
   });
@@ -193,12 +193,10 @@ describe('validId, validIds (ids the renderer sends)', () => {
 
 describe('found (get-by-id channels)', () => {
   it('returns the item', () => {
-    expect(found({ id: 1 }, AppErrorCode.ACCOUNT_NOT_FOUND, 1)).toEqual({ id: 1 });
+    expect(found({ id: 1 }, AppErrorCode.TAG_NOT_FOUND, 1)).toEqual({ id: 1 });
   });
 
   it.each([undefined, null])('throws the code for %s', (missing) => {
-    expect(() => found(missing, AppErrorCode.ACCOUNT_NOT_FOUND, 7)).toThrow(
-      'ACCOUNT_NOT_FOUND: id 7',
-    );
+    expect(() => found(missing, AppErrorCode.TAG_NOT_FOUND, 7)).toThrow('TAG_NOT_FOUND: id 7');
   });
 });

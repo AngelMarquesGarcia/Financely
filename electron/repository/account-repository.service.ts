@@ -31,6 +31,14 @@ export class AccountRepository {
     return row ? toAccount(row) : undefined;
   }
 
+  /** The account with this name, if any (names are unique). */
+  getIdByName(name: string): number | undefined {
+    const row = this.db.prepare(`SELECT id FROM ${tables.accounts} WHERE name = ?`).get(name) as
+      | { id: number }
+      | undefined;
+    return row?.id;
+  }
+
   getDefaultId(): number | undefined {
     const row = this.db.prepare(`SELECT account_id as id FROM ${tables.defaults}`).get() as
       | { id: number }
