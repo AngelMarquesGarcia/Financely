@@ -25,6 +25,11 @@ export type MovementT = {
   parentId: number | null;
 };
 
+/** A calendar month: `month` is 0-indexed (0 = January), as `Date.getMonth()`. One field where a
+ *  year and a month go together (an owner month, a start month, a cursor), so neither can be set
+ *  without the other. Helpers: `shared/year-month.ts`. */
+export type YearMonth = { year: number; month: number };
+
 /**
  * A lightweight grouping of real, separately-existing movements that share a `parentId`. Two shapes:
  * a plain **grouping** (a trip — the children stay canonical) and an **`isCancelable`** set (a dinner
@@ -39,10 +44,9 @@ export type CompoundMovementT = {
   name: string;
   /** true → children cancel out; the net is treated as a single movement in the owner month. */
   isCancelable: boolean;
-  /** Owner-month anchor (`ownerYear`/`ownerMonth` null-together). Non-null ⇒ the set's stats are
-   *  re-attributed there; null ⇒ no re-attribution (children ride their own months / anomaly flag). */
-  ownerYear: number | null;
-  ownerMonth: number | null; // 0-11
+  /** Owner-month anchor. Non-null ⇒ the set's stats are re-attributed there; null ⇒ no
+   *  re-attribution (children ride their own months / anomaly flag). */
+  ownerMonth: YearMonth | null;
   /** true ⇒ every child is forced anomalous (a child may not opt out while this is true). */
   isAnomalous: boolean;
   notes: string | null;
@@ -55,8 +59,7 @@ export type NewCompoundFields = {
   isAnomalous: boolean;
   notes: string | null;
   /** Owner month. `undefined` ⇒ default to the earliest child month; `null` ⇒ intentional no-owner. */
-  ownerYear?: number | null;
-  ownerMonth?: number | null;
+  ownerMonth?: YearMonth | null;
 };
 
 /** A movement to create on the spot as a compound child (single-envelope, non-tentative, no split). */
@@ -92,11 +95,10 @@ export type PeriodicMovementT = {
   additionalNotes: string | null;
   /** false → generation is paused but history is preserved. */
   active: boolean;
-  startYear: number;
-  startMonth: number; // 0-11
-  /** Generation cursor: the last period an instance was created for. null = nothing generated yet. */
-  lastCreatedYear: number | null;
-  lastCreatedMonth: number | null; // 0-11
+  /** The first month an instance is generated for (its first instance: this month, on `dayOfMonth`). */
+  startMonth: YearMonth;
+  /** Generation cursor: the last month an instance was created for. null = nothing generated yet. */
+  lastCreatedMonth: YearMonth | null;
 };
 
 export type CategoryT = {

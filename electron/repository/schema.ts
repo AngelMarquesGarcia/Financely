@@ -81,20 +81,20 @@ export const MovementSchema = `
 
 /** A lightweight compound grouping its member movements (which reference it via `parent_id`). All
  *  members share `account_id` (FINAL); a cancelable compound additionally shares one envelope
- *  (triggers, docs/functional/rules-enforcement.md). `owner_year`/`owner_month` are null-together
- *  (null owner ⇒ no stats re-attribution). */
+ *  (triggers, docs/functional/rules-enforcement.md). `owner_year`/`owner_month` hold one `YearMonth`
+ *  field, `ownerMonth` (both null: no owner, no stats re-attribution). */
 export const CompoundMovementSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   name TEXT NOT NULL CONSTRAINT "FIELD_REQUIRED:CompoundMovement.name" CHECK (trim(name) <> ''),
   is_cancelable INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:CompoundMovement.isCancelable" CHECK (is_cancelable IN (0, 1)),
-  owner_year INTEGER CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerYear"
+  owner_year INTEGER CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth"
     CHECK (owner_year IS NULL OR (typeof(owner_year) = 'integer' AND owner_year >= 1970)),
   owner_month INTEGER CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth"
     CHECK (owner_month IS NULL OR (typeof(owner_month) = 'integer' AND owner_month BETWEEN 0 AND 11)),
   is_anomalous INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:CompoundMovement.isAnomalous" CHECK (is_anomalous IN (0, 1)),
   notes TEXT,
-  CONSTRAINT "FIELDS_INCOMPLETE:CompoundMovement.ownerYear" CHECK ((owner_year IS NULL) = (owner_month IS NULL))
+  CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK ((owner_year IS NULL) = (owner_month IS NULL))
 `;
 
 /** Per-envelope allocation for a movement. Every movement has ≥1 row; a split has several. The
@@ -118,13 +118,13 @@ export const PeriodicMovementSchema = `
   category_id INTEGER NOT NULL REFERENCES categories(id),
   additional_notes TEXT,
   active INTEGER NOT NULL DEFAULT 1 CONSTRAINT "FIELD_INVALID:PeriodicMovement.active" CHECK (active IN (0, 1)),
-  start_year INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.startYear" CHECK (typeof(start_year) = 'integer' AND start_year >= 1970),
+  start_year INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.startMonth" CHECK (typeof(start_year) = 'integer' AND start_year >= 1970),
   start_month INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.startMonth" CHECK (typeof(start_month) = 'integer' AND start_month BETWEEN 0 AND 11),
-  last_created_year INTEGER CONSTRAINT "FIELD_INVALID:PeriodicMovement.lastCreatedYear"
+  last_created_year INTEGER CONSTRAINT "FIELD_INVALID:PeriodicMovement.lastCreatedMonth"
     CHECK (last_created_year IS NULL OR (typeof(last_created_year) = 'integer' AND last_created_year >= 1970)),
   last_created_month INTEGER CONSTRAINT "FIELD_INVALID:PeriodicMovement.lastCreatedMonth"
     CHECK (last_created_month IS NULL OR (typeof(last_created_month) = 'integer' AND last_created_month BETWEEN 0 AND 11)),
-  CONSTRAINT "FIELDS_INCOMPLETE:PeriodicMovement.lastCreatedYear"
+  CONSTRAINT "FIELD_INVALID:PeriodicMovement.lastCreatedMonth"
     CHECK ((last_created_year IS NULL) = (last_created_month IS NULL))
 `;
 

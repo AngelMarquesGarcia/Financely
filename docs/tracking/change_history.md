@@ -993,3 +993,10 @@ Primer paso de 1.5 (una entidad cada vez).
 
 - **Crear una cuenta sin sobres** (sin lista, `null` o una lista vacía) ya no se rechaza: la cuenta recibe un sobre por defecto, `Unassigned`, con todo su saldo inicial, como la cuenta que se crea al arrancar. Con lista, todo sigue igual (el primero es el sobre por defecto y los saldos deben sumar el de la cuenta). Una lista que no es una lista da `FIELD_INVALID`.
 - El nombre del sobre por defecto pasa a una constante compartida (`DEFAULT_ENVELOPE_NAME`), que usan también las filas iniciales.
+
+### Tipo `YearMonth`
+
+- **Un mes como un solo campo** (`YearMonth`, `{ year, month }`, el mes de 0 a 11), decidido el 28/11/2026: el mes propietario de un compuesto (`ownerMonth`), el mes de inicio de un periódico (`startMonth`) y su cursor (`lastCreatedMonth`) dejan de ser dos campos sueltos (`ownerYear`/`ownerMonth`, `startYear`/`startMonth`, `lastCreatedYear`/`lastCreatedMonth`). Ya no se puede mandar solo la mitad, así que `FIELDS_INCOMPLETE` deja de aplicarse a ellos; el código genérico se queda para los resúmenes.
+- **Comprobación nueva** `checkYearMonth` (año desde 1970, mes de 0 a 11), que sustituye a `checkTogether`. Funciones comunes en `shared/year-month.ts` (`yearMonthOf`, `nextYearMonth`, `compareYearMonth`, `sameYearMonth`), que reemplazan las copias locales de los servicios de periódicos, compuestos y resúmenes por filtro.
+- **Base de datos:** siguen dos columnas por campo; sus `CHECK` con nombre pasan a citar el campo único (`FIELD_INVALID:CompoundMovement.ownerMonth`, `PeriodicMovement.startMonth`, `PeriodicMovement.lastCreatedMonth`), también el de nulos a la vez. Una base de datos existente hay que borrarla una vez.
+- **Descartado:** que las entidades nuevas lleven `id: null`. Se decidió el 24/11 para un único `save` por repositorio, idea que se abandonó; las inserciones siguen recibiendo `Omit<T, 'id'>`.

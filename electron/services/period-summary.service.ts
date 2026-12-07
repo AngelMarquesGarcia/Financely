@@ -354,8 +354,9 @@ export class PeriodSummaryService {
    * too when cancelable. Stats-only (no balance re-chain, D1); no-op for a null-owner compound.
    */
   touchCompoundOwnerPeriods(compound: CompoundMovementT): void {
-    if (compound.ownerYear == null || compound.ownerMonth == null) return;
-    const { accountId, ownerYear: y, ownerMonth: mo } = compound;
+    if (compound.ownerMonth == null) return;
+    const { accountId } = compound;
+    const { year: y, month: mo } = compound.ownerMonth;
     this.markPeriodModifiedIfExists(new Period(accountId, null, y, mo));
     if (compound.isCancelable) {
       const children = movementRepository.getByParent(compound.id);

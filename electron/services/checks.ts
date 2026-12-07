@@ -90,23 +90,32 @@ export function checkDate(value: unknown, entity: string, field: string): void {
 }
 
 /**
- * Fields that go together (`FIELDS_INCOMPLETE`): both null or both set. The details name the set
- * field first, then the null one.
+ * A `YearMonth` (`{ year, month }`): an integer year from 1970 and an integer month 0–11.
+ * FIELD_REQUIRED when missing (unless optional), FIELD_INVALID otherwise.
  */
-export function checkTogether(
-  a: unknown,
-  b: unknown,
+export function checkYearMonth(
+  value: unknown,
   entity: string,
-  fieldA: string,
-  fieldB: string,
+  field: string,
+  { optional = false }: { optional?: boolean } = {},
 ): void {
-  if ((a == null) === (b == null)) return;
-  const [set, unset] = a == null ? [fieldB, fieldA] : [fieldA, fieldB];
-  throw new AppError(AppErrorCode.FIELDS_INCOMPLETE, {
-    details: [
-      { entity, field: set },
-      { entity, field: unset },
-    ],
+  if (value == null) {
+    if (optional) return;
+    throw new AppError(AppErrorCode.FIELD_REQUIRED, { details: [{ entity, field }] });
+  }
+  const { year, month } = value as { year?: unknown; month?: unknown };
+  if (
+    Number.isInteger(year) &&
+    (year as number) >= 1970 &&
+    Number.isInteger(month) &&
+    (month as number) >= 0 &&
+    (month as number) <= 11
+  ) {
+    return;
+  }
+  throw new AppError(AppErrorCode.FIELD_INVALID, {
+    details: [{ entity, field, value: String(JSON.stringify(value)).slice(0, 50) }],
+    reason: 'a year from 1970 and a month from 0 to 11',
   });
 }
 

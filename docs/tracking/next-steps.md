@@ -62,13 +62,8 @@ Done 2026-12-07 (how: `functional/rules-enforcement.md`). Left over:
 
 - The `PERIODSUMMARY_*` codes, the summaries' named `CHECK`s and
   `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`: with the period summaries rework (above).
-- A `YearMonth` type (decided 2026-11-28, left for later on 2026-12-07): the compound's owner month
-  and the periodic movement's start and cursor become one field each, and their `FIELDS_INCOMPLETE`
-  goes (`rules.md`, _Open_). Touches the schema, shared types, compound and periodic services, and
-  the frontend.
-- New entities carry `id: null` (`id: number | null`), not `-1` or an optional id (decided
-  2026-11-24, not implemented: the `*T` types still have `id: number`). Fits with _Domain classes in
-  the renderer_.
+- Withdrawn 2026-12-07: new entities carrying `id: null` (decided 2026-11-24 for a single `save` per
+  repository, which was dropped). Inserts keep taking `Omit<T, 'id'>`.
 - Kept as decided 2026-11-24: movement tags stay separate writes (a movement doesn't hold its tags).
 - Transactions: review the services' and repositories' own transactions (now savepoints inside the
   request's), and whether some belong in the service layer.

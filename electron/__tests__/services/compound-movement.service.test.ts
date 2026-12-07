@@ -19,7 +19,7 @@ import { resetTestDb } from '../helpers/reset-db';
 import { defaultAccountId } from '../helpers/default-account';
 import { compoundMovementService } from '../../services/compound-movement.service';
 import { movementService } from '../../services/movement.service';
-import { NewCompoundChild, NewCompoundFields } from '@shared/types';
+import { NewCompoundChild, NewCompoundFields, YearMonth } from '@shared/types';
 import { Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
 import { refusal, run } from '../helpers/refusal';
@@ -303,7 +303,7 @@ describe('CompoundMovementService — owner month', () => {
     const b = mov('Apr', APR, env1);
     const id = Number(compoundMovementService.create(fields(), [a, b]));
     const c = compoundMovementService.getById(id)!;
-    expect({ y: c.ownerYear, m: c.ownerMonth }).toEqual({ y: 2026, m: 3 }); // April
+    expect(c.ownerMonth).toEqual({ year: 2026, month: 3 }); // April
   });
 
   it('accepts an explicit owner month within the children months', () => {
@@ -311,9 +311,9 @@ describe('CompoundMovementService — owner month', () => {
     const a = mov('Apr', APR, env1);
     const b = mov('May', MAY, env1);
     const id = Number(
-      compoundMovementService.create(fields({ ownerYear: 2026, ownerMonth: 4 }), [a, b]),
+      compoundMovementService.create(fields({ ownerMonth: { year: 2026, month: 4 } }), [a, b]),
     );
-    expect(compoundMovementService.getById(id)?.ownerMonth).toBe(4);
+    expect(compoundMovementService.getById(id)?.ownerMonth).toEqual({ year: 2026, month: 4 });
   });
 
   it('accepts an owner month no child falls in (not a rule)', () => {
@@ -321,47 +321,40 @@ describe('CompoundMovementService — owner month', () => {
     const a = mov('Apr', APR, env1);
     const b = mov('May', MAY, env1);
     const id = Number(
-      compoundMovementService.create(fields({ ownerYear: 2026, ownerMonth: 7 }), [a, b]),
+      compoundMovementService.create(fields({ ownerMonth: { year: 2026, month: 7 } }), [a, b]),
     );
-    expect(compoundMovementService.getById(id)?.ownerMonth).toBe(7);
+    expect(compoundMovementService.getById(id)?.ownerMonth).toEqual({ year: 2026, month: 7 });
   });
 
-  it('refuses a half-set owner month, a year before 1970 or a month out of range', () => {
+  it('refuses an owner month before 1970, out of range or half set', () => {
     const { env1 } = refs();
     const a = mov('Apr', APR, env1);
     const b = mov('May', MAY, env1);
-    const create =
-      (ownerYear: number | null | undefined, ownerMonth: number | null | undefined) => () =>
-        compoundMovementService.create(fields({ ownerYear, ownerMonth }), [a, b]);
-    expect(create(2026, null)).toThrow(
-      'FIELDS_INCOMPLETE CompoundMovement.ownerYear, CompoundMovement.ownerMonth',
+    const create = (ownerMonth: unknown) => () =>
+      compoundMovementService.create(fields({ ownerMonth: ownerMonth as YearMonth }), [a, b]);
+    const reason = '(a year from 1970 and a month from 0 to 11)';
+    expect(create({ year: 1969, month: 3 })).toThrow(
+      `FIELD_INVALID CompoundMovement.ownerMonth="{\\"year\\":1969,\\"month\\":3}" ${reason}`,
     );
-    expect(create(undefined, 3)).toThrow(
-      'FIELDS_INCOMPLETE CompoundMovement.ownerMonth, CompoundMovement.ownerYear',
+    expect(create({ year: 2026, month: 12 })).toThrow(
+      `FIELD_INVALID CompoundMovement.ownerMonth="{\\"year\\":2026,\\"month\\":12}" ${reason}`,
     );
-    expect(create(1969, 3)).toThrow(
-      'FIELD_INVALID CompoundMovement.ownerYear=1969 (a whole number, at least 1970)',
-    );
-    expect(create(2026, 12)).toThrow(
-      'FIELD_INVALID CompoundMovement.ownerMonth=12 (a whole number from 0 to 11)',
+    expect(create({ year: 2026 })).toThrow(
+      `FIELD_INVALID CompoundMovement.ownerMonth="{\\"year\\":2026}" ${reason}`,
     );
     const id = Number(compoundMovementService.create(fields(), [a, b]));
     const c = compoundMovementService.getById(id)!;
-    expect(() => compoundMovementService.update({ ...c, ownerYear: null })).toThrow(
-      'FIELDS_INCOMPLETE CompoundMovement.ownerMonth, CompoundMovement.ownerYear',
-    );
+    expect(() =>
+      compoundMovementService.update({ ...c, ownerMonth: { year: 2026, month: -1 } }),
+    ).toThrow('FIELD_INVALID CompoundMovement.ownerMonth=');
   });
 
-  it('accepts a null owner month (both fields null)', () => {
+  it('accepts a null owner month', () => {
     const { env1 } = refs();
     const a = mov('Apr', APR, env1);
     const b = mov('May', MAY, env1);
-    const id = Number(
-      compoundMovementService.create(fields({ ownerYear: null, ownerMonth: null }), [a, b]),
-    );
-    const c = compoundMovementService.getById(id)!;
-    expect(c.ownerYear).toBeNull();
-    expect(c.ownerMonth).toBeNull();
+    const id = Number(compoundMovementService.create(fields({ ownerMonth: null }), [a, b]));
+    expect(compoundMovementService.getById(id)!.ownerMonth).toBeNull();
   });
 });
 
@@ -475,7 +468,7 @@ describe('CompoundMovementService — add / remove / dissolve', () => {
     const jun = mov('Jun', JUN, env1);
     const id = Number(compoundMovementService.create(fields(), [apr, may, jun])); // owner defaults to April
     compoundMovementService.removeMember(id, apr);
-    expect(compoundMovementService.getById(id)?.ownerMonth).toBe(4); // May, earliest remaining
+    expect(compoundMovementService.getById(id)?.ownerMonth).toEqual({ year: 2026, month: 4 }); // May, earliest remaining
   });
 
   it('auto-dissolves when a child is deleted directly through the movement service', () => {
@@ -604,9 +597,9 @@ describe('CompoundMovement — the database (raw writes)', () => {
       [`name = '  '`, AppErrorCode.FIELD_REQUIRED, 'name'],
       ['is_cancelable = 2', AppErrorCode.FIELD_INVALID, 'isCancelable'],
       ['is_anomalous = 2', AppErrorCode.FIELD_INVALID, 'isAnomalous'],
-      ['owner_year = 1969, owner_month = 0', AppErrorCode.FIELD_INVALID, 'ownerYear'],
+      ['owner_year = 1969, owner_month = 0', AppErrorCode.FIELD_INVALID, 'ownerMonth'],
       ['owner_year = 2026, owner_month = 12', AppErrorCode.FIELD_INVALID, 'ownerMonth'],
-      ['owner_year = 2026', AppErrorCode.FIELDS_INCOMPLETE, 'ownerYear'],
+      ['owner_year = 2026, owner_month = NULL', AppErrorCode.FIELD_INVALID, 'ownerMonth'],
     ];
     for (const [set, code, field] of bad) {
       expect(refusal(() => run(`UPDATE compound_movements SET ${set} WHERE id = ?`, id))).toEqual(

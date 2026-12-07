@@ -97,10 +97,8 @@ describe('upcomingPeriodics', () => {
     envelopeIdMap: new Map([[2, 3500]]),
     additionalNotes: null,
     active: true,
-    startYear: 2026,
-    startMonth: 0,
-    lastCreatedYear: 2026,
-    lastCreatedMonth: 7,
+    startMonth: { year: 2026, month: 0 },
+    lastCreatedMonth: { year: 2026, month: 7 },
     ...over,
   });
 
@@ -108,9 +106,9 @@ describe('upcomingPeriodics', () => {
     const items = upcomingPeriodics(
       [
         template({ id: 1 }),
-        template({ id: 2, lastCreatedMonth: 8 }), // already generated / received / skipped
+        template({ id: 2, lastCreatedMonth: { year: 2026, month: 8 } }), // already generated / received / skipped
         template({ id: 3, active: false }),
-        template({ id: 4, dayOfMonth: 31, lastCreatedYear: null, lastCreatedMonth: null }),
+        template({ id: 4, dayOfMonth: 31, lastCreatedMonth: null }),
       ],
       1,
       { year: 2026, month: 8 },

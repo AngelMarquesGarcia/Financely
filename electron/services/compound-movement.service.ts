@@ -1,4 +1,11 @@
-import { CompoundMovementT, MovementT, NewCompoundChild, NewCompoundFields } from '@shared/types';
+import {
+  CompoundMovementT,
+  MovementT,
+  NewCompoundChild,
+  NewCompoundFields,
+  YearMonth,
+} from '@shared/types';
+import { compareYearMonth, sameYearMonth, yearMonthOf } from '@shared/year-month';
 import { Movement } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import {
@@ -7,7 +14,7 @@ import {
   checkFinal,
   checkInteger,
   checkText,
-  checkTogether,
+  checkYearMonth,
   existing,
   referenceInvalid,
 } from './checks';
@@ -18,8 +25,6 @@ import { DatabaseService } from '../repository/database.service';
 import { movementService } from './movement.service';
 import { periodSummaryService } from './period-summary.service';
 
-type YM = { year: number; month: number };
-
 type CompoundFields = Pick<CompoundMovementT, 'name' | 'isCancelable' | 'isAnomalous'>;
 
 /** A compound's field rules (docs/functional/rules.md, Compound movement), on create and update. */
@@ -29,11 +34,9 @@ function checkFields(c: CompoundFields): void {
   checkBoolean(c.isAnomalous, 'CompoundMovement', 'isAnomalous');
 }
 
-/** The owner month: both null or both set (FIELDS_INCOMPLETE), the year from 1970, the month 0–11. */
-function checkOwner(year: unknown, month: unknown): void {
-  checkInteger(year, 'CompoundMovement', 'ownerYear', { min: 1970, optional: true });
-  checkInteger(month, 'CompoundMovement', 'ownerMonth', { min: 0, max: 11, optional: true });
-  checkTogether(year, month, 'CompoundMovement', 'ownerYear', 'ownerMonth');
+/** The owner month: null (no owner) or a `YearMonth` from 1970. */
+function checkOwner(ownerMonth: unknown): void {
+  checkYearMonth(ownerMonth, 'CompoundMovement', 'ownerMonth', { optional: true });
 }
 
 /** The compound as an error detail: its id when it has one. */
@@ -93,12 +96,12 @@ export class CompoundMovementService {
       ...existingChildren.map((m) => this.onlyEnvelope(m.envelopeIdMap)),
       ...newChildren.map((nc) => this.onlyEnvelope(nc.envelopeIdMap)),
     ];
-    const months: YM[] = [
-      ...existingChildren.map((m) => this.ymOf(m.date)),
-      ...newChildren.map((nc) => this.ymOf(nc.date)),
+    const months: YearMonth[] = [
+      ...existingChildren.map((m) => yearMonthOf(m.date)),
+      ...newChildren.map((nc) => yearMonthOf(nc.date)),
     ];
     if (fields.isCancelable) this.assertOneEnvelope(null, envelopes);
-    const owner = this.resolveOwner(fields.ownerYear, fields.ownerMonth, months);
+    const ownerMonth = this.resolveOwner(fields.ownerMonth, months);
 
     return this.db.transaction(() => {
       // An anomalous compound's children are anomalous before they join it (writing order:
@@ -111,8 +114,7 @@ export class CompoundMovementService {
           accountId,
           name: fields.name.trim(),
           isCancelable: fields.isCancelable,
-          ownerYear: owner.year,
-          ownerMonth: owner.month,
+          ownerMonth,
           isAnomalous: fields.isAnomalous,
           notes: fields.notes,
         }),
@@ -214,7 +216,7 @@ export class CompoundMovementService {
     const stored = this.getCompoundOrThrow(compound.id);
     checkFinal(stored.accountId, compound.accountId, 'CompoundMovement', 'accountId');
     checkFields(compound);
-    checkOwner(compound.ownerYear, compound.ownerMonth);
+    checkOwner(compound.ownerMonth);
 
     const children = movementRepository.getByParent(compound.id);
     if (compound.isCancelable) {
@@ -392,47 +394,32 @@ export class CompoundMovementService {
   }
 
   private revalidateOwnerMonth(compound: CompoundMovementT): void {
-    if (compound.ownerYear == null || compound.ownerMonth == null) return;
-    const months = movementRepository.getByParent(compound.id).map((m) => this.ymOf(m.date));
+    if (compound.ownerMonth == null) return;
+    const months = movementRepository.getByParent(compound.id).map((m) => yearMonthOf(m.date));
     if (months.length === 0) return;
-    const stillValid = months.some(
-      (ym) => ym.year === compound.ownerYear && ym.month === compound.ownerMonth,
-    );
-    if (stillValid) return;
-    const earliest = this.earliest(months);
-    compoundMovementRepository.update({
-      ...compound,
-      ownerYear: earliest.year,
-      ownerMonth: earliest.month,
-    });
+    if (months.some((ym) => sameYearMonth(ym, compound.ownerMonth))) return;
+    compoundMovementRepository.update({ ...compound, ownerMonth: this.earliest(months) });
   }
 
   /**
-   * The owner month at create: `undefined` (both) ⇒ the earliest child month; otherwise as given,
-   * checked (any month: it needn't be one of the children's, rules.md).
+   * The owner month at create: `undefined` ⇒ the earliest child month; otherwise as given, checked
+   * (any month: it needn't be one of the children's, rules.md).
    */
   private resolveOwner(
-    y: number | null | undefined,
-    mo: number | null | undefined,
-    months: YM[],
-  ): { year: number | null; month: number | null } {
-    if (y === undefined && mo === undefined) return this.earliest(months);
-    checkOwner(y ?? null, mo ?? null);
-    return { year: y ?? null, month: mo ?? null };
+    ownerMonth: YearMonth | null | undefined,
+    months: YearMonth[],
+  ): YearMonth | null {
+    if (ownerMonth === undefined) return this.earliest(months);
+    checkOwner(ownerMonth);
+    return ownerMonth;
   }
 
   private onlyEnvelope(map: Map<number, number>): number {
     return [...map.keys()][0];
   }
 
-  private ymOf(date: Date): YM {
-    return { year: date.getFullYear(), month: date.getMonth() };
-  }
-
-  private earliest(months: YM[]): YM {
-    return months.reduce((a, b) =>
-      b.year < a.year || (b.year === a.year && b.month < a.month) ? b : a,
-    );
+  private earliest(months: YearMonth[]): YearMonth {
+    return months.reduce((a, b) => (compareYearMonth(b, a) < 0 ? b : a));
   }
 }
 

@@ -63,7 +63,7 @@ function equalSummary(a: BasicSummary, b: BasicSummary): boolean {
 
 /** Whether a compound re-attributes statistics at the given level (D4/D6). Requires an owner month. */
 function reattributesAtLevel(compound: CompoundMovementT, envelopeId: number | null): boolean {
-  if (compound.ownerYear == null || compound.ownerMonth == null) return false;
+  if (compound.ownerMonth == null) return false;
   return envelopeId == null || compound.isCancelable;
 }
 

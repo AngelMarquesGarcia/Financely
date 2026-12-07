@@ -11,6 +11,7 @@ import type {
   TransferT,
   DirtyState,
   BasicSummary,
+  YearMonth,
 } from './types';
 
 export class Period implements PeriodT {
@@ -111,15 +112,14 @@ export class CompoundMovement implements CompoundMovementT {
     public readonly accountId: number,
     public readonly name: string,
     public readonly isCancelable: boolean,
-    public readonly ownerYear: number | null,
-    public readonly ownerMonth: number | null,
+    public readonly ownerMonth: YearMonth | null,
     public readonly isAnomalous: boolean,
     public readonly notes: string | null,
   ) {}
 
-  /** True when the compound anchors its statistics to a specific month (both fields set together). */
+  /** True when the compound anchors its statistics to a specific month. */
   hasOwnerMonth(): boolean {
-    return this.ownerYear != null && this.ownerMonth != null;
+    return this.ownerMonth != null;
   }
 
   static from(d: CompoundMovementT): CompoundMovement {
@@ -128,7 +128,6 @@ export class CompoundMovement implements CompoundMovementT {
       d.accountId,
       d.name,
       d.isCancelable,
-      d.ownerYear,
       d.ownerMonth,
       d.isAnomalous,
       d.notes,
@@ -330,10 +329,8 @@ export class PeriodicMovement implements PeriodicMovementT {
     public readonly envelopeIdMap: Map<number, number>,
     public readonly additionalNotes: string | null,
     public readonly active: boolean,
-    public readonly startYear: number,
-    public readonly startMonth: number,
-    public readonly lastCreatedYear: number | null,
-    public readonly lastCreatedMonth: number | null,
+    public readonly startMonth: YearMonth,
+    public readonly lastCreatedMonth: YearMonth | null,
   ) {}
 
   /** Last calendar day of the given month (handles leap years). */
@@ -387,9 +384,7 @@ export class PeriodicMovement implements PeriodicMovementT {
       d.envelopeIdMap,
       d.additionalNotes,
       d.active,
-      d.startYear,
       d.startMonth,
-      d.lastCreatedYear,
       d.lastCreatedMonth,
     );
   }

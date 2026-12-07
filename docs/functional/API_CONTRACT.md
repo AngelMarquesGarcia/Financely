@@ -237,9 +237,9 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 
 - **What it does:** Creates a template. Validates name/amount/day-of-month/references (the
   envelopes in its account), rejects a duplicate name, and checks its first instance (this month,
-  on `dayOfMonth`, clamped) isn't before its account's or envelopes' creation dates. `id`, `active` (forced `true`), `startYear`/`startMonth` (now), and the generation
-  cursor (`null`) are backend-managed — omit them from `template`.
-- **Parameters:** `template: Omit<PeriodicMovementT, 'id'|'active'|'lastCreatedYear'|'lastCreatedMonth'|'startYear'|'startMonth'>`, `tagIds: number[]`.
+  on `dayOfMonth`, clamped) isn't before its account's or envelopes' creation dates. `id`, `active` (forced `true`), `startMonth` (this month), and the generation
+  cursor `lastCreatedMonth` (`null`) are backend-managed — omit them from `template`.
+- **Parameters:** `template: Omit<PeriodicMovementT, 'id'|'active'|'lastCreatedMonth'|'startMonth'>`, `tagIds: number[]`.
 - **Returns:** `Promise<number | bigint>` — new template id.
 - **Errors:**
   - `FIELD_REQUIRED` (PeriodicMovement.name) — blank name; (PeriodicMovement.envelopeIdMap) — split
@@ -273,14 +273,13 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 `periodic:update`
 
 - **What it does:** Same validation as `create`, plus existence and duplicate-name-on-rename checks,
-  and the fields `create` manages (`active`, `startYear` ≥ 1970, `startMonth`, the cursor: year ≥
-  1970, month 0–11, both or neither). `accountId` is FINAL. Replaces the template's tag set with
+  and the fields `create` manages (`active`; `startMonth` and the cursor `lastCreatedMonth`, each a
+  `YearMonth`: year ≥ 1970, month 0–11; the cursor may be `null`). `accountId` is FINAL. Replaces the template's tag set with
   `tagIds`.
 - **Returns:** `Promise<boolean>`.
 - **Errors:** Same as `create`, plus `NOT_FOUND` (PeriodicMovement) if `template.id` doesn't exist,
-  `FIELD_FINAL` (PeriodicMovement.accountId), `FIELD_INVALID` / `FIELDS_INCOMPLETE` on the managed
-  fields; `DATE_BEFORE_START` checks the first instance of the new `startYear`, `startMonth` and
-  `dayOfMonth`.
+  `FIELD_FINAL` (PeriodicMovement.accountId), `FIELD_REQUIRED` / `FIELD_INVALID` on the managed
+  fields; `DATE_BEFORE_START` checks the first instance of the new `startMonth` and `dayOfMonth`.
 
 ### `delete(id)`
 
@@ -423,18 +422,18 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   child's account, or the first new child's envelope's account if every child is new). A cancelable compound
   additionally requires every child to share one envelope. Atomic (single transaction).
 - **Parameters:**
-  - `fields: NewCompoundFields` — `{ name, isCancelable, isAnomalous, notes, ownerYear?, ownerMonth? }`.
-    Omit `ownerYear`/`ownerMonth` (`undefined`) to default the owner month to the earliest child's
-    month; pass both as `null` for "no re-attribution"; pass both set to pin an explicit owner month
-    (any month, not necessarily a child's: year ≥ 1970, month 0–11).
+  - `fields: NewCompoundFields` — `{ name, isCancelable, isAnomalous, notes, ownerMonth? }`, where
+    `ownerMonth` is a `YearMonth` (`{ year, month }`, month 0-indexed). Omit it (`undefined`) to
+    default the owner month to the earliest child's month; pass `null` for "no re-attribution"; pass
+    a `YearMonth` to pin an explicit owner month (any month, not necessarily a child's: year ≥ 1970,
+    month 0–11).
   - `existingChildIds: number[]` — ids of pre-existing movements to fold in.
   - `newChildren: NewCompoundChild[]` — movements to create fresh as members (single-envelope only,
     non-tentative; see [`NewCompoundChild`](../shared/types.ts)).
 - **Returns:** `Promise<number | bigint>` — new compound id.
 - **Errors:**
   - `FIELD_REQUIRED` (CompoundMovement.name), `FIELD_INVALID` (CompoundMovement.isCancelable,
-    isAnomalous, ownerYear, ownerMonth), `FIELDS_INCOMPLETE` (only one of `ownerYear`/`ownerMonth`
-    is `null`).
+    isAnomalous, ownerMonth).
   - `COMPOUND_TOO_FEW_CHILDREN` — fewer than 2 children total (re-checked on the written rows).
   - `NOT_FOUND` (Movement) — an `existingChildIds` entry doesn't exist.
   - `REFERENCE_CROSS_ACCOUNT` (Movement.parentId) — an existing child isn't on the resolved account
@@ -503,7 +502,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
   anomalous (before the compound is written). Refreshes both the (possibly changed) owner-month periods and children's periods.
 - **Returns:** `Promise<boolean>`.
 - **Errors:** `NOT_FOUND` (CompoundMovement), `FIELD_FINAL` (CompoundMovement.accountId), the
-  field errors of `create` (`FIELD_REQUIRED`, `FIELD_INVALID`, `FIELDS_INCOMPLETE`),
+  field errors of `create` (`FIELD_REQUIRED`, `FIELD_INVALID`),
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` (turning `isCancelable` on when children don't share an
   envelope).
 

@@ -56,10 +56,7 @@ export interface Movements {
 
 export interface PeriodicMovements {
   create(
-    template: Omit<
-      PeriodicMovementT,
-      'id' | 'active' | 'lastCreatedYear' | 'lastCreatedMonth' | 'startYear' | 'startMonth'
-    >,
+    template: Omit<PeriodicMovementT, 'id' | 'active' | 'lastCreatedMonth' | 'startMonth'>,
     tagIds: number[],
   ): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<PeriodicMovementT[]>>;

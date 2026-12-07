@@ -22,6 +22,7 @@ import { movementRepository } from '../../repository/movement-repository.service
 import { tagRepository } from '../../repository/tag-repository.service';
 import { PeriodicMovement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import type { YearMonth } from '@shared/types';
 import { refusal, run } from '../helpers/refusal';
 import { createAccount } from '../helpers/create';
 
@@ -81,7 +82,7 @@ describe('PeriodicMovementService', () => {
     const t = periodicMovementService.getById(id);
     expect(t?.name).toBe('Gym membership');
     expect(t?.active).toBe(true);
-    expect(t?.lastCreatedYear).toBeNull();
+    expect(t?.lastCreatedMonth).toBeNull();
   });
 
   it('rejects a duplicate name', () => {
@@ -153,14 +154,17 @@ describe('PeriodicMovementService', () => {
     expect(() => periodicMovementService.update({ ...t, accountId: other })).toThrow(
       `FIELD_FINAL PeriodicMovement.accountId=${other}`,
     );
-    expect(() => periodicMovementService.update({ ...t, startYear: 1969 })).toThrow(
-      'FIELD_INVALID PeriodicMovement.startYear=1969 (a whole number, at least 1970)',
+    expect(() =>
+      periodicMovementService.update({ ...t, startMonth: { year: 1969, month: 0 } }),
+    ).toThrow(
+      'FIELD_INVALID PeriodicMovement.startMonth="{\\"year\\":1969,\\"month\\":0}" (a year from 1970 and a month from 0 to 11)',
     );
     expect(() =>
-      periodicMovementService.update({ ...t, lastCreatedYear: 2026, lastCreatedMonth: null }),
-    ).toThrow(
-      'FIELDS_INCOMPLETE PeriodicMovement.lastCreatedYear, PeriodicMovement.lastCreatedMonth',
-    );
+      periodicMovementService.update({ ...t, lastCreatedMonth: { year: 2026, month: 12 } }),
+    ).toThrow('FIELD_INVALID PeriodicMovement.lastCreatedMonth=');
+    expect(() =>
+      periodicMovementService.update({ ...t, startMonth: null as unknown as YearMonth }),
+    ).toThrow('FIELD_REQUIRED PeriodicMovement.startMonth');
     expect(() => periodicMovementService.update({ ...t, name: 'Renamed' })).not.toThrow();
     expect(periodicMovementService.getById(id)?.name).toBe('Renamed');
   });
@@ -194,9 +198,7 @@ describe('PeriodicMovementService', () => {
       ...baseFields({ day: 31 }),
       id: 1,
       active: true,
-      startYear: 2024,
-      startMonth: 1,
-      lastCreatedYear: null,
+      startMonth: { year: 2024, month: 1 },
       lastCreatedMonth: null,
     });
     // February 2024 is a leap year → 29 days.
@@ -214,9 +216,7 @@ describe('PeriodicMovementService', () => {
       periodicMovementRepository.insert({
         ...baseFields({ day: 1 }),
         active: true,
-        startYear: start.year,
-        startMonth: start.month,
-        lastCreatedYear: null,
+        startMonth: start,
         lastCreatedMonth: null,
       }),
     );
@@ -235,8 +235,7 @@ describe('PeriodicMovementService', () => {
     // cursor advanced to the current month
     const cur = monthsAgo(0);
     const t = periodicMovementService.getById(id)!;
-    expect(t.lastCreatedYear).toBe(cur.year);
-    expect(t.lastCreatedMonth).toBe(cur.month);
+    expect(t.lastCreatedMonth).toEqual(cur);
   });
 
   it('is idempotent — a second run creates nothing new', () => {
@@ -245,9 +244,7 @@ describe('PeriodicMovementService', () => {
       periodicMovementRepository.insert({
         ...baseFields({ day: 1 }),
         active: true,
-        startYear: start.year,
-        startMonth: start.month,
-        lastCreatedYear: null,
+        startMonth: start,
         lastCreatedMonth: null,
       }),
     );
@@ -268,7 +265,7 @@ describe('PeriodicMovementService', () => {
     expect(instances[0].isTentative).toBe(false);
     expect(instances[0].quantityCents).toBe(7777);
     const after = periodicMovementService.getById(id)!;
-    expect(after.lastCreatedYear).toBe(before.lastCreatedYear); // unchanged
+    expect(after.lastCreatedMonth).toEqual(before.lastCreatedMonth); // unchanged
   });
 
   it('rejects a future date for additional instances', () => {
@@ -307,10 +304,8 @@ describe('PeriodicMovementService', () => {
       periodicMovementRepository.insert({
         ...baseFields({ day: 28 }),
         active: true,
-        startYear: prev.year,
-        startMonth: prev.month,
-        lastCreatedYear: prev.year, // cursor at last month ⇒ current not yet generated
-        lastCreatedMonth: prev.month,
+        startMonth: prev,
+        lastCreatedMonth: prev, // cursor at last month ⇒ current not yet generated
       }),
     );
     periodicMovementService.instantiateCurrentMonthEarly(id);
@@ -319,8 +314,7 @@ describe('PeriodicMovementService', () => {
     expect(instances[0].isTentative).toBe(false); // born confirmed
     const cur = monthsAgo(0);
     const t = periodicMovementService.getById(id)!;
-    expect(t.lastCreatedYear).toBe(cur.year);
-    expect(t.lastCreatedMonth).toBe(cur.month);
+    expect(t.lastCreatedMonth).toEqual(cur);
   });
 
   it('throws when the current month was already instantiated', () => {
@@ -329,10 +323,8 @@ describe('PeriodicMovementService', () => {
       periodicMovementRepository.insert({
         ...baseFields({ day: 1 }),
         active: true,
-        startYear: cur.year,
-        startMonth: cur.month,
-        lastCreatedYear: cur.year, // cursor already covers the current month
-        lastCreatedMonth: cur.month,
+        startMonth: cur,
+        lastCreatedMonth: cur, // cursor already covers the current month
       }),
     );
     expect(() => periodicMovementService.instantiateCurrentMonthEarly(id)).toThrow(
@@ -346,18 +338,15 @@ describe('PeriodicMovementService', () => {
       periodicMovementRepository.insert({
         ...baseFields({ day: 28 }),
         active: true,
-        startYear: prev.year,
-        startMonth: prev.month,
-        lastCreatedYear: prev.year,
-        lastCreatedMonth: prev.month,
+        startMonth: prev,
+        lastCreatedMonth: prev,
       }),
     );
     periodicMovementService.skipCurrentMonth(id);
     expect(movementRepository.getByTemplate(id).length).toBe(0);
     const cur = monthsAgo(0);
     const t = periodicMovementService.getById(id)!;
-    expect(t.lastCreatedYear).toBe(cur.year);
-    expect(t.lastCreatedMonth).toBe(cur.month);
+    expect(t.lastCreatedMonth).toEqual(cur);
     periodicMovementService.generateDueForAll();
     expect(movementRepository.getByTemplate(id).length).toBe(0);
   });
@@ -368,10 +357,8 @@ describe('PeriodicMovementService', () => {
       periodicMovementRepository.insert({
         ...baseFields({ day: 1 }),
         active: true,
-        startYear: cur.year,
-        startMonth: cur.month,
-        lastCreatedYear: cur.year,
-        lastCreatedMonth: cur.month,
+        startMonth: cur,
+        lastCreatedMonth: cur,
       }),
     );
     expect(() => periodicMovementService.skipCurrentMonth(id)).toThrow(
@@ -401,18 +388,15 @@ describe('PeriodicMovementService', () => {
       periodicMovementRepository.insert({
         ...baseFields({ day: 1 }),
         active: false,
-        startYear: start.year,
-        startMonth: start.month,
-        lastCreatedYear: start.year,
-        lastCreatedMonth: start.month,
+        startMonth: start,
+        lastCreatedMonth: start,
       }),
     );
     periodicMovementService.setActive(id, true);
     const cur = monthsAgo(0);
     const t = periodicMovementService.getById(id)!;
     expect(t.active).toBe(true);
-    expect(t.lastCreatedYear).toBe(cur.year);
-    expect(t.lastCreatedMonth).toBe(cur.month);
+    expect(t.lastCreatedMonth).toEqual(cur);
     // and a generation run then produces nothing for the dormant gap
     periodicMovementService.generateDueForAll();
     expect(movementRepository.getByTemplate(id).length).toBe(0);
@@ -508,19 +492,19 @@ describe('PeriodicMovement — the database (raw writes)', () => {
       ['isPositive = 2', AppErrorCode.FIELD_INVALID, 'isPositive'],
       ['day_of_month = 32', AppErrorCode.FIELD_INVALID, 'dayOfMonth'],
       ['active = 2', AppErrorCode.FIELD_INVALID, 'active'],
-      ['start_year = 1969', AppErrorCode.FIELD_INVALID, 'startYear'],
+      ['start_year = 1969', AppErrorCode.FIELD_INVALID, 'startMonth'],
       ['start_month = 12', AppErrorCode.FIELD_INVALID, 'startMonth'],
       [
         'last_created_year = 1969, last_created_month = 0',
         AppErrorCode.FIELD_INVALID,
-        'lastCreatedYear',
+        'lastCreatedMonth',
       ],
       [
         'last_created_year = 2026, last_created_month = -1',
         AppErrorCode.FIELD_INVALID,
         'lastCreatedMonth',
       ],
-      ['last_created_year = 2026', AppErrorCode.FIELDS_INCOMPLETE, 'lastCreatedYear'],
+      ['last_created_year = 2026', AppErrorCode.FIELD_INVALID, 'lastCreatedMonth'],
     ];
     for (const [set, code, field] of bad) {
       expect(refusal(() => run(`UPDATE periodic_movements SET ${set} WHERE id = ?`, id))).toEqual(
@@ -590,9 +574,7 @@ describe('PeriodicMovement — the database (raw writes)', () => {
     const fields = {
       ...baseFields(),
       active: true,
-      startYear: 2026,
-      startMonth: 0,
-      lastCreatedYear: null,
+      startMonth: { year: 2026, month: 0 },
       lastCreatedMonth: null,
     };
     expect(() =>

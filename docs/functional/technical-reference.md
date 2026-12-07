@@ -32,8 +32,8 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
 - `movements(id, account_id, name, concept, quantity_cents, isPositive, date, category_id, additional_notes, template_id→periodic NO ACTION (FINAL), is_tentative, is_anomalous, parent_id→compound SET NULL)`
 - `movement_envelope(movement_id→movements CASCADE, envelope_id→envelopes NO ACTION, amount_cents>0, PK(movement,envelope))` — **the split allocation**; every movement has ≥1 row summing to `quantity_cents`.
 - `tags(id, type, name, color, UNIQUE(type,name))`, `movement_tags(movement_id, tag_id)`
-- `compound_movements(id, account_id CASCADE, name, is_cancelable, owner_year, owner_month, is_anomalous, notes)`
-- `periodic_movements(id, account_id CASCADE, name UNIQUE, quantity_cents, isPositive, day_of_month 1-31, category_id, active, start_year/month, last_created_year/month)` + `periodic_movement_envelope` (default split; envelope_id→envelopes NO ACTION) + `periodic_movement_tags`
+- `compound_movements(id, account_id CASCADE, name, is_cancelable, owner_year, owner_month, is_anomalous, notes)` — `owner_year`/`owner_month` are the `ownerMonth` `YearMonth`, null together
+- `periodic_movements(id, account_id CASCADE, name UNIQUE, quantity_cents, isPositive, day_of_month 1-31, category_id, active, start_year/month, last_created_year/month)` (`startMonth` and the cursor `lastCreatedMonth`, each a `YearMonth` in two columns) + `periodic_movement_envelope` (default split; envelope_id→envelopes NO ACTION) + `periodic_movement_tags`
 - `transfers(id, from_envelope_id, to_envelope_id (both →envelopes NO ACTION), account_id, quantity_cents>0, date, is_auto, notes)` — every column FINAL
 - `write_flags(name PK)` — empty except inside an envelope merge, which sets `'merge'` so the triggers let its FINAL writes through (`rules-enforcement.md`, _FINAL fields_)
 - `period_summaries(account_id, envelope_id, year, month, …aggregates…, ending_balance_cents, net_transfers_cents, budget_cents, max_savings_cents, notes, dirty_state, tentative, + without_anom_* (7), + compound_adj_* (7), + compound_adj_wo_anom_* (7))`
@@ -112,7 +112,7 @@ A.creationDate` (so none of A's rows predates B).
 
 ## Periodic generation
 
-Cursor = `(lastCreatedYear, lastCreatedMonth)` (null ⇒ nothing generated). `generateDueForAll` (startup)
+Cursor = `lastCreatedMonth`, a `YearMonth` (null ⇒ nothing generated). `generateDueForAll` (startup)
 walks each active template from `cursor+1` (or the start anchor) forward while `≤ current month`,
 generating one instance per month; the current month is skipped until `now ≥ expectedDate`. Instances
 are **tentative**, route through `movementService.create` (so summaries/overflow apply), and copy the

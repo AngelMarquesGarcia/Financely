@@ -20,8 +20,7 @@ function toCompound(r: RawCompound): CompoundMovementT {
     accountId: r.accountId,
     name: r.name,
     isCancelable: r.isCancelable === 1,
-    ownerYear: r.ownerYear,
-    ownerMonth: r.ownerMonth,
+    ownerMonth: r.ownerYear == null ? null : { year: r.ownerYear, month: r.ownerMonth! },
     isAnomalous: r.isAnomalous === 1,
     notes: r.notes,
   };
@@ -49,8 +48,8 @@ export class CompoundMovementRepository {
         accountId: c.accountId,
         name: c.name,
         isCancelable: c.isCancelable ? 1 : 0,
-        ownerYear: c.ownerYear,
-        ownerMonth: c.ownerMonth,
+        ownerYear: c.ownerMonth?.year ?? null,
+        ownerMonth: c.ownerMonth?.month ?? null,
         isAnomalous: c.isAnomalous ? 1 : 0,
         notes: c.notes ?? null,
       }).lastInsertRowid;
@@ -122,8 +121,8 @@ export class CompoundMovementRepository {
           id: c.id,
           name: c.name,
           isCancelable: c.isCancelable ? 1 : 0,
-          ownerYear: c.ownerYear,
-          ownerMonth: c.ownerMonth,
+          ownerYear: c.ownerMonth?.year ?? null,
+          ownerMonth: c.ownerMonth?.month ?? null,
           isAnomalous: c.isAnomalous ? 1 : 0,
           notes: c.notes ?? null,
         }).changes > 0

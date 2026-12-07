@@ -196,10 +196,8 @@ export function upcomingPeriodics(
       (t) =>
         t.active &&
         t.accountId === accountId &&
-        monthIndex({ year: t.startYear, month: t.startMonth }) <= current &&
-        (t.lastCreatedYear == null ||
-          t.lastCreatedMonth == null ||
-          monthIndex({ year: t.lastCreatedYear, month: t.lastCreatedMonth }) < current),
+        monthIndex(t.startMonth) <= current &&
+        (t.lastCreatedMonth == null || monthIndex(t.lastCreatedMonth) < current),
     )
     .sort((a, b) => a.dayOfMonth - b.dayOfMonth)
     .map((t) => ({

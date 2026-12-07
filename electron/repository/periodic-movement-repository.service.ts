@@ -1,4 +1,4 @@
-import { PeriodicMovementT } from '@shared/types';
+import { PeriodicMovementT, YearMonth } from '@shared/types';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
@@ -20,6 +20,16 @@ type RawPeriodic = {
   lastCreatedMonth: number | null;
 };
 
+/** The start month and the cursor as their four columns' parameters. */
+function yearMonthColumns(t: Pick<PeriodicMovementT, 'startMonth' | 'lastCreatedMonth'>) {
+  return {
+    startYear: t.startMonth.year,
+    startMonth: t.startMonth.month,
+    lastCreatedYear: t.lastCreatedMonth?.year ?? null,
+    lastCreatedMonth: t.lastCreatedMonth?.month ?? null,
+  };
+}
+
 /** Builds a wire template with an empty allocation map; `hydrateEnvelopeMaps` fills it in. */
 function toPeriodic(r: RawPeriodic): PeriodicMovementT {
   return {
@@ -34,10 +44,9 @@ function toPeriodic(r: RawPeriodic): PeriodicMovementT {
     envelopeIdMap: new Map(),
     additionalNotes: r.additionalNotes,
     active: r.active === 1,
-    startYear: r.startYear,
-    startMonth: r.startMonth,
-    lastCreatedYear: r.lastCreatedYear,
-    lastCreatedMonth: r.lastCreatedMonth,
+    startMonth: { year: r.startYear, month: r.startMonth },
+    lastCreatedMonth:
+      r.lastCreatedYear == null ? null : { year: r.lastCreatedYear, month: r.lastCreatedMonth! },
   };
 }
 
@@ -99,10 +108,7 @@ export class PeriodicMovementRepository {
         categoryId: template.categoryId,
         additionalNotes: template.additionalNotes ?? null,
         active: template.active ? 1 : 0,
-        startYear: template.startYear,
-        startMonth: template.startMonth,
-        lastCreatedYear: template.lastCreatedYear ?? null,
-        lastCreatedMonth: template.lastCreatedMonth ?? null,
+        ...yearMonthColumns(template),
       }).lastInsertRowid;
       for (const [envelopeId, amount] of template.envelopeIdMap) {
         insertAlloc.run(Number(id), envelopeId, amount);
@@ -181,10 +187,7 @@ export class PeriodicMovementRepository {
           categoryId: template.categoryId,
           additionalNotes: template.additionalNotes ?? null,
           active: template.active ? 1 : 0,
-          startYear: template.startYear,
-          startMonth: template.startMonth,
-          lastCreatedYear: template.lastCreatedYear ?? null,
-          lastCreatedMonth: template.lastCreatedMonth ?? null,
+          ...yearMonthColumns(template),
         }).changes > 0;
       for (const [envelopeId, amount] of template.envelopeIdMap) {
         insertAlloc.run(template.id, envelopeId, amount);
@@ -230,7 +233,7 @@ export class PeriodicMovementRepository {
     );
   }
 
-  setCursor(id: number, year: number, month: number): boolean {
+  setCursor(id: number, { year, month }: YearMonth): boolean {
     return (
       this.db
         .prepare(

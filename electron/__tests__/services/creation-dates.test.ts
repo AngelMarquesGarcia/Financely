@@ -150,8 +150,7 @@ describe('Creation dates — the services', () => {
     expect(() =>
       periodicMovementService.update({
         ...template,
-        startYear: 2020,
-        startMonth: 0,
+        startMonth: { year: 2020, month: 0 },
         dayOfMonth: 10,
       }),
     ).toThrow(
@@ -160,8 +159,7 @@ describe('Creation dates — the services', () => {
     expect(
       periodicMovementService.update({
         ...template,
-        startYear: 2020,
-        startMonth: 0,
+        startMonth: { year: 2020, month: 0 },
         dayOfMonth: 31,
       }),
     ).toBe(true);
@@ -212,14 +210,14 @@ describe('Creation dates — the services', () => {
     ).toThrow('DATE_BEFORE_START Transfer.date="2020-02-10", Envelope.creationDate="2020-02-11"');
 
     const template = periodicMovementService.getById(periodic(id, other, 5))!;
-    periodicMovementService.update({ ...template, startYear: 2020, startMonth: 2 });
+    periodicMovementService.update({ ...template, startMonth: { year: 2020, month: 2 } });
     const otherEnv = Envelope.from(envelopeService.getById(other)!);
     expect(() =>
       envelopeService.update(Envelope.from({ ...otherEnv, creationDate: day('2020-03-06') })),
     ).toThrow('DATE_BEFORE_START Transfer.date="2020-02-10", Envelope.creationDate="2020-03-06"');
     const third = Number(createEnvelope('Third', id, 0, null, null, null, day('2020-01-01')));
     const t2 = periodicMovementService.getById(periodic(id, third, 7))!;
-    periodicMovementService.update({ ...t2, startYear: 2020, startMonth: 2 });
+    periodicMovementService.update({ ...t2, startMonth: { year: 2020, month: 2 } });
     const thirdEnv = Envelope.from(envelopeService.getById(third)!);
     expect(() =>
       envelopeService.update(Envelope.from({ ...thirdEnv, creationDate: day('2020-03-08') })),
@@ -302,7 +300,7 @@ describe('Creation dates — the database (raw writes)', () => {
     movement(id, envelope, '2020-02-01');
     transferService.create(other, third, 100, day('2020-02-03'));
     const template = periodicMovementService.getById(periodic(id, envelope, 15))!;
-    periodicMovementService.update({ ...template, startYear: 2020, startMonth: 0 });
+    periodicMovementService.update({ ...template, startMonth: { year: 2020, month: 0 } });
     const move = (envelopeId: number, date: string) =>
       refusal(() => run(`UPDATE envelopes SET creation_date = ? WHERE id = ?`, date, envelopeId));
     const expected = coded(AppErrorCode.DATE_BEFORE_START, 'Envelope', 'creationDate');

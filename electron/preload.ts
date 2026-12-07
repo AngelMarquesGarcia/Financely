@@ -22,7 +22,7 @@ import type { DevFailure } from '../shared/interfaces';
 
 type NewPeriodicTemplate = Omit<
   PeriodicMovementT,
-  'id' | 'active' | 'lastCreatedYear' | 'lastCreatedMonth' | 'startYear' | 'startMonth'
+  'id' | 'active' | 'lastCreatedMonth' | 'startMonth'
 >;
 
 contextBridge.exposeInMainWorld('movements', {

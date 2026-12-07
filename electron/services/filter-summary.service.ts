@@ -4,11 +4,10 @@ import {
   FilterSummaryT,
   MovementFilter,
   MovementT,
+  YearMonth,
 } from '@shared/types';
 import { movementRepository } from '../repository/movement-repository.service';
 import { computeBasicSummary } from './basic-summary';
-
-type YM = { year: number; month: number };
 
 /**
  * Computes on-the-fly summaries for an arbitrary MovementFilter over a month-granular interval. Unlike
@@ -44,8 +43,8 @@ export class FilterSummaryService {
     movements: MovementT[],
     envelopeId: number | null,
     baseFilter: MovementFilter,
-    from: YM,
-    to: YM,
+    from: YearMonth,
+    to: YearMonth,
   ): FilterSummaryEntry {
     const date = { from: monthStart(from), to: monthEnd(to) };
 
@@ -65,9 +64,9 @@ export class FilterSummaryService {
   }
 
   /** The interval from `filter.date`, defaulting to the current month; inverted ranges clamp to `from`. */
-  private resolveInterval(filter: MovementFilter): { from: YM; to: YM } {
+  private resolveInterval(filter: MovementFilter): { from: YearMonth; to: YearMonth } {
     const now = new Date();
-    const current: YM = { year: now.getFullYear(), month: now.getMonth() };
+    const current: YearMonth = { year: now.getFullYear(), month: now.getMonth() };
     const from = filter.date?.from ? ymFromISO(filter.date.from) : current;
     const to = filter.date?.to ? ymFromISO(filter.date.to) : from;
     return ymBefore(to, from) ? { from, to: from } : { from, to };
@@ -88,8 +87,8 @@ export class FilterSummaryService {
     return map;
   }
 
-  private monthsBetween(from: YM, to: YM): YM[] {
-    const out: YM[] = [];
+  private monthsBetween(from: YearMonth, to: YearMonth): YearMonth[] {
+    const out: YearMonth[] = [];
     let { year, month } = from;
     while (year < to.year || (year === to.year && month <= to.month)) {
       out.push({ year, month });
@@ -102,25 +101,25 @@ export class FilterSummaryService {
   }
 }
 
-function key(ym: YM): string {
+function key(ym: YearMonth): string {
   return `${ym.year}-${ym.month}`;
 }
 
-function ymFromISO(iso: string): YM {
+function ymFromISO(iso: string): YearMonth {
   const [y, m] = iso.split('-').map(Number);
   return { year: y, month: m - 1 };
 }
 
-function monthStart(ym: YM): string {
+function monthStart(ym: YearMonth): string {
   return `${ym.year}-${String(ym.month + 1).padStart(2, '0')}-01`;
 }
 
-function monthEnd(ym: YM): string {
+function monthEnd(ym: YearMonth): string {
   const lastDay = new Date(ym.year, ym.month + 1, 0).getDate();
   return `${ym.year}-${String(ym.month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 }
 
-function ymBefore(a: YM, b: YM): boolean {
+function ymBefore(a: YearMonth, b: YearMonth): boolean {
   return a.year < b.year || (a.year === b.year && a.month < b.month);
 }
 

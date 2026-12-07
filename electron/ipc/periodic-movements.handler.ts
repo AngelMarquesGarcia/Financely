@@ -4,10 +4,7 @@ import { existing } from '../services/checks';
 import { periodicMovementService } from '../services/periodic-movement.service';
 import { PeriodicMovementT } from '@shared/types';
 
-type NewTemplate = Omit<
-  PeriodicMovementT,
-  'id' | 'active' | 'lastCreatedYear' | 'lastCreatedMonth' | 'startYear' | 'startMonth'
->;
+type NewTemplate = Omit<PeriodicMovementT, 'id' | 'active' | 'lastCreatedMonth' | 'startMonth'>;
 
 export function registerPeriodicMovementHandlers(): void {
   handle(Channels.PERIODIC_CREATE, (_event, arg: { template: NewTemplate; tagIds: number[] }) =>

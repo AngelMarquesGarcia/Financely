@@ -78,6 +78,10 @@ const FIELD: Record<string, string> = {
   [tables.periodicMovementEnvelopes]: 'envelopeIdMap',
   // Computed from is_default (docs/functional/rules-enforcement.md, _Defaults_).
   [`${tables.envelopes}.default_for`]: 'isDefault',
+  // A year and a month stored as two columns, one YearMonth field.
+  [`${tables.compoundMovements}.owner_year`]: 'ownerMonth',
+  [`${tables.periodicMovements}.start_year`]: 'startMonth',
+  [`${tables.periodicMovements}.last_created_year`]: 'lastCreatedMonth',
 };
 
 /**

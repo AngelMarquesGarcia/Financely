@@ -1,4 +1,5 @@
-import { PeriodicMovementT, TagT } from '@shared/types';
+import { PeriodicMovementT, TagT, YearMonth } from '@shared/types';
+import { compareYearMonth, nextYearMonth, yearMonthOf } from '@shared/year-month';
 import { PeriodicMovement } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import {
@@ -7,7 +8,7 @@ import {
   checkFinal,
   checkInteger,
   checkText,
-  checkTogether,
+  checkYearMonth,
   duplicate,
   existing,
   referenceInvalid,
@@ -23,19 +24,10 @@ import { checkAllocations, checkNotBeforeStarts, movementService } from './movem
 /** Fields the caller supplies on create; the rest (id, active, start anchor, cursor) are managed. */
 type NewPeriodicTemplate = Omit<
   PeriodicMovementT,
-  'id' | 'active' | 'lastCreatedYear' | 'lastCreatedMonth' | 'startYear' | 'startMonth'
+  'id' | 'active' | 'lastCreatedMonth' | 'startMonth'
 >;
 
 const ENTITY = 'PeriodicMovement';
-
-function nextPeriod(year: number, month: number): { year: number; month: number } {
-  return month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 };
-}
-
-/** (y1,m1) <= (y2,m2) */
-function periodLE(y1: number, m1: number, y2: number, m2: number): boolean {
-  return y1 < y2 || (y1 === y2 && m1 <= m2);
-}
 
 /**
  * A template's field rules (docs/functional/rules.md, Periodic movement), on create and update: the
@@ -60,30 +52,17 @@ function checkFields(t: NewPeriodicTemplate, id: number | null): void {
 /** The managed fields an update carries: active, the start month and the cursor. */
 function checkSchedule(t: PeriodicMovementT): void {
   checkBoolean(t.active, ENTITY, 'active');
-  checkInteger(t.startYear, ENTITY, 'startYear', { min: 1970 });
-  checkInteger(t.startMonth, ENTITY, 'startMonth', { min: 0, max: 11 });
-  checkInteger(t.lastCreatedYear, ENTITY, 'lastCreatedYear', { min: 1970, optional: true });
-  checkInteger(t.lastCreatedMonth, ENTITY, 'lastCreatedMonth', {
-    min: 0,
-    max: 11,
-    optional: true,
-  });
-  checkTogether(
-    t.lastCreatedYear,
-    t.lastCreatedMonth,
-    ENTITY,
-    'lastCreatedYear',
-    'lastCreatedMonth',
-  );
+  checkYearMonth(t.startMonth, ENTITY, 'startMonth');
+  checkYearMonth(t.lastCreatedMonth, ENTITY, 'lastCreatedMonth', { optional: true });
 }
 
 /**
  * DATE_BEFORE_START: its first instance (the start month, on its day of month, clamped) not before
  * its account's or its envelopes' creation dates, so generating it is never refused.
  */
-function checkFirstInstance(t: NewPeriodicTemplate, startYear: number, startMonth: number): void {
-  const lastDay = new Date(startYear, startMonth + 1, 0).getDate();
-  const first = new Date(startYear, startMonth, Math.min(t.dayOfMonth, lastDay));
+function checkFirstInstance(t: NewPeriodicTemplate, { year, month }: YearMonth): void {
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  const first = new Date(year, month, Math.min(t.dayOfMonth, lastDay));
   const account = accountRepository.getAccountById(t.accountId)!;
   checkNotBeforeStarts(first, ENTITY, 'startMonth', account, t.envelopeIdMap.keys());
 }
@@ -99,15 +78,13 @@ export class PeriodicMovementService {
     checkFields(fields, null);
     const name = fields.name.trim();
     checkNameFree(name, null);
-    const now = new Date();
-    checkFirstInstance(fields, now.getFullYear(), now.getMonth());
+    const startMonth = yearMonthOf(new Date());
+    checkFirstInstance(fields, startMonth);
     const id = periodicMovementRepository.insert({
       ...fields,
       name,
       active: true,
-      startYear: now.getFullYear(),
-      startMonth: now.getMonth(),
-      lastCreatedYear: null,
+      startMonth,
       lastCreatedMonth: null,
     });
     periodicMovementRepository.setTags(Number(id), tagIds);
@@ -136,7 +113,7 @@ export class PeriodicMovementService {
     checkFinal(stored.accountId, template.accountId, ENTITY, 'accountId');
     checkFields(template, template.id);
     checkSchedule(template);
-    checkFirstInstance(template, template.startYear, template.startMonth);
+    checkFirstInstance(template, template.startMonth);
     const name = template.name.trim();
     checkNameFree(name, template.id);
     const ok = periodicMovementRepository.update({ ...template, name });
@@ -160,10 +137,7 @@ export class PeriodicMovementService {
     this.getOrThrow(id);
     checkBoolean(active, ENTITY, 'active');
     // Reactivating: snap the cursor to the current month so the dormant gap is never back-filled.
-    if (active) {
-      const now = new Date();
-      periodicMovementRepository.setCursor(id, now.getFullYear(), now.getMonth());
-    }
+    if (active) periodicMovementRepository.setCursor(id, yearMonthOf(new Date()));
     return periodicMovementRepository.setActive(id, active);
   }
 
@@ -182,23 +156,17 @@ export class PeriodicMovementService {
   private generateDue(t: PeriodicMovementT): number {
     const template = PeriodicMovement.from(t);
     const now = new Date();
-    const curYear = now.getFullYear();
-    const curMonth = now.getMonth();
+    const current = yearMonthOf(now);
 
-    let { year, month } =
-      t.lastCreatedYear != null && t.lastCreatedMonth != null
-        ? nextPeriod(t.lastCreatedYear, t.lastCreatedMonth)
-        : { year: t.startYear, month: t.startMonth };
-
+    let ym = t.lastCreatedMonth != null ? nextYearMonth(t.lastCreatedMonth) : t.startMonth;
     let count = 0;
-    while (periodLE(year, month, curYear, curMonth)) {
-      if (year === curYear && month === curMonth && now < template.expectedDate(year, month)) {
-        break; // current month not due yet
-      }
-      this.instantiate(template, template.expectedDate(year, month), true);
-      periodicMovementRepository.setCursor(t.id, year, month);
+    while (compareYearMonth(ym, current) <= 0) {
+      const date = template.expectedDate(ym.year, ym.month);
+      if (compareYearMonth(ym, current) === 0 && now < date) break; // current month not due yet
+      this.instantiate(template, date, true);
+      periodicMovementRepository.setCursor(t.id, ym);
       count++;
-      ({ year, month } = nextPeriod(year, month));
+      ym = nextYearMonth(ym);
     }
     return count;
   }
@@ -229,7 +197,7 @@ export class PeriodicMovementService {
       amountCents,
       envelopeIdMap,
     );
-    periodicMovementRepository.setCursor(id, now.getFullYear(), now.getMonth());
+    periodicMovementRepository.setCursor(id, yearMonthOf(now));
     return newId;
   }
 
@@ -241,8 +209,7 @@ export class PeriodicMovementService {
   skipCurrentMonth(id: number): void {
     const t = this.getOrThrow(id);
     this.assertNotInstantiated(t);
-    const now = new Date();
-    periodicMovementRepository.setCursor(id, now.getFullYear(), now.getMonth());
+    periodicMovementRepository.setCursor(id, yearMonthOf(new Date()));
   }
 
   /**
@@ -266,13 +233,12 @@ export class PeriodicMovementService {
   }
 
   /**
-   * `PERIODIC_DATE_FUTURE` (decision 5): an instance created by hand can be dated any day of the
+   * `PERIODIC_DATE_FUTURE` (decided 2026-12-06): an instance created by hand can be dated any day of the
    * current month, not in a later one (that would move the cursor ahead). The trigger
    * `periodic_date_future` checks the same on insert.
    */
   private assertNotAfterCurrentMonth(id: number, date: Date): void {
-    const now = new Date();
-    if (periodLE(date.getFullYear(), date.getMonth(), now.getFullYear(), now.getMonth())) return;
+    if (compareYearMonth(yearMonthOf(date), yearMonthOf(new Date())) <= 0) return;
     throw new AppError(AppErrorCode.PERIODIC_DATE_FUTURE, {
       details: [
         { entity: ENTITY, field: 'id', value: id },
@@ -283,19 +249,11 @@ export class PeriodicMovementService {
 
   /** The cursor already covers the current month: its instance exists, or it was skipped. */
   private assertNotInstantiated(t: PeriodicMovementT): void {
-    const now = new Date();
-    if (
-      t.lastCreatedYear == null ||
-      t.lastCreatedMonth == null ||
-      !periodLE(now.getFullYear(), now.getMonth(), t.lastCreatedYear, t.lastCreatedMonth)
-    ) {
-      return;
-    }
+    const current = yearMonthOf(new Date());
+    if (t.lastCreatedMonth == null || compareYearMonth(current, t.lastCreatedMonth) > 0) return;
     const instance = movementRepository
       .getByTemplate(t.id)
-      .find(
-        (m) => m.date.getFullYear() === now.getFullYear() && m.date.getMonth() === now.getMonth(),
-      );
+      .find((m) => compareYearMonth(yearMonthOf(m.date), current) === 0);
     throw new AppError(AppErrorCode.PERIODIC_ALREADY_INSTANTIATED, {
       details: [
         { entity: ENTITY, field: 'id', value: t.id },
