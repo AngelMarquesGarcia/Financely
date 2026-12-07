@@ -37,6 +37,9 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
     'A new envelope starts at 0: only the envelopes created with their account have a starting balance.',
   [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]:
     "The default envelope can't have a savings cap or an overflow target.",
+  [AppErrorCode.ENVELOPE_IN_USE]:
+    'This envelope has movements or transfers. Merge it into another envelope instead.',
+  [AppErrorCode.ENVELOPE_MERGE_INTO_SELF]: "An envelope can't be merged into itself.",
   [AppErrorCode.TRANSFER_SAME_ENVELOPE]: 'A transfer must be between two different envelopes.',
   [AppErrorCode.PERIODSUMMARY_NOT_FOUND]: 'Monthly summary not found.',
   [AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS]: 'This month already has a summary.',
@@ -124,6 +127,12 @@ const TEMPLATES: Partial<Record<AppErrorCode, Template>> = {
       : null,
   [AppErrorCode.ENVELOPE_STARTING_BALANCE_NOT_ZERO]: ([d]) =>
     d?.value != null ? `A new envelope must start at 0, got ${show(d.value)}.` : null,
+  [AppErrorCode.ENVELOPE_IN_USE]: ([d], reason) =>
+    d?.value != null
+      ? `Envelope ${show(d.value)} is used by ${reason ?? 'movements or transfers'}. Merge it instead.`
+      : null,
+  [AppErrorCode.ENVELOPE_MERGE_INTO_SELF]: ([d]) =>
+    d?.value != null ? `Envelope ${show(d.value)} can't be merged into itself.` : null,
   [AppErrorCode.ENVELOPE_OVERFLOWS_TO_SELF]: ([d]) =>
     d?.value != null ? `Envelope ${show(d.value)} can't overflow into itself.` : null,
   [AppErrorCode.ENVELOPE_DEFAULT_CAN_OVERFLOW]: ([envelope, d]) =>

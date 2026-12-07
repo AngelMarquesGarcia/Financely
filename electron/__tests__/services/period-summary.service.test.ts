@@ -624,7 +624,7 @@ describe('PeriodSummaryService', () => {
     expect(periodSummaryService.getLatestPeriodSummary(def)!.endingBalanceCents).toBe(40000);
   });
 
-  it('refreshes the default envelope balance when a split envelope is deleted', () => {
+  it('refreshes the default envelope balance when a split envelope is merged into it', () => {
     const { acc, def } = freshDefault('DelAcc');
     const a = Number(createEnvelope('DA', acc));
     const b = Number(createEnvelope('DB', acc));
@@ -646,7 +646,7 @@ describe('PeriodSummaryService', () => {
       null,
       false,
     );
-    envelopeService.delete(b); // b's 800 share merges into the account default
+    envelopeService.merge(b, def); // b's 800 share merges into the account default
     expect(periodSummaryService.getLatestPeriodSummary(def)!.endingBalanceCents).toBe(800);
   });
 

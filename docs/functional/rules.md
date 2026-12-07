@@ -103,9 +103,10 @@ One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-
 - `ENVELOPE_IN_USE`: an envelope can't be deleted while any movement, periodic movement or
   transfer links to it (decided 2026-11-28: deleting it would rewrite the history). The database
   refuses it through the foreign keys. Delete stays offered to the frontend, for an envelope created
-  by mistake (nothing links to it yet); one in use is merged instead.
+  by mistake (nothing links to it yet); one in use is merged instead. Built 2026-12-07 (a trigger
+  gives the code).
 - `ENVELOPE_MERGE_INTO_SELF`: an envelope can't be merged into itself (2026-12-03).
-- **Merge** (decided 2026-11-28, pending implementation): what it does is in
+- **Merge** (decided 2026-11-28, built 2026-12-07): what it does is in
   `functional-overview.md` (_Envelope_) and `technical-reference.md` (_Envelope merge_). The rules
   it involves: it's the one write allowed to change B's FINAL `startingBalance`; it's refused by
   `DEFAULT_DELETE` (A is the default), `ENVELOPE_MERGE_INTO_SELF`, `REFERENCE_CROSS_ACCOUNT` and

@@ -103,7 +103,7 @@ export const CompoundMovementSchema = `
  *  repository re-checks the rows it wrote; docs/functional/rules-enforcement.md). */
 export const MovementEnvelopeSchema = `
   movement_id INTEGER NOT NULL REFERENCES movements(id) ON DELETE CASCADE,
-  envelope_id INTEGER NOT NULL REFERENCES envelopes(id) ON DELETE CASCADE,
+  envelope_id INTEGER NOT NULL REFERENCES envelopes(id),
   amount_cents INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:Movement.envelopeIdMap" CHECK (typeof(amount_cents) = 'integer' AND amount_cents > 0),
   PRIMARY KEY (movement_id, envelope_id)
 `;
@@ -138,21 +138,28 @@ export const PeriodicMovementTagSchema = `
 /** Per-envelope allocation for a periodic template — the default split copied onto each instance. */
 export const PeriodicMovementEnvelopeSchema = `
   periodic_movement_id INTEGER NOT NULL REFERENCES periodic_movements(id) ON DELETE CASCADE,
-  envelope_id INTEGER NOT NULL REFERENCES envelopes(id) ON DELETE CASCADE,
+  envelope_id INTEGER NOT NULL REFERENCES envelopes(id),
   amount_cents INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:PeriodicMovement.envelopeIdMap" CHECK (typeof(amount_cents) = 'integer' AND amount_cents > 0),
   PRIMARY KEY (periodic_movement_id, envelope_id)
 `;
 
 export const TransferSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  from_envelope_id INTEGER NOT NULL REFERENCES envelopes(id) ON DELETE CASCADE,
-  to_envelope_id INTEGER NOT NULL REFERENCES envelopes(id) ON DELETE CASCADE,
+  from_envelope_id INTEGER NOT NULL REFERENCES envelopes(id),
+  to_envelope_id INTEGER NOT NULL REFERENCES envelopes(id),
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   quantity_cents INTEGER NOT NULL CONSTRAINT "FIELD_INVALID:Transfer.quantityCents" CHECK (typeof(quantity_cents) = 'integer' AND quantity_cents > 0),
   date TEXT NOT NULL CONSTRAINT "FIELD_INVALID:Transfer.date" CHECK (date(date) IS date),
   is_auto INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:Transfer.isAuto" CHECK (is_auto IN (0, 1)),
   notes TEXT,
   CONSTRAINT "TRANSFER_SAME_ENVELOPE:Transfer.fromEnvelopeId" CHECK (from_envelope_id <> to_envelope_id)
+`;
+
+/** Flags a write the triggers let through: `'merge'` while an envelope merge runs (it changes a FINAL
+ *  starting balance and repoints transfers). Set and cleared inside the merge's transaction, so it's
+ *  always empty outside one (docs/functional/rules-enforcement.md, _FINAL fields_). */
+export const WriteFlagsSchema = `
+  name TEXT PRIMARY KEY
 `;
 
 export const PeriodSummarySchema = `

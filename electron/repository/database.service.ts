@@ -17,6 +17,7 @@ import {
   PeriodSummarySchema,
   TagSchema,
   TransferSchema,
+  WriteFlagsSchema,
 } from './schema';
 import { tables } from '../constants';
 import { firstInstanceSql } from './date-utils';
@@ -94,6 +95,7 @@ export class DatabaseService {
     [tables.movementTags, MovementTagSchema],
     [tables.periodicMovementTags, PeriodicMovementTagSchema],
     [tables.periodSummaries, PeriodSummarySchema],
+    [tables.writeFlags, WriteFlagsSchema],
   ];
 
   /** Creates tables/indexes if absent and seeds the minimal bootstrap defaults. Data-preserving. */
@@ -292,8 +294,8 @@ export class DatabaseService {
       `BEFORE UPDATE OF parent_id ON ${tables.movements} ${parentCrossAccount}`,
     );
     // A child has one allocation. "At least one" is a set rule (the repository's), so these refuse a
-    // second: joining with more than one, or adding one to a child that has one. Not on an
-    // allocation's update: only an envelope's delete repoints them (merging into an existing row).
+    // second: joining with more than one, or adding one to a child that has one (inserted, or an
+    // allocation moved to it).
     trigger(
       'compound_child_split_parent',
       `BEFORE UPDATE OF parent_id ON ${tables.movements}
@@ -308,18 +310,33 @@ export class DatabaseService {
          AND EXISTS (SELECT 1 FROM ${tables.movementEnvelopes} WHERE movement_id = NEW.movement_id)
        BEGIN SELECT RAISE(ABORT, 'COMPOUND_CHILD_SPLIT:Movement.envelopeIdMap'); END`,
     );
-    // A cancelable compound's children share one envelope: an allocation written for a child, a
-    // movement joining, the compound becoming cancelable. Not on an allocation's update: an
-    // envelope's delete repoints every allocation of the envelope, one row at a time, so the
-    // children would differ halfway through.
     trigger(
-      'compound_cancelable_allocation',
-      `BEFORE INSERT ON ${tables.movementEnvelopes}
-       WHEN EXISTS (SELECT 1 FROM ${tables.movements} m
+      'compound_child_split_allocation_update',
+      `BEFORE UPDATE OF movement_id ON ${tables.movementEnvelopes}
+       WHEN NEW.movement_id IS NOT OLD.movement_id
+         AND (SELECT parent_id FROM ${tables.movements} WHERE id = NEW.movement_id) IS NOT NULL
+         AND EXISTS (SELECT 1 FROM ${tables.movementEnvelopes} WHERE movement_id = NEW.movement_id)
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_CHILD_SPLIT:Movement.envelopeIdMap'); END`,
+    );
+    // A cancelable compound's children share one envelope: an allocation written for a child
+    // (inserted or updated), a movement joining, the compound becoming cancelable. The update lets
+    // the envelope merge through: it repoints every allocation of an envelope one row at a time, so
+    // the children differ halfway through.
+    const cancelableAllocation = `EXISTS (SELECT 1 FROM ${tables.movements} m
            JOIN ${tables.compoundMovements} c ON c.id = m.parent_id
            JOIN ${tables.movements} sibling ON sibling.parent_id = c.id AND sibling.id <> m.id
            JOIN ${tables.movementEnvelopes} a ON a.movement_id = sibling.id
-         WHERE m.id = NEW.movement_id AND c.is_cancelable = 1 AND a.envelope_id <> NEW.envelope_id)
+         WHERE m.id = NEW.movement_id AND c.is_cancelable = 1 AND a.envelope_id <> NEW.envelope_id)`;
+    trigger(
+      'compound_cancelable_allocation',
+      `BEFORE INSERT ON ${tables.movementEnvelopes}
+       WHEN ${cancelableAllocation}
+       BEGIN SELECT RAISE(ABORT, 'COMPOUND_CANCELABLE_MULTI_ENVELOPE:Movement.envelopeIdMap'); END`,
+    );
+    trigger(
+      'compound_cancelable_allocation_update',
+      `BEFORE UPDATE OF envelope_id, movement_id ON ${tables.movementEnvelopes}
+       WHEN NOT EXISTS (SELECT 1 FROM ${tables.writeFlags} WHERE name = 'merge') AND ${cancelableAllocation}
        BEGIN SELECT RAISE(ABORT, 'COMPOUND_CANCELABLE_MULTI_ENVELOPE:Movement.envelopeIdMap'); END`,
     );
     trigger(
@@ -411,7 +428,8 @@ export class DatabaseService {
        WHEN NEW.account_id IS NOT OLD.account_id
        BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Envelope.accountId'); END`,
     );
-    // Starting balances are FINAL (the account's and its envelopes' add up, checked at create).
+    // Starting balances are FINAL (the account's and its envelopes' add up, checked at create). The
+    // envelope merge adds A's to B's, through its flag.
     trigger(
       'final_account_starting_balance',
       `BEFORE UPDATE OF starting_balance ON ${tables.accounts}
@@ -421,7 +439,7 @@ export class DatabaseService {
     trigger(
       'final_envelope_starting_balance',
       `BEFORE UPDATE OF starting_balance ON ${tables.envelopes}
-       WHEN NEW.starting_balance IS NOT OLD.starting_balance
+       WHEN NEW.starting_balance IS NOT OLD.starting_balance AND NOT EXISTS (SELECT 1 FROM ${tables.writeFlags} WHERE name = 'merge')
        BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Envelope.startingBalance'); END`,
     );
     trigger(
@@ -444,7 +462,8 @@ export class DatabaseService {
       `BEFORE UPDATE OF overflows_to ON ${tables.envelopes} ${overflowsCrossAccount}`,
     );
 
-    // Transfer (docs/functional/rules.md, Transfer): never updated, so every column is FINAL.
+    // Transfer (docs/functional/rules.md, Transfer): never updated, so every column is FINAL. The
+    // envelope merge repoints the envelopes, through its flag.
     const transferFields: [string, string][] = [
       ['from_envelope_id', 'fromEnvelopeId'],
       ['to_envelope_id', 'toEnvelopeId'],
@@ -455,10 +474,13 @@ export class DatabaseService {
       ['notes', 'notes'],
     ];
     for (const [column, field] of transferFields) {
+      const merging = column.endsWith('_envelope_id')
+        ? ` AND NOT EXISTS (SELECT 1 FROM ${tables.writeFlags} WHERE name = 'merge')`
+        : '';
       trigger(
         `final_transfer_${column}`,
         `BEFORE UPDATE OF ${column} ON ${tables.transfers}
-         WHEN NEW.${column} IS NOT OLD.${column}
+         WHEN NEW.${column} IS NOT OLD.${column}${merging}
          BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Transfer.${field}'); END`,
       );
     }
@@ -511,6 +533,18 @@ export class DatabaseService {
       `BEFORE DELETE ON ${tables.envelopes}
        WHEN OLD.is_default = 1 AND EXISTS (SELECT 1 FROM ${tables.accounts} WHERE id = OLD.account_id)
        BEGIN SELECT RAISE(ABORT, 'DEFAULT_DELETE:Envelope'); END`,
+    );
+    // One in use is merged instead (the foreign keys refuse it too; this gives the code). Unless the
+    // account is going too: its delete takes the movements' allocations and the transfers with it.
+    trigger(
+      'guard_delete_envelope_in_use',
+      `BEFORE DELETE ON ${tables.envelopes}
+       WHEN EXISTS (SELECT 1 FROM ${tables.accounts} WHERE id = OLD.account_id)
+         AND (EXISTS (SELECT 1 FROM ${tables.movementEnvelopes} WHERE envelope_id = OLD.id)
+           OR EXISTS (SELECT 1 FROM ${tables.periodicMovementEnvelopes} WHERE envelope_id = OLD.id)
+           OR EXISTS (SELECT 1 FROM ${tables.transfers}
+             WHERE from_envelope_id = OLD.id OR to_envelope_id = OLD.id))
+       BEGIN SELECT RAISE(ABORT, 'ENVELOPE_IN_USE:Envelope.id'); END`,
     );
   }
 

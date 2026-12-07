@@ -156,8 +156,14 @@ export interface Envelopes {
   getAll(): Promise<IpcResult<EnvelopeT[]>>;
   getById(id: number): Promise<IpcResult<EnvelopeT>>;
   update(envelope: EnvelopeT): Promise<IpcResult<boolean>>;
+  /** Only one nothing links to (`ENVELOPE_IN_USE`): one in use is merged instead. */
   delete(id: number): Promise<IpcResult<boolean>>;
   setDefault(id: number): Promise<IpcResult<void>>;
+  /**
+   * Merges `fromId` (A) into `intoId` (B) of the same account and deletes A: B takes A's starting
+   * balance, budget, cap, allocations, transfers and overflow targets (API_CONTRACT.md, `merge`).
+   */
+  merge(fromId: number, intoId: number): Promise<IpcResult<boolean>>;
 }
 
 export interface Transfers {

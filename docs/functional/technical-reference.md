@@ -78,10 +78,11 @@ the envelope to `overflowsTo` (or the account default), flagged `isAuto`, dated 
 Uses the period's frozen snapshot, not live envelope values. Fired only for confirmed income; transfers
 never trigger it (no cascade). Not reversed when the source income later shrinks.
 
-## Envelope merge (pending implementation)
+## Envelope merge
 
-Decided 2026-11-28 (`functional-overview.md`, _Envelope_; `API_CONTRACT.md`, `merge`). Merging A
-into B, one transaction, in this order:
+Decided 2026-11-28, built 2026-12-07 (`functional-overview.md`, _Envelope_; `API_CONTRACT.md`,
+`merge`; `EnvelopeService.merge`, `EnvelopeRepository.merge`). Merging A into B, one transaction,
+in this order:
 
 1. **Checks:** both exist, same account, A isn't the default, A ≠ B, `B.creationDate ≤
 A.creationDate` (so none of A's rows predates B).
@@ -92,13 +93,15 @@ A.creationDate` (so none of A's rows predates B).
    own before, so the merged one stays under the sum, and past auto-transfers stay valid.
 3. **Allocations:** `reassignAllocations` (today's delete already has it) for `movement_envelope` and
    the periodic allocations: amounts are added where an owner has both, the rest are repointed. Each
-   movement's sum is unchanged; a compound child keeps exactly one allocation.
+   movement's sum is unchanged; a compound child keeps exactly one allocation. The repository
+   re-sums every owner with a B allocation (`SPLIT_SUM_MISMATCH`, a set rule).
 4. **Transfers:** delete those between A and B (inside one envelope they net to zero, and would
    break `TRANSFER_SAME_ENVELOPE`), then repoint the rest from A to B (through the merge's flag:
    a transfer's envelopes are FINAL, `rules-enforcement.md`, _FINAL fields_).
 5. **Overflow targets:** `overflows_to = A` becomes B; B's own becomes null if it was A.
 6. **Delete A.** Nothing links to it any more, so the `NO ACTION` foreign keys let it go.
-7. **Summaries:** drop A's; mark B's from A's creation month on `MODIFIED`, so the usual cleaning
+7. **Summaries:** drop A's (with A); B gets one for each month A had one; mark B's from A's
+   creation month on `MODIFIED`, so the usual cleaning
    recomputes them (decided 2026-12-06, before the rework). The account's are unchanged: its total
    doesn't move. The rework will replace this step (recompute, or nothing if summaries stop being
    stored). Caveats: their frozen budget/cap snapshots stay B's own, and a later month read alone

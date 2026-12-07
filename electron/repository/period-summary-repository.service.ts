@@ -164,6 +164,28 @@ export class PeriodSummaryRepository {
       });
   }
 
+  /** The months the envelope has a summary for. */
+  getMonths(envelopeId: number): { year: number; month: number }[] {
+    return this.db
+      .prepare(
+        `SELECT year, month FROM ${tables.periodSummaries} WHERE envelope_id = ? ORDER BY year, month`,
+      )
+      .all(envelopeId) as { year: number; month: number }[];
+  }
+
+  /**
+   * Marks the envelope's summaries from (year, month) on MODIFIED, so they're recomputed on read
+   * (an envelope merge: docs/functional/technical-reference.md, _Envelope merge_).
+   */
+  markModifiedFrom(envelopeId: number, year: number, month: number): void {
+    this.db
+      .prepare(
+        `UPDATE ${tables.periodSummaries} SET dirty_state = 'MODIFIED'
+         WHERE envelope_id = :envelopeId AND (year > :year OR (year = :year AND month >= :month))`,
+      )
+      .run({ envelopeId, year, month });
+  }
+
   /** Removes every summary for an envelope — used when the envelope itself is deleted. */
   deleteAllForEnvelope(envelopeId: number): void {
     this.db.prepare(`DELETE FROM ${tables.periodSummaries} WHERE envelope_id = ?`).run(envelopeId);

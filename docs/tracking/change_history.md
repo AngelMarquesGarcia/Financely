@@ -963,3 +963,13 @@ Primer paso de 1.5 (una entidad cada vez).
 - **`ENVELOPE_STARTING_BALANCE_NOT_ZERO`** (código nuevo): un sobre creado después de su cuenta empieza en 0.
 - **Saldos iniciales FINAL:** ni el de la cuenta ni el de un sobre se pueden cambiar (`FIELD_FINAL`, en el servicio y con triggers). La fusión de sobres tendrá su excepción.
 - **Otros cambios:** API, preload y tipos compartidos (`NewEnvelopeT`); plantilla de mensaje en el frontend para el código nuevo; los tests crean las cuentas con un sobre que lleva su saldo inicial.
+
+### Fusión de sobres
+
+- **`merge(fromId, intoId)`** (nuevo, `envelope:merge`): el sobre A se fusiona en el B de la misma cuenta y A desaparece. B suma el saldo inicial, el presupuesto y el tope de ahorro de A (sin tope si alguno no lo tenía); recibe sus asignaciones (de movimientos y de periódicos, sumando importes donde ya había una de B), sus transferencias (las que había entre A y B se borran) y los desbordamientos que apuntaban a A. En una transacción, y el repositorio vuelve a sumar los repartos afectados (`SPLIT_SUM_MISMATCH`).
+- **Rechazos:** `NOT_FOUND`, `ENVELOPE_MERGE_INTO_SELF` (código nuevo), `DEFAULT_DELETE` (A es el sobre por defecto), `REFERENCE_CROSS_ACCOUNT` y `DATE_BEFORE_START` (B se creó después de A).
+- **Tabla `write_flags`:** la fusión escribe la marca `merge` y la borra en la misma transacción; mientras existe, los triggers dejan cambiar el saldo inicial (FINAL) de B y los sobres (FINAL) de las transferencias, y reasignar fila a fila las asignaciones de un compuesto cancelable.
+- **Resúmenes:** los de A se borran; B recibe uno por cada mes en que A tenía uno, y los suyos desde el mes de creación de A se marcan `MODIFIED` para recalcularse al leerlos.
+- **Borrar un sobre:** ya no reasigna nada; se rechaza si algún movimiento, periódico o transferencia lo usa (`ENVELOPE_IN_USE`, código nuevo, con los recuentos). Las claves foráneas desde asignaciones y transferencias pasan a `NO ACTION`, y un trigger da el código (salvo cuando se borra la cuenta entera). Cierra el problema conocido de que borrar un sobre borraba sus transferencias.
+- **Compuestos:** triggers nuevos al actualizar una asignación (`COMPOUND_CHILD_SPLIT`, `COMPOUND_CANCELABLE_MULTI_ENVELOPE`), que cierran el hueco que la fase 1 dejó a propósito.
+- **Otros cambios:** IPC, preload e interfaces; plantillas de mensaje en el frontend para los dos códigos nuevos; ningún índice nuevo.

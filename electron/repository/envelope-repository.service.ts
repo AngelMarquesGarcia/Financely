@@ -1,5 +1,6 @@
 import { EnvelopeT } from '@shared/types';
 import { DatabaseService } from './database.service';
+import { AppError, AppErrorCode } from '@shared/error-codes';
 import { tables } from '../constants';
 import { dateToISO, firstInstanceSql, isoToDate } from './date-utils';
 
@@ -108,6 +109,115 @@ export class EnvelopeRepository {
       .prepare(`SELECT id FROM ${tables.envelopes} WHERE account_id = ? AND name = ?`)
       .get(accountId, name) as { id: number } | undefined;
     return row?.id;
+  }
+
+  /**
+   * What links to the envelope (ENVELOPE_IN_USE: only an envelope nothing links to is deleted).
+   */
+  countUses(id: number): { movements: number; periodicMovements: number; transfers: number } {
+    return this.db
+      .prepare(
+        `SELECT
+           (SELECT COUNT(*) FROM ${tables.movementEnvelopes} WHERE envelope_id = :id) AS movements,
+           (SELECT COUNT(*) FROM ${tables.periodicMovementEnvelopes} WHERE envelope_id = :id) AS periodicMovements,
+           (SELECT COUNT(*) FROM ${tables.transfers}
+              WHERE from_envelope_id = :id OR to_envelope_id = :id) AS transfers`,
+      )
+      .get({ id }) as { movements: number; periodicMovements: number; transfers: number };
+  }
+
+  /**
+   * Merges envelope `fromId` (A) into `intoId` (B) and deletes A, in one transaction
+   * (docs/functional/technical-reference.md, _Envelope merge_; the checks are the service's). The
+   * `'merge'` write flag lets B's FINAL starting balance and the transfers' envelopes change, and
+   * the allocations be repointed one row at a time; it's cleared before the transaction ends.
+   */
+  merge(fromId: number, intoId: number): void {
+    this.db.transaction(() => {
+      this.db.prepare(`INSERT INTO ${tables.writeFlags} (name) VALUES ('merge')`).run();
+      const params = { fromId, intoId };
+      // B takes A's starting balance, budget and cap (null + anything is null).
+      this.db
+        .prepare(
+          `UPDATE ${tables.envelopes} SET
+             starting_balance = starting_balance +
+               (SELECT starting_balance FROM ${tables.envelopes} WHERE id = :fromId),
+             budget_cents = budget_cents +
+               (SELECT budget_cents FROM ${tables.envelopes} WHERE id = :fromId),
+             max_savings_cents = max_savings_cents +
+               (SELECT max_savings_cents FROM ${tables.envelopes} WHERE id = :fromId)
+           WHERE id = :intoId`,
+        )
+        .run(params);
+      this.reassignMovements(fromId, intoId);
+      this.recheckMergedSums(intoId);
+      // Transfers between A and B would be inside one envelope: they go. The rest point at B.
+      this.db
+        .prepare(
+          `DELETE FROM ${tables.transfers}
+           WHERE (from_envelope_id = :fromId AND to_envelope_id = :intoId)
+              OR (from_envelope_id = :intoId AND to_envelope_id = :fromId)`,
+        )
+        .run(params);
+      this.db
+        .prepare(
+          `UPDATE ${tables.transfers} SET from_envelope_id = :intoId WHERE from_envelope_id = :fromId`,
+        )
+        .run(params);
+      this.db
+        .prepare(
+          `UPDATE ${tables.transfers} SET to_envelope_id = :intoId WHERE to_envelope_id = :fromId`,
+        )
+        .run(params);
+      // Overflow targets: B's own pointing at A goes; the others pointing at A point at B.
+      this.db
+        .prepare(
+          `UPDATE ${tables.envelopes} SET overflows_to = NULL WHERE id = :intoId AND overflows_to = :fromId`,
+        )
+        .run(params);
+      this.db
+        .prepare(
+          `UPDATE ${tables.envelopes} SET overflows_to = :intoId WHERE overflows_to = :fromId`,
+        )
+        .run(params);
+      this.deleteEnvelope(fromId);
+      this.db.prepare(`DELETE FROM ${tables.writeFlags} WHERE name = 'merge'`).run();
+    })();
+  }
+
+  /**
+   * The set rule on what the merge wrote (docs/functional/rules-enforcement.md, _The weak spot: set
+   * rules_): every movement and periodic movement with a B allocation still adds up to its amount.
+   */
+  private recheckMergedSums(intoId: number): void {
+    const owners: [string, string, string, string][] = [
+      [tables.movementEnvelopes, 'movement_id', tables.movements, 'Movement'],
+      [
+        tables.periodicMovementEnvelopes,
+        'periodic_movement_id',
+        tables.periodicMovements,
+        'PeriodicMovement',
+      ],
+    ];
+    for (const [allocations, ownerCol, ownerTable, entity] of owners) {
+      const wrong = this.db
+        .prepare(
+          `SELECT o.id, o.quantity_cents AS quantityCents, SUM(a.amount_cents) AS total
+           FROM ${ownerTable} o JOIN ${allocations} a ON a.${ownerCol} = o.id
+           WHERE o.id IN (SELECT ${ownerCol} FROM ${allocations} WHERE envelope_id = ?)
+           GROUP BY o.id HAVING total <> o.quantity_cents LIMIT 1`,
+        )
+        .get(intoId) as { id: number; quantityCents: number; total: number } | undefined;
+      if (wrong) {
+        throw new AppError(AppErrorCode.SPLIT_SUM_MISMATCH, {
+          details: [
+            { entity, field: 'id', value: wrong.id },
+            { entity, field: 'quantityCents', value: wrong.quantityCents },
+          ],
+          reason: String(wrong.total),
+        });
+      }
+    }
   }
 
   /** Reassigns all movement and periodic-template allocations from one envelope to another. */

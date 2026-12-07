@@ -686,23 +686,19 @@ must be 0 (or left out): only the envelopes created with their account have one.
 
 `envelope:delete`
 
-- **What it does:** Reassigns every movement allocation from this envelope to the account's default
-  envelope (one transaction), then deletes it. Refreshes the default envelope's affected periods
-  (create-or-dirty) so the redirected money shows up immediately, and drops the deleted envelope's
-  own now-orphaned summary rows.
+- **What it does:** Deletes an envelope nothing links to (one created by mistake), with its summaries;
+  overflow targets pointing at it become null. It reassigns nothing (decided 2026-11-28, built
+  2026-12-07): an envelope in use is merged instead (`merge` below).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
-  - `DEFAULT_DELETE` — can't delete an account's default envelope.
   - `NOT_FOUND` — no envelope with that id.
-  - `DEFAULT_MISSING` — the account has no default envelope to reassign into (can't occur: the
-    database refuses an account without one).
-- **Pending implementation (decided 2026-11-28):** refused while any movement, periodic movement or
-  transfer links to the envelope (`ENVELOPE_IN_USE`); it no longer reassigns anything. An envelope in
-  use is merged instead (`merge` below).
+  - `DEFAULT_DELETE` — can't delete an account's default envelope.
+  - `ENVELOPE_IN_USE` (Envelope.id, reason: the counts of movements, periodic movements and
+    transfers) — something links to it. The database refuses it too.
 
-### `merge(fromId, intoId)` (pending implementation)
+### `merge(fromId, intoId)`
 
-`envelope:merge` (decided 2026-11-28, not built yet; codes as in `rules.md`)
+`envelope:merge` (decided 2026-11-28, built 2026-12-07; codes as in `rules.md`)
 
 - **What it does:** merges envelope `fromId` (A) into `intoId` (B), in one transaction, then
   deletes A:
@@ -712,13 +708,14 @@ must be 0 (or left out): only the envelopes created with their account have one.
     amounts are added.
   - Transfers from or to A point at B; transfers between A and B are deleted.
   - `overflowsTo` pointing at A points at B; B's own becomes null if it pointed at A.
-  - B's period summaries are recomputed from A's creation month (budget and cap summed month by
-    month).
+  - A's period summaries go; B gets one for each month A had one, and B's from A's creation month
+    on are marked `MODIFIED` (recomputed on read). Only B's current month takes the summed budget and
+    cap; earlier months keep B's own (`technical-reference.md`, _Envelope merge_).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
   - `NOT_FOUND` — either envelope doesn't exist.
-  - `DEFAULT_DELETE` — A is the default envelope (B can be).
   - `ENVELOPE_MERGE_INTO_SELF` — A and B are the same envelope.
+  - `DEFAULT_DELETE` — A is the default envelope (B can be).
   - `REFERENCE_CROSS_ACCOUNT` — B is in another account.
   - `DATE_BEFORE_START` — B was created after A.
 

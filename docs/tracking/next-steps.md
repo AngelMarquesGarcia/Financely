@@ -14,7 +14,7 @@ ideas are in `known-issues.md`.
      period summaries rework.
   2. Changes to the shape of the data, each with its own enforcement, one commit each: creation
      dates (`DATE_BEFORE_START`, done 2026-12-07), starting balances on the envelopes (account create
-     with its envelopes, done 2026-12-07), the envelope merge, removing `Category.envelopeId`. No period summary
+     with its envelopes, done 2026-12-07), the envelope merge (done 2026-12-07), removing `Category.envelopeId`. No period summary
      changes: what they need is recorded for the rework.
   3. Reassess: the merge if not done, or whatever is here (maybe the period summaries rework).
 - **Not this iteration:** the period summaries rework. The dashboard (apply the themes, redesign its
@@ -52,15 +52,6 @@ balance) changes the first anchor of that envelope's summaries, so they'd need m
 
 First question of the rework (2026-11-28): whether summaries are stored at all, or computed on read
 (`period-summaries.md`, _Rework ideas_).
-
-### Envelope merge
-
-Decided 2026-11-28, not implemented (`functional-overview.md`, `API_CONTRACT.md` and `technical-reference.md`, all marked pending): an envelope is merged
-into another (A into B); merging into the default is how one in use goes away. Delete stays, but the
-database refuses it while anything links to the envelope (for one created by mistake). This fixes
-delete's known issue (transfers and the starting balance are lost). A's starting balance, budget and savings cap add to B's; its allocations and transfers move
-to B; transfers between the two are deleted. Doesn't wait for the rework (2026-12-06): B's period
-summaries are marked `MODIFIED` for now (`technical-reference.md`, _Envelope merge_, step 7).
 
 ### Enforcing the rules
 

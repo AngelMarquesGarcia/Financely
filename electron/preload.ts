@@ -199,6 +199,8 @@ contextBridge.exposeInMainWorld('envelopes', {
   update: (envelope: EnvelopeT) => ipcRenderer.invoke(Channels.ENVELOPE_UPDATE, envelope),
   delete: (id: number) => ipcRenderer.invoke(Channels.ENVELOPE_DELETE, id),
   setDefault: (id: number) => ipcRenderer.invoke(Channels.ENVELOPE_SET_DEFAULT, id),
+  merge: (fromId: number, intoId: number) =>
+    ipcRenderer.invoke(Channels.ENVELOPE_MERGE, fromId, intoId),
 });
 
 contextBridge.exposeInMainWorld('tags', {

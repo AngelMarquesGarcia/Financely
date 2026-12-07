@@ -242,7 +242,7 @@ re-sums them (`recheckStartingBalances`). `final_account_starting_balance` and
 `final_envelope_starting_balance` triggers (the merge's exception comes in 2.3). The tests'
 `createAccount` passes one envelope with the account's starting balance.
 
-### 2.3 Envelope merge
+### 2.3 Envelope merge ✔ (2026-12-07)
 
 - `merge(fromId, intoId)`, the steps in `technical-reference.md` (_Envelope merge_), the
   `write_flags` table for the starting balance, summaries marked `MODIFIED`.
@@ -251,6 +251,18 @@ re-sums them (`recheckStartingBalances`). `final_account_starting_balance` and
   envelope deletes its transfers_.
 - Docs: remove "pending implementation" from `functional-overview.md`, `API_CONTRACT.md` and
   `technical-reference.md`.
+
+**Done 2026-12-07, as built:** `envelopeService.merge` checks (`NOT_FOUND`,
+`ENVELOPE_MERGE_INTO_SELF`, `DEFAULT_DELETE`, `REFERENCE_CROSS_ACCOUNT`, `DATE_BEFORE_START`), then
+`EnvelopeRepository.merge` writes it under the `merge` write flag and re-sums the owners with a B
+allocation (`recheckMergedSums`). Summaries: B gets one for each month A had one (`periodTouched`),
+then B's from A's creation month are marked `MODIFIED` (`markModifiedFrom`); the current one takes
+the summed budget and cap. The flag also lets through the transfers' envelope FINAL triggers and
+`compound_cancelable_allocation_update`; `compound_child_split_allocation_update` is new too (phase
+1's gap on an allocation's update closed). Delete counts the uses (`ENVELOPE_IN_USE`, reason: the
+counts); `guard_delete_envelope_in_use` gives the code, except while the account is going. IPC
+`envelope:merge`. No new index: the two summary queries by envelope scan, as `deleteAllForEnvelope`
+already does (rare, and the summaries are due for the rework).
 
 ### Maybe in this phase
 

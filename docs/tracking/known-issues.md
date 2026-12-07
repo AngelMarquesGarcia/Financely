@@ -47,10 +47,6 @@ already solved or built were removed.
   can't be dated before either envelope's creation date (`DATE_BEFORE_START`), so it's dated the
   later of the month's first day and both creation dates; when that falls after the month (the
   target, often the default, was created later), the surplus stays where it is.
-- **Deleting an envelope deletes its transfers.** Its allocations move to the default, but
-  `transfers.from_envelope_id` / `to_envelope_id` are `ON DELETE CASCADE`, so its transfers vanish
-  and the other envelope's balance changes. Its starting balance is lost too. Fixed by the merge
-  (decided 2026-11-28, `functional/functional-overview.md`, _Envelope_).
 
 ### Movements
 
@@ -141,6 +137,14 @@ Recorded so they aren't lost; none is blocking. (From the July change history.)
 ## Closed
 
 Issues that are solved but explain a decision someone might otherwise undo.
+
+### Deleting an envelope deleted its transfers (solved 2026-12-07)
+
+Delete moved the envelope's allocations to the default, but the transfers' envelope foreign keys
+were `ON DELETE CASCADE`: its transfers vanished, changing the other envelope's balance, and its
+starting balance was lost. Now delete refuses an envelope in use (`ENVELOPE_IN_USE`, foreign keys
+`NO ACTION`), and the merge moves everything (`functional/technical-reference.md`, _Envelope
+merge_).
 
 ### Account-level summaries and tag/category summaries (solved 2026-07-06)
 

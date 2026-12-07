@@ -39,7 +39,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     expect(() => envelopeService.delete(defaultEnv!.id)).toThrow(AppErrorCode.DEFAULT_DELETE);
   });
 
-  it('delete reassigns movements to the account default and removes the envelope', () => {
+  it('merge into the default moves the movements there and removes the envelope', () => {
     const envs = envelopeService.getAll();
     const monthly = envs.find((e) => e.name === 'Monthly Expenses')!;
     const unassigned = envs.find((e) => e.name === 'Unassigned' && e.isDefault)!;
@@ -52,7 +52,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     expect(movRow).toBeDefined();
     const movId = movRow!.id;
 
-    expect(envelopeService.delete(monthly.id)).toBe(true);
+    expect(envelopeService.merge(monthly.id, unassigned.id)).toBe(true);
 
     const after = movementService.getById(movId)!;
     expect(after.envelopeIdMap.has(unassigned.id)).toBe(true);
@@ -60,7 +60,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
     expect(envelopeService.getAll().find((e) => e.id === monthly.id)).toBeUndefined();
   });
 
-  it('delete merges a split allocation when the movement already targets the account default', () => {
+  it('merge adds a split allocation into the default when the movement already targets it', () => {
     const envs = envelopeService.getAll();
     const monthly = envs.find((e) => e.name === 'Monthly Expenses')!;
     const unassigned = envs.find((e) => e.name === 'Unassigned' && e.isDefault)!;
@@ -87,7 +87,7 @@ describe('EnvelopeService — delete, setDefault, and account-create side effect
       ),
     );
 
-    expect(envelopeService.delete(monthly.id)).toBe(true);
+    expect(envelopeService.merge(monthly.id, unassigned.id)).toBe(true);
 
     const after = movementService.getById(movId)!;
     // The two allocations collapse into one on the default, preserving the total.

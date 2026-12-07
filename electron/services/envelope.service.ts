@@ -1,7 +1,6 @@
 import { DatabaseService } from '../repository/database.service';
 import { envelopeRepository } from '../repository/envelope-repository.service';
 import { periodSummaryRepository } from '../repository/period-summary-repository.service';
-import { movementRepository } from '../repository/movement-repository.service';
 import { periodSummaryService } from './period-summary.service';
 import { EnvelopeT } from '@shared/types';
 import { Envelope, Period } from '@shared/domain';
@@ -172,6 +171,7 @@ export class EnvelopeService {
     return updated;
   }
 
+  /** Only one nothing links to (one created by mistake); one in use is merged instead. */
   delete(id: number): boolean {
     existing(envelopeRepository.getEnvelopeById(id), 'Envelope', id);
     if (envelopeRepository.isDefault(id)) {
@@ -179,33 +179,70 @@ export class EnvelopeService {
         details: [{ entity: 'Envelope', field: 'id', value: id }],
       });
     }
-    const accountId = envelopeRepository.getAccountId(id)!;
-    const defaultId = envelopeRepository.getDefaultForAccount(accountId);
-    if (defaultId == null) {
-      throw new AppError(AppErrorCode.DEFAULT_MISSING, {
-        details: [{ entity: 'Envelope' }, { entity: 'Account', field: 'id', value: accountId }],
+    const uses = envelopeRepository.countUses(id);
+    if (uses.movements + uses.periodicMovements + uses.transfers > 0) {
+      throw new AppError(AppErrorCode.ENVELOPE_IN_USE, {
+        details: [{ entity: 'Envelope', field: 'id', value: id }],
+        reason: `${uses.movements} movements, ${uses.periodicMovements} periodic movements, ${uses.transfers} transfers`,
       });
     }
+    return envelopeRepository.deleteEnvelope(id);
+  }
 
-    // The doomed envelope's allocations move to the default — collect the default-envelope periods
-    // they land in (before the move) so we can recompute their balances afterward.
-    const affected = new Map<string, Period>();
-    for (const m of movementRepository.getAllMovements({ envelopeId: id })) {
-      const p = new Period(accountId, defaultId, m.date.getFullYear(), m.date.getMonth());
-      affected.set(`${p.year}-${p.month}`, p);
+  /**
+   * Merges envelope `fromId` (A) into `intoId` (B) of the same account, then deletes A
+   * (docs/functional/technical-reference.md, _Envelope merge_). A's summaries go with it; B gets one
+   * for each month A had one, and B's from A's creation month on are marked MODIFIED, so they're
+   * recomputed on read. Its current one takes the new budget and cap.
+   */
+  merge(fromId: number, intoId: number): boolean {
+    const from = existing(envelopeRepository.getEnvelopeById(fromId), 'Envelope', fromId);
+    const into = existing(envelopeRepository.getEnvelopeById(intoId), 'Envelope', intoId);
+    if (fromId === intoId) {
+      throw new AppError(AppErrorCode.ENVELOPE_MERGE_INTO_SELF, {
+        details: [{ entity: 'Envelope', field: 'id', value: fromId }],
+      });
     }
-
-    const tx = this.db.transaction((fromId: number, toId: number) => {
-      envelopeRepository.reassignMovements(fromId, toId);
-      return envelopeRepository.deleteEnvelope(fromId);
-    });
-    const result = tx(id, defaultId);
-
-    // Drop the deleted envelope's now-orphaned summaries, then refresh the default's balances so the
-    // redirected money shows up immediately (create-or-dirty + re-chain later months).
-    periodSummaryRepository.deleteAllForEnvelope(id);
-    for (const period of affected.values()) periodSummaryService.periodTouched(period);
-    return result;
+    if (from.isDefault) {
+      throw new AppError(AppErrorCode.DEFAULT_DELETE, {
+        details: [{ entity: 'Envelope', field: 'id', value: fromId }],
+      });
+    }
+    if (into.accountId !== from.accountId) {
+      throw new AppError(AppErrorCode.REFERENCE_CROSS_ACCOUNT, {
+        details: [
+          { entity: 'Envelope', field: 'accountId', value: from.accountId },
+          { entity: 'Envelope', field: 'accountId', value: into.accountId },
+        ],
+      });
+    }
+    // None of A's rows may predate B.
+    checkNotBeforeStart(
+      from.creationDate,
+      'Envelope',
+      'creationDate',
+      'Envelope',
+      into.creationDate,
+    );
+    this.db.transaction(() => {
+      const months = periodSummaryRepository.getMonths(fromId);
+      envelopeRepository.merge(fromId, intoId);
+      for (const { year, month } of months) {
+        periodSummaryService.periodTouched(new Period(into.accountId!, intoId, year, month), false);
+      }
+      const start = from.creationDate;
+      periodSummaryRepository.markModifiedFrom(intoId, start.getFullYear(), start.getMonth());
+      const merged = envelopeRepository.getEnvelopeById(intoId)!;
+      const now = new Date();
+      periodSummaryRepository.stampEnvelopeSnapshot(
+        intoId,
+        merged.budgetCents,
+        merged.maxSavingsCents,
+        now.getFullYear(),
+        now.getMonth(),
+      );
+    })();
+    return true;
   }
 
   /** Makes it its account's default, clearing its savings cap and overflow target first. */

@@ -148,6 +148,20 @@ describe('ErrorTextService', () => {
     expect(service.describe(notZero)).toBe('A new envelope must start at 0, got 100.');
   });
 
+  it('fills the ENVELOPE_IN_USE and ENVELOPE_MERGE_INTO_SELF templates', () => {
+    const inUse = new AppError(AppErrorCode.ENVELOPE_IN_USE, {
+      details: [{ entity: 'Envelope', field: 'id', value: 4 }],
+      reason: '2 movements, 0 periodic movements, 1 transfers',
+    });
+    expect(service.describe(inUse)).toBe(
+      'Envelope 4 is used by 2 movements, 0 periodic movements, 1 transfers. Merge it instead.',
+    );
+    const self = new AppError(AppErrorCode.ENVELOPE_MERGE_INTO_SELF, {
+      details: [{ entity: 'Envelope', field: 'id', value: 4 }],
+    });
+    expect(service.describe(self)).toBe("Envelope 4 can't be merged into itself.");
+  });
+
   it('fills the DATE_BEFORE_START template', () => {
     const early = new AppError(AppErrorCode.DATE_BEFORE_START, {
       details: [

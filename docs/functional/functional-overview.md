@@ -57,10 +57,9 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in â‰
   the account's. Any envelope
   created later starts at 0, even if dated on the account's creation date. To give it money, transfer
   it from another envelope, or prop it up with an anomalous movement.
-- **Delete:** today it reassigns the envelope's movements to the account default (in a
-  transaction). _(Decided 2026-11-28, pending implementation: only an envelope nothing links to can
-  be deleted, i.e. one created by mistake. One in use is merged instead.)_
-- **Merge** _(decided 2026-11-28, pending implementation)_: envelope A is merged into envelope B of
+- **Delete:** only an envelope nothing links to can be deleted, i.e. one created by mistake. One in
+  use is merged instead (decided 2026-11-28, built 2026-12-07).
+- **Merge** _(decided 2026-11-28, built 2026-12-07)_: envelope A is merged into envelope B of
   the same account, and A disappears. For two envelopes that turned out to be one ("house food" and
   "restaurants", with transfers back and forth between them); merging into the default is how an
   envelope in use goes away. The history stays: every movement and transfer is kept, now under B.
@@ -76,7 +75,7 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in â‰
   Triggered by income create/confirm and upward income edits. No cascade (the target isn't re-checked).
   The transfer is dated the month's first day, or the later envelope's creation date; a target
   created after that month gets nothing.
-- **Manual:** CRUD, `setDefault`, set caps/budget/overflow, merge (pending implementation).
+- **Manual:** CRUD, `setDefault`, set caps/budget/overflow, merge.
 
 ### Category
 

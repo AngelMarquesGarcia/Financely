@@ -13,5 +13,6 @@ export const tables = {
   periodicMovementEnvelopes: 'periodic_movement_envelopes',
   periodicMovementTags: 'periodic_movement_tags',
   periodSummaries: 'period_summaries',
+  writeFlags: 'write_flags',
   metadata: 'meta',
 } as const;

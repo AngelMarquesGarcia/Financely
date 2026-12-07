@@ -57,6 +57,7 @@ export const Channels = {
   ENVELOPE_UPDATE: 'envelope:update',
   ENVELOPE_DELETE: 'envelope:delete',
   ENVELOPE_SET_DEFAULT: 'envelope:setDefault',
+  ENVELOPE_MERGE: 'envelope:merge',
 
   TAG_CREATE: 'tag:create',
   TAG_GET_ALL: 'tag:getAll',

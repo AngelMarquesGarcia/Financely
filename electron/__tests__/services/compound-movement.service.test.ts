@@ -720,7 +720,7 @@ describe('CompoundMovement — the database (raw writes)', () => {
     );
   });
 
-  it("lets an envelope delete repoint a cancelable compound's children", () => {
+  it("repoints a cancelable compound's children only under the merge flag", () => {
     const { env1 } = refs();
     const db = DatabaseService.getInstance().db;
     const envelope = Number(
@@ -732,7 +732,17 @@ describe('CompoundMovement — the database (raw writes)', () => {
     const parent = compound(defaultAccountId(), 1);
     setParent(movement([envelope]), parent);
     setParent(movement([envelope]), parent);
-    run('UPDATE movement_envelopes SET envelope_id = ? WHERE envelope_id = ?', env1, envelope);
+    // One row at a time, the children differ halfway through: refused outside a merge.
+    expect(
+      refusal(() =>
+        run('UPDATE movement_envelopes SET envelope_id = ? WHERE envelope_id = ?', env1, envelope),
+      ).code,
+    ).toBe(AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE);
+    DatabaseService.getInstance().transaction(() => {
+      run(`INSERT INTO write_flags (name) VALUES ('merge')`);
+      run('UPDATE movement_envelopes SET envelope_id = ? WHERE envelope_id = ?', env1, envelope);
+      run(`DELETE FROM write_flags WHERE name = 'merge'`);
+    });
     const envelopes = db
       .prepare(
         `SELECT DISTINCT envelope_id AS id FROM movement_envelopes a

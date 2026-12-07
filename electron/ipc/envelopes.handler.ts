@@ -49,4 +49,8 @@ export function registerEnvelopeHandlers(): void {
   handle(Channels.ENVELOPE_SET_DEFAULT, (_event, id: number) =>
     envelopeService.setDefault(validId(id, 'Envelope')),
   );
+
+  handle(Channels.ENVELOPE_MERGE, (_event, fromId: number, intoId: number) =>
+    envelopeService.merge(validId(fromId, 'Envelope'), validId(intoId, 'Envelope')),
+  );
 }
