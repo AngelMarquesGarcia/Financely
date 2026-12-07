@@ -573,17 +573,17 @@ The top-level money pool. See [`AccountT`](../shared/types.ts).
 
 - **What it does:** Creates the account **with its envelopes**, in one transaction, all created on
   `creationDate`. `envelopes` is a list of `NewEnvelopeT` (`{ name, startingBalance }`); **the first
-  one is the account's default** (non-deletable). Their starting balances must add up to the
+  one is the account's default** (non-deletable). Without envelopes (omitted, `null` or an empty
+  list), the account gets one default envelope, `Unassigned`, holding the whole starting balance. Their starting balances must add up to the
   account's `startingBalance` (2026-12-07). Starting balances are FINAL: an envelope created later
   starts at 0. `creationDate` (required, a `Date`) is the day the account starts: nothing in it can be
   dated before (`DATE_BEFORE_START`).
 - **Returns:** `Promise<number>` — new account id.
 - **Errors:**
-  - `FIELD_REQUIRED` — empty name, no creation date, no starting balance; (Account.envelopes) an
-    empty list; (Envelope.name) an envelope without a name.
+  - `FIELD_REQUIRED` — empty name, no creation date, no starting balance; (Envelope.name) an envelope without a name.
   - `DUPLICATE` — (Account.name) a name in use; (Envelope.name) two envelopes with one name.
   - `FIELD_INVALID` — a starting balance (the account's or an envelope's) that isn't whole cents, an
-    invalid creation date.
+    invalid creation date; (Account.envelopes) `envelopes` that isn't a list.
   - `SPLIT_SUM_MISMATCH` (Account, Account.startingBalance, reason: the envelopes' sum) — the
     envelopes' starting balances don't add up to the account's (re-checked on the written rows).
 

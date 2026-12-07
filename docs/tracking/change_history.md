@@ -988,3 +988,8 @@ Primer paso de 1.5 (una entidad cada vez).
 - **Problemas conocidos con identificador** (`KI-n`), para que otros documentos los citen: `functional-overview.md` y `rules.md` apuntan a `KI-11` (una cuenta con movimientos no se puede borrar), donde lo descrito aún no se cumple.
 - **Resúmenes, superficie IPC revisada:** `upsert` no lo usa nadie desde que se añadió y `update` solo sirve para las notas; se anota quitar el primero y cambiar el segundo por un canal solo de notas, con la reforma.
 - **Pendientes anotados:** botones de desarrollo para cargar los datos de ejemplo y borrar todo en el frontend nuevo (solo los tenía `angular_old`), la interfaz de cuentas y sobres para lo nuevo del backend, y un texto mejor para `SPLIT_SUM_MISMATCH` al crear.
+
+### Cuenta sin lista de sobres
+
+- **Crear una cuenta sin sobres** (sin lista, `null` o una lista vacía) ya no se rechaza: la cuenta recibe un sobre por defecto, `Unassigned`, con todo su saldo inicial, como la cuenta que se crea al arrancar. Con lista, todo sigue igual (el primero es el sobre por defecto y los saldos deben sumar el de la cuenta). Una lista que no es una lista da `FIELD_INVALID`.
+- El nombre del sobre por defecto pasa a una constante compartida (`DEFAULT_ENVELOPE_NAME`), que usan también las filas iniciales.

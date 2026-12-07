@@ -120,13 +120,14 @@ export interface Categories {
 export interface Accounts {
   /**
    * Creates it with its envelopes (created the same day; the first is the default), whose starting
-   * balances add up to `startingBalance`.
+   * balances add up to `startingBalance`. No envelopes (omitted or empty): one default envelope,
+   * `Unassigned`, holding the whole starting balance.
    */
   create(
     name: string,
     creationDate: Date,
     startingBalance: number,
-    envelopes: NewEnvelopeT[],
+    envelopes?: NewEnvelopeT[],
     description?: string,
   ): Promise<IpcResult<number>>;
   getAll(): Promise<IpcResult<AccountT[]>>;

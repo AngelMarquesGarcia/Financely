@@ -157,7 +157,7 @@ contextBridge.exposeInMainWorld('accounts', {
     name: string,
     creationDate: Date,
     startingBalance: number,
-    envelopes: NewEnvelopeT[],
+    envelopes?: NewEnvelopeT[],
     description?: string,
   ) =>
     ipcRenderer.invoke(Channels.ACCOUNT_CREATE, {

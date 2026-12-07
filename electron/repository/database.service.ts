@@ -19,7 +19,7 @@ import {
   TransferSchema,
   WriteFlagsSchema,
 } from './schema';
-import { tables } from '../constants';
+import { DEFAULT_ENVELOPE_NAME, tables } from '../constants';
 import { firstInstanceSql } from './date-utils';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 
@@ -707,9 +707,9 @@ export class DatabaseService {
         this.db
           .prepare(
             `INSERT INTO ${tables.envelopes} (name, account_id, is_default, creation_date)
-             VALUES ('Unassigned', ?, 1, date('now', 'localtime'))`,
+             VALUES (?, ?, 1, date('now', 'localtime'))`,
           )
-          .run(accountId);
+          .run(DEFAULT_ENVELOPE_NAME, accountId);
       }
       this.db
         .prepare(`INSERT OR IGNORE INTO ${tables.categories} (name) VALUES ('Uncategorized')`)

@@ -1,3 +1,7 @@
+/** The name of the default envelope the app creates on its own: the bootstrap account's, and an
+ *  account's when it's created without a list of envelopes. */
+export const DEFAULT_ENVELOPE_NAME = 'Unassigned';
+
 export const tables = {
   accounts: 'accounts',
   envelopes: 'envelopes',

@@ -21,6 +21,7 @@ import { movementService } from '../../services/movement.service';
 import { envelopeService } from '../../services/envelope.service';
 import { AppErrorCode } from '@shared/error-codes';
 import { Account, Envelope } from '@shared/domain';
+import type { NewEnvelopeT } from '@shared/types';
 import { accountRepository } from '../../repository/account-repository.service';
 import { refusal, run } from '../helpers/refusal';
 import { createAccount, createEnvelope } from '../helpers/create';
@@ -222,10 +223,25 @@ describe('AccountService — starting balances on the envelopes', () => {
     ]);
   });
 
-  it('refuses no envelopes, a bad one, a repeated name and balances that do not add up', () => {
-    expect(() => accountService.create('Bank', day, 0, [])).toThrow(
-      'FIELD_REQUIRED Account.envelopes',
-    );
+  it('without envelopes, creates one default envelope holding the whole starting balance', () => {
+    const cases: [string, NewEnvelopeT[] | null | undefined][] = [
+      ['Bank', []],
+      ['Bank 2', undefined],
+      ['Bank 3', null],
+    ];
+    for (const [name, envelopes] of cases) {
+      const id = accountService.create(name, day, 1500, envelopes);
+      const created = envelopeService.getAll().filter((e) => e.accountId === id);
+      expect(created.map((e) => [e.name, e.isDefault, e.startingBalance])).toEqual([
+        ['Unassigned', true, 1500],
+      ]);
+    }
+  });
+
+  it('refuses a list that is not one, a bad envelope, a repeated name and balances that do not add up', () => {
+    expect(() =>
+      accountService.create('Bank', day, 0, 'Main' as unknown as NewEnvelopeT[]),
+    ).toThrow('FIELD_INVALID Account.envelopes (a list of envelopes)');
     expect(() =>
       accountService.create('Bank', day, 0, [{ name: ' ', startingBalance: 0 }]),
     ).toThrow('FIELD_REQUIRED Envelope.name');

@@ -31,7 +31,8 @@ The top-level money pool; owns envelopes (and, through them, movements).
   earlier is always allowed; later only up to its envelopes' creation dates. Importing older
   movements moves it back to the earliest one.
 - **Create:** the account is created with its envelopes (each a name and a starting balance; the
-  first is its non-deletable default), the starting balances adding up to the account's. Deleting an
+  first is its non-deletable default), the starting balances adding up to the account's. Without
+  envelopes, it gets one default envelope (`Unassigned`) holding the whole starting balance. Deleting an
   account cascades → envelopes → movements → allocations/tags. _(Affected by `known-issues.md`,
   KI-11.)_
 - **Manual:** CRUD, `setDefault`, view aggregate stats (`getStats`: totals, balance, envelope count,
@@ -207,7 +208,7 @@ stored (used when the selection isn't a clean whole-envelope-month). Carries no 
 
 | Trigger                          | Automatic effect                                                            |
 | -------------------------------- | --------------------------------------------------------------------------- |
-| Create account                   | Its envelopes created with it (the first is the default)                    |
+| Create account                   | Its envelopes created with it (the first is the default; none given: one)   |
 | Movement create/update/delete    | Affected period summary created/updated/deleted; later periods marked dirty |
 | Read a dirty period              | Ending-balance chain recomputed lazily                                      |
 | Income create / confirm / raised | Over-cap surplus auto-transferred to overflow target                        |

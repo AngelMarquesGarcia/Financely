@@ -52,7 +52,8 @@ true. In TypeScript the domain types keep them required and `from()` fills in th
 - `DEFAULT_MISSING`: every account has exactly one default envelope (see _Envelope_).
 - `SPLIT_SUM_MISMATCH(startingBalance, envelopes' startingBalance)` (was
   `ACCOUNT_STARTING_BALANCE_MISMATCH`). Checked when the account is created together with its
-  envelopes (decided 2026-11-28, implemented 2026-12-07; the first envelope is its default). Starting balances are FINAL, later envelopes start at 0, and a
+  envelopes (decided 2026-11-28, implemented 2026-12-07; the first envelope is its default; without
+  envelopes, one default envelope `Unassigned` takes the whole starting balance). Starting balances are FINAL, later envelopes start at 0, and a
   merge moves the starting balance along, so nothing else can break it.
 - `DATE_BEFORE_START(creationDate)`: the creation date can't move past its envelopes' creation dates.
   They bound everything dated in them (every movement, transfer and periodic movement has an

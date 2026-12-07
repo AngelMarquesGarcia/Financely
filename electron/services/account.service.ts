@@ -3,6 +3,7 @@ import { AccountT, AccountStats, NewEnvelopeT } from '@shared/types';
 import { Account } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import { dateToISO } from '../repository/date-utils';
+import { DEFAULT_ENVELOPE_NAME } from '../constants';
 import {
   checkDate,
   checkFinal,
@@ -28,13 +29,18 @@ function checkFields(
 }
 
 /**
- * The envelopes an account is created with: at least one (the first is the default), each a name and
+ * The envelopes an account is created with: none (null, undefined or an empty list) gives one default
+ * envelope holding the whole starting balance; otherwise the first is the default, each a name and
  * whole cents, names unique, the starting balances adding up to the account's (SPLIT_SUM_MISMATCH).
  */
-function checkEnvelopes(envelopes: unknown, startingBalance: number): void {
-  if (!Array.isArray(envelopes) || envelopes.length === 0) {
-    throw new AppError(AppErrorCode.FIELD_REQUIRED, {
+function envelopesToCreate(envelopes: unknown, startingBalance: number): NewEnvelopeT[] {
+  if (envelopes == null || (Array.isArray(envelopes) && envelopes.length === 0)) {
+    return [{ name: DEFAULT_ENVELOPE_NAME, startingBalance }];
+  }
+  if (!Array.isArray(envelopes)) {
+    throw new AppError(AppErrorCode.FIELD_INVALID, {
       details: [{ entity: 'Account', field: 'envelopes' }],
+      reason: 'a list of envelopes',
     });
   }
   const names = new Set<string>();
@@ -55,25 +61,27 @@ function checkEnvelopes(envelopes: unknown, startingBalance: number): void {
       reason: String(sum),
     });
   }
+  return envelopes as NewEnvelopeT[];
 }
 
 export class AccountService {
   /**
    * Creates the account with its envelopes, created the same day: the first is its default. Their
-   * starting balances add up to the account's; both are FINAL.
+   * starting balances add up to the account's; both are FINAL. Without envelopes, it gets one default
+   * envelope (`Unassigned`) holding the whole starting balance.
    */
   create(
     name: string,
     creationDate: Date,
     startingBalance: number,
-    envelopes: NewEnvelopeT[],
+    envelopes?: NewEnvelopeT[] | null,
     description?: string,
   ): number {
     checkFields(name, startingBalance, creationDate, null);
-    checkEnvelopes(envelopes, startingBalance);
+    const toCreate = envelopesToCreate(envelopes, startingBalance);
     return accountRepository.insertWithEnvelopes(
       { name, description, startingBalance, creationDate },
-      envelopes.map((e) => ({ name: e.name, startingBalance: e.startingBalance })),
+      toCreate.map((e) => ({ name: e.name, startingBalance: e.startingBalance })),
     );
   }
 
