@@ -81,24 +81,13 @@ Today one service wraps every backend call. Proposal: one thin service per backe
 `shared/interfaces.ts` (movements, periodic movements, envelopes, accounts, categories, tags, period
 summaries…), e.g. under `core/api/`.
 
-### Domain classes in the renderer
+### Domain classes in the backend
 
-Data crosses IPC as plain objects: an `Account` sent by the backend arrives as an `AccountT`, without
-its methods. Proposal: `ElectronService` rebuilds the domain classes (`Account.from(…)`, the same
-`from()` the handlers use on the way in), so the renderer gets `Movement`, `Period`, `PeriodSummary`…
-with their methods (`isSplitMovement()`, `getPeriod()`, `getAvailableBudget()`…). The classes are
-already in `shared/`, so logic stays on the object instead of in a utils file. Reviewed 18/11: no
-real reason against (converting even thousands of rows costs milliseconds, less than the IPC copy
-itself). What it takes: a `map(X.from)` per entity-returning method in `ElectronService`, whose
-return types become the classes (a missing map is then a type error); the `*T` types stay as the
-wire format (DTOs); edited copies need `X.from({ ...x, field })` to keep the methods; spec fixtures
-build instances. Update the README's "dual representation". Pending the user's go. Fits with
-splitting `ElectronService` (above).
-
-The backend has the same gap: handlers rebuild their inputs (`Period.from(period)`), but the
-repositories return plain `*T` rows, so services work on `MovementT` and helpers re-implement class
-methods (`basic-summary.ts`'s `amountForEnvelope` duplicates `Movement.amountFor`). Making the
-repositories return the classes is the backend half of this item.
+The renderer half is done (2026-12-08): `ElectronService` rebuilds the domain classes from the `*T`
+wire objects (README, _Dual-representation pattern_). The backend still has the gap: handlers
+rebuild their inputs (`Period.from(period)`), but the repositories return plain `*T` rows, so
+services work on `MovementT` and helpers re-implement class methods (`basic-summary.ts`'s
+`amountForEnvelope` duplicates `Movement.amountFor`). Proposal: the repositories return the classes.
 
 ### Editing mode (a consideration for later)
 
@@ -173,10 +162,6 @@ Ported from the "Pasos siguientes" section of `change_history.md` (translated).
 
 ### Still open
 
-- **`Movement.date` still crosses the IPC as a string:** the guards
-  `m.date instanceof Date ? ... : new Date(String(m.date))` in `movements-list` and `movement-form`
-  show deserialisation isn't fully reliable. Consider making it a string in the shared type and
-  converting to `Date` only where needed.
 - **Playwright CRUD test with IPC:** `smoke-crud.spec.ts` is marked `test.fixme`. The real fix is
   running Playwright against the full Electron app, or mocking the `contextBridge` in Playwright's
   setup for the `ng serve` context.

@@ -1,6 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { firstValueFrom } from 'rxjs';
+import { Movement, Tag } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
-import { unwrap } from './electron.service';
+import type { MovementT } from '@shared/types';
+import { ElectronService, unwrap } from './electron.service';
 
 describe('unwrap (IPC envelope)', () => {
   it('returns the data of a success', () => {
@@ -31,5 +34,44 @@ describe('unwrap (IPC envelope)', () => {
     } catch (e) {
       expect(e).toMatchObject({ code: AppErrorCode.FIELD_FINAL, details, reason: 'r' });
     }
+  });
+});
+
+describe('ElectronService (domain classes)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const wire: MovementT = {
+    id: 1,
+    accountId: 1,
+    name: 'Rent',
+    concept: null,
+    quantityCents: 50000,
+    isPositive: false,
+    date: new Date(2026, 11, 1),
+    categoryId: 1,
+    envelopeIdMap: new Map([[1, 50000]]),
+    additionalNotes: null,
+    templateId: null,
+    isTentative: false,
+    isAnomalous: false,
+    parentId: null,
+  };
+
+  it('rebuilds the entities it returns as domain classes', async () => {
+    vi.stubGlobal('movements', { getAll: () => Promise.resolve({ ok: true, data: [wire] }) });
+    const [movement] = await firstValueFrom(new ElectronService().getMovements());
+    expect(movement).toBeInstanceOf(Movement);
+    expect(movement).toEqual(wire);
+    expect(movement.isSplitMovement()).toBe(false);
+  });
+
+  it('rebuilds the values of a record keyed by id', async () => {
+    const tag = { id: 3, type: 'place', name: 'home', color: '#000000' };
+    vi.stubGlobal('tags', {
+      getForMovements: () => Promise.resolve({ ok: true, data: { 1: [tag] } }),
+    });
+    const byMovement = await firstValueFrom(new ElectronService().getTagsForMovements([1]));
+    expect(byMovement[1][0]).toBeInstanceOf(Tag);
+    expect(byMovement[1][0]).toEqual(tag);
   });
 });

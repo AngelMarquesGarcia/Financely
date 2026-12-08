@@ -75,8 +75,7 @@ export class FilterSummaryService {
   private bucketByMonth(movements: MovementT[]): Map<string, MovementT[]> {
     const map = new Map<string, MovementT[]>();
     for (const m of movements) {
-      const d = m.date instanceof Date ? m.date : new Date(m.date as unknown as string);
-      const k = key({ year: d.getFullYear(), month: d.getMonth() });
+      const k = key({ year: m.date.getFullYear(), month: m.date.getMonth() });
       let arr = map.get(k);
       if (!arr) {
         arr = [];

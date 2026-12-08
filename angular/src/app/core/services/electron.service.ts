@@ -1,11 +1,25 @@
 import { Injectable } from '@angular/core';
 import { from, type Observable } from 'rxjs';
+import {
+  Account,
+  Category,
+  Envelope,
+  Movement,
+  PeriodicMovement,
+  PeriodSummary,
+  Tag,
+} from '@shared/domain';
 import { AppError } from '@shared/error-codes';
 import type { IpcResult } from '@shared/ipc-result';
 import type { DevFailure } from '@shared/interfaces';
 import type { MovementFilter } from '@shared/types';
 
-/** RxJS wrapper over the contextBridge API (see docs/functional/API_CONTRACT.md). Grows as screens need it. */
+/**
+ * RxJS wrapper over the contextBridge API (see docs/functional/API_CONTRACT.md). Grows as screens need
+ * it. Entities arrive as plain `*T` objects (the wire format); every method that returns entities
+ * rebuilds their domain classes (`X.from`), so the renderer always gets `Movement`, `Account`… with
+ * their methods.
+ */
 @Injectable({ providedIn: 'root' })
 export class ElectronService {
   /** False when the renderer runs outside Electron (plain `ng serve` in a browser). */
@@ -19,32 +33,37 @@ export class ElectronService {
    * gets it; with no subscriber, the global ErrorHandler does (docs/functional/error-handling.md).
    * Calls start right away, not on subscribe.
    */
-  private call<T>(request: Promise<IpcResult<T>>): Observable<T> {
-    return from(request.then(unwrap));
+  private call<T>(request: Promise<IpcResult<T>>): Observable<T>;
+  private call<T, R>(request: Promise<IpcResult<T>>, convert: (data: T) => R): Observable<R>;
+  private call<T, R>(request: Promise<IpcResult<T>>, convert?: (data: T) => R) {
+    const data = request.then(unwrap);
+    return from(convert ? data.then(convert) : data);
   }
 
   getAccounts() {
-    return this.call(window.accounts.getAll());
+    return this.call(window.accounts.getAll(), (list) => list.map(Account.from));
   }
 
   getEnvelopes() {
-    return this.call(window.envelopes.getAll());
+    return this.call(window.envelopes.getAll(), (list) => list.map(Envelope.from));
   }
 
   getCategories() {
-    return this.call(window.categories.getAll());
+    return this.call(window.categories.getAll(), (list) => list.map(Category.from));
   }
 
   getPeriodSummaries() {
-    return this.call(window.periodSummaries.getAll());
+    return this.call(window.periodSummaries.getAll(), (list) => list.map(PeriodSummary.from));
   }
 
   getMovements(filter?: MovementFilter) {
-    return this.call(window.movements.getAll(filter));
+    return this.call(window.movements.getAll(filter), (list) => list.map(Movement.from));
   }
 
   getTagsForMovements(ids: number[]) {
-    return this.call(window.tags.getForMovements(ids));
+    return this.call(window.tags.getForMovements(ids), (byMovement) =>
+      mapValues(byMovement, (tags) => tags.map(Tag.from)),
+    );
   }
 
   confirmMovement(id: number) {
@@ -56,7 +75,7 @@ export class ElectronService {
   }
 
   getPeriodicMovements() {
-    return this.call(window.periodicMovements.getAll());
+    return this.call(window.periodicMovements.getAll(), (list) => list.map(PeriodicMovement.from));
   }
 
   runDuePeriodicMovements() {
@@ -76,6 +95,10 @@ export class ElectronService {
   devFail(kind: DevFailure) {
     return this.call(window.dev.fail(kind));
   }
+}
+
+function mapValues<V, W>(record: Record<number, V>, fn: (v: V) => W): Record<number, W> {
+  return Object.fromEntries(Object.entries(record).map(([k, v]) => [k, fn(v)]));
 }
 
 /** Envelope → its data, or throws the AppError the backend described. */

@@ -2,14 +2,14 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, forkJoin, map, switchMap } from 'rxjs';
 import type {
-  AccountT,
-  CategoryT,
-  EnvelopeT,
-  MovementT,
-  PeriodSummaryT,
-  PeriodicMovementT,
-  TagT,
-} from '@shared/types';
+  Account,
+  Category,
+  Envelope,
+  Movement,
+  PeriodSummary,
+  PeriodicMovement,
+  Tag,
+} from '@shared/domain';
 import { ElectronService } from '../../core/services/electron.service';
 import { ErrorTextService } from '../../core/services/error-text.service';
 import { BarChartComponent } from '../../shared/components/bar-chart/bar-chart.component';
@@ -35,15 +35,15 @@ import {
 import { buildMonthFigures, buildStatCards, byDateDesc, upcomingPeriodics } from './dashboard-data';
 
 interface DashboardData {
-  account: AccountT;
+  account: Account;
   /** The account's envelopes, default first. */
-  envelopes: EnvelopeT[];
-  categories: CategoryT[];
-  summaries: PeriodSummaryT[];
+  envelopes: Envelope[];
+  categories: Category[];
+  summaries: PeriodSummary[];
   /** Every movement of the account, all months. */
-  movements: MovementT[];
-  periodics: PeriodicMovementT[];
-  tags: Record<number, TagT[]>;
+  movements: Movement[];
+  periodics: PeriodicMovement[];
+  tags: Record<number, Tag[]>;
 }
 
 const CHART_MONTHS = 6;

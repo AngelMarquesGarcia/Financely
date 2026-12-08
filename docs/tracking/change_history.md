@@ -1007,3 +1007,9 @@ Primer paso de 1.5 (una entidad cada vez).
 - **El selector de archivo de la importación** ya no se abre antes de comprobar los movimientos provisionales de la cuenta (`KI-15`): el manejador hace la comprobación antes de abrir el diálogo, como ya hacía la exportación.
 - **`getAvailableBudget`** devuelve `null` para un sobre sin presupuesto (antes, 0; `KI-9`).
 - **Notas:** los botones de desarrollo para cargar y borrar datos esperan a la reforma del panel (mientras, desde la consola de DevTools); el texto de `SPLIT_SUM_MISMATCH` al crear se considera suficiente por ahora; la cuenta con movimientos que no se puede borrar (`KI-11`) se revisará con su interfaz.
+
+### Clases de dominio en el renderer
+
+- **`ElectronService` reconstruye las clases de dominio** (`Movement`, `Account`, `PeriodSummary`…) de todo lo que devuelve, así que el frontend recibe objetos con sus métodos en vez de los tipos `*T` planos. El panel ya trabaja con las clases.
+- **`Movement.date` llega como `Date`:** el clonado estructurado del IPC conserva las fechas (y los `Map`), así que el punto pendiente de que la fecha cruzaba como texto queda cerrado; las comprobaciones que lo sugerían eran de `angular_old`. Se quita la última que quedaba, en el backend (`filter-summary.service.ts`).
+- **Pendiente:** la mitad del backend (que los repositorios devuelvan las clases).
