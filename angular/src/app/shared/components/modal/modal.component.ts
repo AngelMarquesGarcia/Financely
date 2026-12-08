@@ -15,6 +15,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
+import { Observable, of, tap } from 'rxjs';
 import { lucideX } from '@ng-icons/lucide';
 import { BrnDialogRef, BrnDialogTitle } from '@spartan-ng/brain/dialog';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -35,6 +36,8 @@ export type ModalColorScope = 'accents' | 'all';
 
 /** Modal frames currently open; at most one (a modal can't open another modal). */
 let openFrames = 0;
+/** The open frame, for closing it when another page opens. */
+let currentFrame: ModalComponent | null = null;
 let descriptionSeq = 0;
 
 /**
@@ -344,7 +347,11 @@ export class ModalComponent {
       throw new Error('A modal is already open; a modal can’t open another modal.');
     }
     openFrames++;
-    inject(DestroyRef).onDestroy(() => openFrames--);
+    currentFrame = this;
+    inject(DestroyRef).onDestroy(() => {
+      openFrames--;
+      if (currentFrame === this) currentFrame = null;
+    });
 
     // spartan calls this ref's dismiss(reason) on Esc ('escape'), a backdrop click ('backdrop') and
     // a click outside the dialog that isn't on the backdrop ('outside': toasts and popups, which
@@ -408,6 +415,32 @@ export class ModalComponent {
   /** Close with a result, which the opener receives from the ref's `closed$`. Never asks. */
   close(result?: unknown): void {
     this.ref.close(result);
+  }
+
+  /**
+   * Another page is opening (docs/functional/overlays.md, _All overlays_): close the open modal
+   * without a result, asking first when it's `dirty`. Emits whether the page may open (false: the
+   * user kept editing). True at once when no modal is open.
+   */
+  static closeForNavigation(): Observable<boolean> {
+    const frame = currentFrame;
+    if (!frame || !frame.ref.open) return of(true);
+    if (!frame.dirty()) {
+      frame.ref.close();
+      return of(true);
+    }
+    return frame.notifications
+      .confirm({
+        title: 'Discard changes?',
+        text: 'Opening another page closes this window, and the changes you made here will be lost.',
+        confirmText: 'Discard',
+        destructive: true,
+      })
+      .pipe(
+        tap((discard) => {
+          if (discard) frame.ref.close();
+        }),
+      );
   }
 }
 

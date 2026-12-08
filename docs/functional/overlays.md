@@ -145,8 +145,10 @@ them becomes the default and `paper` is deleted.
   different outcomes are different emitted values. If the chosen component library has its own result
   API, use that rather than wrapping it.
 - Esc closes only the topmost overlay.
-- Opening a new page (e.g. a link inside a modal) closes every open overlay; a dirty modal
-  asks first (see unsaved changes under Modals).
+- Opening a new page (e.g. a link inside a modal) closes every open dialog; a dirty modal
+  asks first (see unsaved changes under Modals), and keeping the changes cancels the navigation. An
+  open alert, confirm or prompt closes as if cancelled. Toasts and popups stay: they're about what
+  just happened, wherever the user goes next. (A guard on the root route, `closeOverlaysGuard`.)
 
 ### Blocking presets
 

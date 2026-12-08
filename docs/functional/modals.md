@@ -101,6 +101,10 @@ With no `header`, `footer` or `edge`, the modal is continuous (look 1).
   (alert, confirm, prompt) can still open over a modal; toasts, popups, tooltips and popovers too.
 - The page behind never scrolls while a dialog is open (spartan's default).
 - A modal opens with focus on its first field (the × is last in the tab order).
+- Opening another page closes it without a result; when `dirty` it asks first, and keeping the
+  changes cancels the navigation (`closeOverlaysGuard` on the root route calls
+  `ModalComponent.closeForNavigation()`; rules in `overlays.md`, _All overlays_). A new page must
+  go under that root route (`app.routes.ts`, `pages`) to get this.
 
 ## Pitfalls
 
@@ -117,6 +121,10 @@ With no `header`, `footer` or `edge`, the modal is continuous (look 1).
   `ref.close()`. Calling `ref.dismiss('escape')` from code therefore behaves like pressing Esc;
   `ref.close(result)` still closes at once. This relies on spartan calling `dismiss()` on the ref;
   check it after upgrading spartan (the frame's tests cover it).
+- **Back and forward skip the `dirty` check.** spartan opens dialogs through CDK's `Dialog` with its
+  default `closeOnNavigation`, which closes every dialog on a history `popstate` before the router's
+  guard runs. Unreachable today (Electron has no back button or shortcut by default); if one is
+  added, revisit.
 - **`colorScope="all"` and CSS variables.** A variable that refers to another is resolved where it's
   declared, so setting `--brand` on the modal alone changes nothing. The brand-derived roles are
   declared on `:root, [data-brand]` in `tailwind.css`, and the frame sets `data-brand` on itself, so

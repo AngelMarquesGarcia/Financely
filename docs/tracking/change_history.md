@@ -1013,3 +1013,7 @@ Primer paso de 1.5 (una entidad cada vez).
 - **`ElectronService` reconstruye las clases de dominio** (`Movement`, `Account`, `PeriodSummary`…) de todo lo que devuelve, así que el frontend recibe objetos con sus métodos en vez de los tipos `*T` planos. El panel ya trabaja con las clases.
 - **`Movement.date` llega como `Date`:** el clonado estructurado del IPC conserva las fechas (y los `Map`), así que el punto pendiente de que la fecha cruzaba como texto queda cerrado; las comprobaciones que lo sugerían eran de `angular_old`. Se quita la última que quedaba, en el backend (`filter-summary.service.ts`).
 - **Pendiente:** la mitad del backend (que los repositorios devuelvan las clases).
+
+### Abrir otra página cierra los diálogos
+
+- Una guarda en la ruta raíz (`closeOverlaysGuard`) cierra, al abrir otra página, la alerta, confirmación o petición de datos abierta (como si se cancelara) y el modal abierto. Si el modal tiene cambios sin guardar, pregunta antes, y quedarse con los cambios cancela la navegación. Los avisos (toasts y popups) se quedan.

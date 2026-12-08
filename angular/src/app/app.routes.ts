@@ -1,7 +1,9 @@
 import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
+import { closeOverlaysGuard } from './core/guards/close-overlays.guard';
 
-export const routes: Routes = [
+/** Every page, under a root route whose guard closes the open dialogs when another page opens. */
+const pages: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   {
     path: 'dashboard',
@@ -27,4 +29,8 @@ export const routes: Routes = [
         },
       ]
     : []),
+];
+
+export const routes: Routes = [
+  { path: '', canActivateChild: [closeOverlaysGuard], children: pages },
 ];

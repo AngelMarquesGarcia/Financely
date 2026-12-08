@@ -118,8 +118,7 @@ Define which pages the app has and what each holds, to know which components are
   the movement list's hand-made "Multiple" tooltip.
 - Dev test pages live under `/test/<area>` (dev-only): they check behaviour, not looks.
   `/test/overlays` has every notification and modal look, size and behaviour, and a theme switch.
-- Overlays still to do: opening a new page closes every open overlay (a dirty modal asks first).
-  Tooltips, popovers and hover cards are themed (`tooltips-popovers.md`); the dashboard's hand-made
+- Tooltips, popovers and hover cards are themed (`tooltips-popovers.md`); the dashboard's hand-made
   "Multiple" tooltip moves to one when the dashboard is migrated.
 - Themes: `paper` (the current look) is the default in `index.html`; Café and Neon are in
   `tailwind.css` and only the dev test pages switch to them. When the dashboard moves to the new style

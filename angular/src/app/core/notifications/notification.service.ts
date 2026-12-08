@@ -131,6 +131,17 @@ export class NotificationService {
     ).pipe(map((result) => (result ? (result.values as Simplify<T>) : null)));
   }
 
+  /**
+   * Closes the open alert, confirm or prompt without a result, as Cancel would (another page is
+   * opening). Does nothing when none is open.
+   */
+  closeDialog(): void {
+    // Free the slot now, not when the closing animation ends, so another one can open right away.
+    const ref = this.openDialogRef;
+    this.openDialogRef = null;
+    ref?.close(undefined);
+  }
+
   private openDialog(
     content: Omit<NotificationDialogConfig, 'descriptionId'>,
     dismissible: boolean,
@@ -161,7 +172,9 @@ export class NotificationService {
       },
     );
     this.openDialogRef = ref;
-    ref.closed$.subscribe(() => (this.openDialogRef = null));
+    ref.closed$.subscribe(() => {
+      if (this.openDialogRef === ref) this.openDialogRef = null;
+    });
     return ref.closed$;
   }
 
