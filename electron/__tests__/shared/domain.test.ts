@@ -127,4 +127,12 @@ describe('PeriodSummary', () => {
   it('from round-trips every field', () => {
     expect(PeriodSummary.from(sampleSummaryT)).toEqual(sampleSummaryT);
   });
+
+  it('getAvailableBudget is the budget minus the expenses, or null without a budget', () => {
+    expect(PeriodSummary.from(sampleSummaryT).getAvailableBudget()).toBe(3500);
+    const overspent = { ...sampleSummaryT, totalExpenseCents: 6000 };
+    expect(PeriodSummary.from(overspent).getAvailableBudget()).toBe(-1000);
+    const noBudget = { ...sampleSummaryT, budgetCents: undefined };
+    expect(PeriodSummary.from(noBudget).getAvailableBudget()).toBeNull();
+  });
 });

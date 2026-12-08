@@ -134,8 +134,8 @@ A blueprint that generates real movements over time. Not itself a movement.
 - **First instance** (2026-12-07): the start month on its `dayOfMonth` can't be before its account's
   or envelopes' creation dates (so generating it is never refused). A template created today on an
   account created today needs a `dayOfMonth` from today on, or an earlier creation date.
-- **Manual:** CRUD; pause/reactivate (reactivating snaps the cursor to now — the dormant gap is not
-  back-filled); "instantiate this month early" and "add an extra instance" (both born **confirmed**);
+- **Manual:** CRUD; pause/reactivate (reactivating moves the cursor up to last month: the dormant gap is
+  not back-filled, but this month's instance is generated, right away if it's due); "instantiate this month early" and "add an extra instance" (both born **confirmed**);
   "skip this month" (advances the cursor without creating anything, so this month's instance never
   appears and generation resumes next month; only before it's generated; skipping an already
   generated tentative instance is deleting it).

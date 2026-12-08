@@ -122,7 +122,8 @@ Define which pages the app has and what each holds, to know which components are
 - Dashboard still has ~60 raw hex values (component SCSS, `utils.ts` palette, `dashboard-data.ts`,
   stat card) and old shapes (16px radius, shadows). Replace them with the theme tokens when the
   dashboard moves to spartan (below). The legacy tokens in `styles.scss` already alias the palette.
-- Inputs: point spartan's input at `--field` (white background); today it's transparent.
+- Inputs: point spartan's input at `--field` (white background); today it's transparent. With the
+  dashboard's move to spartan, when its forms are built.
 - Modals: the frame is built (`modals.md`). Next, replace the dashboard's stand-ins:
   `window.confirm` (Cancel / Skip) with `NotificationService.confirm`, the stat card's built-in modal,
   the movement list's hand-made "Multiple" tooltip.
@@ -146,9 +147,12 @@ Define which pages the app has and what each holds, to know which components are
   envelope merge, and delete only for an envelope nothing uses (`ENVELOPE_IN_USE` otherwise).
 - Dev-only data buttons in the new frontend (e.g. on a `/test` page): "seed example data" and
   "delete all data" (`window.database.seedExampleData()` / `dropAllTables()`). Only `angular_old`'s
-  settings page had them, and it no longer works against the backend; until then, run
-  `await database.seedExampleData()` in the DevTools console and reload.
-- `SPLIT_SUM_MISMATCH` on a create (account with its envelopes, a new movement) has no id, so the
+  settings page had them, and it no longer works against the backend. Postponed until the dashboard
+  is refactored (2026-12-08). Meanwhile, from the app's DevTools console, then reload:
+  `await database.seedExampleData()` to seed, `await database.dropAllTables()` to wipe (drops and
+  recreates the tables, empty).
+- Optional, only if the fixed text proves confusing (2026-12-08: adequate for now):
+  `SPLIT_SUM_MISMATCH` on a create (account with its envelopes, a new movement) has no id, so the
   frontend falls back to the fixed text; give its template a variant without the id ("The starting
   balances add up to 50, not 100.").
 - Navbar: replaces the dashboard's temporary month stepper; account and filter selectors.

@@ -319,8 +319,9 @@ export class ImportExportService {
   }
 
   /** Symmetric to the export guard: refuse to import into an account that still holds unreviewed
-   *  (tentative) movements — the user must confirm or cancel those first. */
-  private assertNoPendingTentatives(accountId: number): void {
+   *  (tentative) movements — the user must confirm or cancel those first. The import handler runs it
+   *  before opening the file picker too. */
+  assertNoPendingTentatives(accountId: number): void {
     if (movementRepository.hasAnyTentativeInAccount(accountId)) {
       throw new AppError(AppErrorCode.IMPORT_ACCOUNT_HAS_TENTATIVE);
     }

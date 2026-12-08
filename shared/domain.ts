@@ -166,8 +166,9 @@ export class PeriodSummary implements PeriodSummaryT {
     return Period.fromPeriodSummary(this);
   }
 
-  getAvailableBudget() {
-    return (this.budgetCents ?? this.totalExpenseCents) - this.totalExpenseCents;
+  /** What's left of the budget this month (negative when overspent); null when there's no budget. */
+  getAvailableBudget(): number | null {
+    return this.budgetCents == null ? null : this.budgetCents - this.totalExpenseCents;
   }
 
   static from(d: PeriodSummaryT): PeriodSummary {

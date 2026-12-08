@@ -1000,3 +1000,10 @@ Primer paso de 1.5 (una entidad cada vez).
 - **Comprobación nueva** `checkYearMonth` (año desde 1970, mes de 0 a 11), que sustituye a `checkTogether`. Funciones comunes en `shared/year-month.ts` (`yearMonthOf`, `nextYearMonth`, `compareYearMonth`, `sameYearMonth`), que reemplazan las copias locales de los servicios de periódicos, compuestos y resúmenes por filtro.
 - **Base de datos:** siguen dos columnas por campo; sus `CHECK` con nombre pasan a citar el campo único (`FIELD_INVALID:CompoundMovement.ownerMonth`, `PeriodicMovement.startMonth`, `PeriodicMovement.lastCreatedMonth`), también el de nulos a la vez. Una base de datos existente hay que borrarla una vez.
 - **Descartado:** que las entidades nuevas lleven `id: null`. Se decidió el 24/11 para un único `save` por repositorio, idea que se abandonó; las inserciones siguen recibiendo `Omit<T, 'id'>`.
+
+### Problemas conocidos pequeños
+
+- **Reactivar un periódico ya no se salta el mes actual** (`KI-13`, decidido el 08/12/2026): el cursor sube hasta el mes anterior (nunca baja), así que el hueco en que estuvo pausado sigue sin rellenarse, pero el mes actual se genera como en cualquier otra pasada: en el momento si ya toca, o en una pasada posterior si no. Un periódico cuyo mes de inicio aún no ha pasado conserva su cursor. Se elige esto antes que poner el cursor en el mes actual y generar a mano, porque reutiliza la generación normal.
+- **El selector de archivo de la importación** ya no se abre antes de comprobar los movimientos provisionales de la cuenta (`KI-15`): el manejador hace la comprobación antes de abrir el diálogo, como ya hacía la exportación.
+- **`getAvailableBudget`** devuelve `null` para un sobre sin presupuesto (antes, 0; `KI-9`).
+- **Notas:** los botones de desarrollo para cargar y borrar datos esperan a la reforma del panel (mientras, desde la consola de DevTools); el texto de `SPLIT_SUM_MISMATCH` al crear se considera suficiente por ahora; la cuenta con movimientos que no se puede borrar (`KI-11`) se revisará con su interfaz.

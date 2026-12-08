@@ -10,6 +10,11 @@ export function nextYearMonth(ym: YearMonth): YearMonth {
   return ym.month === 11 ? { year: ym.year + 1, month: 0 } : { year: ym.year, month: ym.month + 1 };
 }
 
+/** The month before `ym`. */
+export function previousYearMonth(ym: YearMonth): YearMonth {
+  return ym.month === 0 ? { year: ym.year - 1, month: 11 } : { year: ym.year, month: ym.month - 1 };
+}
+
 /** Negative if `a` is before `b`, 0 if the same month, positive if after. */
 export function compareYearMonth(a: YearMonth, b: YearMonth): number {
   return a.year - b.year || a.month - b.month;

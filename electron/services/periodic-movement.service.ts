@@ -1,5 +1,10 @@
 import { PeriodicMovementT, TagT, YearMonth } from '@shared/types';
-import { compareYearMonth, nextYearMonth, yearMonthOf } from '@shared/year-month';
+import {
+  compareYearMonth,
+  nextYearMonth,
+  previousYearMonth,
+  yearMonthOf,
+} from '@shared/year-month';
 import { PeriodicMovement } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import {
@@ -133,12 +138,28 @@ export class PeriodicMovementService {
     return periodicMovementRepository.delete(id);
   }
 
+  /**
+   * Reactivating moves the cursor up to last month (never back), so the dormant gap isn't
+   * back-filled but this month is still generated, as on any other run: right away if it's due,
+   * by a later catch-up otherwise (decided 2026-12-08). A template whose start month hasn't passed
+   * keeps its cursor: its generation starts at the start month anyway.
+   */
   setActive(id: number, active: boolean): boolean {
-    this.getOrThrow(id);
+    const stored = this.getOrThrow(id);
     checkBoolean(active, ENTITY, 'active');
-    // Reactivating: snap the cursor to the current month so the dormant gap is never back-filled.
-    if (active) periodicMovementRepository.setCursor(id, yearMonthOf(new Date()));
-    return periodicMovementRepository.setActive(id, active);
+    if (!active) return periodicMovementRepository.setActive(id, false);
+
+    const lastMonth = previousYearMonth(yearMonthOf(new Date()));
+    const cursor = stored.lastCreatedMonth;
+    if (
+      compareYearMonth(stored.startMonth, lastMonth) <= 0 &&
+      (cursor == null || compareYearMonth(cursor, lastMonth) < 0)
+    ) {
+      periodicMovementRepository.setCursor(id, lastMonth);
+    }
+    const ok = periodicMovementRepository.setActive(id, true);
+    this.generateDue(this.getOrThrow(id));
+    return ok;
   }
 
   /** Frontend-triggered catch-up across all active templates. Returns the number of instances created. */

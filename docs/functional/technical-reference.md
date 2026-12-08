@@ -116,8 +116,8 @@ Cursor = `lastCreatedMonth`, a `YearMonth` (null ⇒ nothing generated). `genera
 walks each active template from `cursor+1` (or the start anchor) forward while `≤ current month`,
 generating one instance per month; the current month is skipped until `now ≥ expectedDate`. Instances
 are **tentative**, route through `movementService.create` (so summaries/overflow apply), and copy the
-template's tags. `expectedDate(y,m)` clamps `dayOfMonth` to the month length. Reactivation sets the
-cursor to now (no back-fill). Early/additional instantiation is **confirmed** and rejects future dates.
+template's tags. `expectedDate(y,m)` clamps `dayOfMonth` to the month length. Reactivation moves the
+cursor up to last month (no back-fill, but this month is generated, right away if due). Early/additional instantiation is **confirmed** and rejects future dates.
 Skipping the current month (`skipCurrentMonth`) sets the cursor to the current month without creating
 an instance; it fails if this month's instance already exists.
 

@@ -23,6 +23,7 @@ import { tagRepository } from '../../repository/tag-repository.service';
 import { PeriodicMovement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
 import type { YearMonth } from '@shared/types';
+import { yearMonthOf } from '@shared/year-month';
 import { refusal, run } from '../helpers/refusal';
 import { createAccount } from '../helpers/create';
 
@@ -382,7 +383,7 @@ describe('PeriodicMovementService', () => {
     expect(periodicMovementService.getById(id)).toBeUndefined();
   });
 
-  it('reactivation snaps the cursor to the current month (no back-fill)', () => {
+  it('reactivation skips the dormant gap but generates the current month (KI-13)', () => {
     const start = monthsAgo(3);
     const id = Number(
       periodicMovementRepository.insert({
@@ -396,9 +397,27 @@ describe('PeriodicMovementService', () => {
     const cur = monthsAgo(0);
     const t = periodicMovementService.getById(id)!;
     expect(t.active).toBe(true);
+    // Day 1 is always due: this month's instance is created right away, and only that one.
     expect(t.lastCreatedMonth).toEqual(cur);
-    // and a generation run then produces nothing for the dormant gap
+    const instances = movementRepository.getByTemplate(id);
+    expect(instances.length).toBe(1);
+    expect(yearMonthOf(instances[0].date)).toEqual(cur);
     periodicMovementService.generateDueForAll();
+    expect(movementRepository.getByTemplate(id).length).toBe(1);
+  });
+
+  it('reactivation keeps a cursor already on the current month', () => {
+    const cur = monthsAgo(0);
+    const id = Number(
+      periodicMovementRepository.insert({
+        ...baseFields({ day: 1 }),
+        active: false,
+        startMonth: monthsAgo(2),
+        lastCreatedMonth: cur,
+      }),
+    );
+    periodicMovementService.setActive(id, true);
+    expect(periodicMovementService.getById(id)!.lastCreatedMonth).toEqual(cur);
     expect(movementRepository.getByTemplate(id).length).toBe(0);
   });
 

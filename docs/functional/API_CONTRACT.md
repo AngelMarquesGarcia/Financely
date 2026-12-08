@@ -295,8 +295,9 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 
 `periodic:setActive`
 
-- **What it does:** Pauses/reactivates generation. Reactivating (`active: true`) **snaps the cursor
-  to the current month** — the dormant gap is never back-filled.
+- **What it does:** Pauses/reactivates generation. Reactivating (`active: true`) **moves the
+  cursor up to last month** (never back), so the dormant gap is never back-filled but this month's
+  instance is still generated: right away if it's due, by a later `runDue()` otherwise.
 - **Returns:** `Promise<boolean>`.
 - **Errors:** `NOT_FOUND` (PeriodicMovement), `FIELD_INVALID` (PeriodicMovement.active).
 

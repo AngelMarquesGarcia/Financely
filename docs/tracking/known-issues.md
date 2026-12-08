@@ -44,7 +44,6 @@ already solved or built were removed.
   are. Not blocking.
 - `KI-8` **Auto-overflow is one-way.** Lowering or deleting the income that caused an auto-transfer doesn't
   reverse it; the surplus stays moved.
-- `KI-9` **`getAvailableBudget` returns 0 for an envelope without a budget.**
 - `KI-10` **An overflow target created after the month gets nothing** (2026-12-07). The redirect's transfer
   can't be dated before either envelope's creation date (`DATE_BEFORE_START`), so it's dated the
   later of the month's first day and both creation dates; when that falls after the month (the
@@ -54,6 +53,8 @@ already solved or built were removed.
 
 - `KI-11` **An account with movements can't be deleted** (2026-11-24): `movements.account_id` has no
   `ON DELETE CASCADE`, so the delete fails as `CONSTRAINT_VIOLATION`. Not verified by a test.
+  2026-12-08: no hurry; revisit account deletion when its frontend is built. Leaning: keep the
+  database refusing it, so the movements have to be deleted first, deliberately.
 
 ### Periodic movements
 
@@ -62,18 +63,9 @@ already solved or built were removed.
   service and triggers), but not the other side: a periodic catch-up generating a tentative for a
   month before confirmed ones isn't refused, since refusing it would stop the generation. Reachable
   by booking confirmed movements in a month before the catch-up runs for earlier ones.
-- `KI-13` **Reactivating a periodic movement also skips the current month.** `setActive(id, true)` sets the
-  cursor to the current month, which means "this month's instance already exists". The dormant gap
-  isn't back-filled (as intended), but this month's instance isn't generated either, even if it's
-  not due yet; the user has to create it early by hand. Setting the cursor to the previous month
-  instead would keep the gap unfilled and still generate this month's. Found 2026-11-28.
 - `KI-14` **Idea: instantiate periodic movements from the create-movement window.** Something like an
   "Instantiate periodic movement" button, so catching the app up at the start of the month can all
   be done from one window. For future consideration.
-
-### Import
-
-- `KI-15` **The import file picker opens before the tentative guard runs.**
 
 ---
 

@@ -34,6 +34,8 @@ function pickSavePath(event, title: string, defaultName: string): string | undef
 export function registerImportExportHandlers(): void {
   handle(Channels.IMPORT_EXPORT_PREVIEW, (event, arg: { targetAccountId: number }) => {
     const accountId = validId(arg?.targetAccountId, 'Account');
+    // Refuse before the file picker opens, as the export does before its save dialog.
+    importExportService.assertNoPendingTentatives(accountId);
     const filePath = pickOpenPath(event, 'Import movements from CSV');
     if (!filePath) return null;
     const content = fs.readFileSync(filePath, 'utf8');
