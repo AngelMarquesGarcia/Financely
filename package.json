@@ -1,6 +1,6 @@
 {
   "name": "financely_orchestrator_projectd",
-  "version": "0.0.75",
+  "version": "0.0.76",
   "main": "dist/main/main.js",
   "scripts": {
     "start": "npm run compile:electron && run-p --race start:angular start:electron-serve",
@@ -12,6 +12,9 @@
     "compile:electron": "npm --prefix electron run build",
     "start:angular": "npm --prefix angular run start",
     "start:electron-serve": "wait-on tcp:4200 && npm --prefix electron run start:serve",
+    "start:sandbox": "npm run compile:electron && run-p --race start:angular start:electron-sandbox",
+    "start:electron-sandbox": "wait-on tcp:4200 && npm --prefix electron run start:sandbox",
+    "sandbox:reset": "node -e \"require('fs').rmSync('sandbox', { recursive: true, force: true })\"",
     "start:electron-local": "npm run compile:angular && npm --prefix electron run start:local",
     "predebug": "npm run predebug:angular && npm run predebug:electron",
     "predebug:angular": "npm --prefix angular run start:dev",

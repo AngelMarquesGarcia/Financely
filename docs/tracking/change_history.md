@@ -1017,3 +1017,8 @@ Primer paso de 1.5 (una entidad cada vez).
 ### Abrir otra página cierra los diálogos
 
 - Una guarda en la ruta raíz (`closeOverlaysGuard`) cierra, al abrir otra página, la alerta, confirmación o petición de datos abierta (como si se cancelara) y el modal abierto. Si el modal tiene cambios sin guardar, pregunta antes, y quedarse con los cambios cancela la navegación. Los avisos (toasts y popups) se quedan.
+
+### Fondo de los campos y base de datos de pruebas
+
+- **Campos de texto:** el input de spartan usa el fondo de campo del tema (`--field`, blanco en Café) en vez de uno transparente; los de los diálogos siguen con el suyo (`--dlg-field`).
+- **`npm run start:sandbox`:** arranca la app como `npm start` pero con una carpeta de datos aparte, `sandbox/` en el proyecto (ignorada por git), para probar cosas sin tocar la base de datos real; `npm run sandbox:reset` la borra. La carpeta se fija en `electron/config/sandbox.ts`, que `main.ts` importa lo primero: los repositorios abren la base de datos al importarse, así que fijarla después no sirve (la primera prueba creó la base de datos en la carpeta de siempre).

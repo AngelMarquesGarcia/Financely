@@ -310,6 +310,8 @@ Husky's `prepare` script wires up Git hooks automatically on `npm install` in th
 | `npm run start:old`                  | Same, with the old frontend (`angular_old/`)                          |
 | `npm run start:local`                | Compile both, then start Electron pointing at the local file:// build |
 | `npm run start:electron-local`       | Same as above but skips recompiling Electron                          |
+| `npm run start:sandbox`              | Like `npm start`, on a throwaway database in `sandbox/` (gitignored)  |
+| `npm run sandbox:reset`              | Delete `sandbox/`, so the next sandbox run starts empty               |
 | `npm run compile`                    | Build Angular (dev) + Electron                                        |
 | `npm run compile:angular`            | Only Angular dev build                                                |
 | `npm run compile:electron`           | Only esbuild for the main process                                     |
@@ -340,22 +342,24 @@ Husky's `prepare` script wires up Git hooks automatically on `npm install` in th
 
 ### `electron/` (main process)
 
-| Script                  | What it does                                       |
-| ----------------------- | -------------------------------------------------- |
-| `npm run build`         | esbuild one-shot → `../dist/main`                  |
-| `npm run build:watch`   | esbuild watch mode                                 |
-| `npm run type-check`    | `tsc --noEmit`                                     |
-| `npm start`             | `electron .`                                       |
-| `npm run start:serve`   | `electron . --serve` (loads from `localhost:4200`) |
-| `npm run start:local`   | `electron . --local` (loads from `dist/renderer`)  |
-| `npm test`              | Jest one-shot                                      |
-| `npm run test:watch`    | Jest watch                                         |
-| `npm run test:coverage` | Jest with coverage report                          |
+| Script                  | What it does                                           |
+| ----------------------- | ------------------------------------------------------ |
+| `npm run build`         | esbuild one-shot → `../dist/main`                      |
+| `npm run build:watch`   | esbuild watch mode                                     |
+| `npm run type-check`    | `tsc --noEmit`                                         |
+| `npm start`             | `electron .`                                           |
+| `npm run start:serve`   | `electron . --serve` (loads from `localhost:4200`)     |
+| `npm run start:local`   | `electron . --local` (loads from `dist/renderer`)      |
+| `npm run start:sandbox` | `electron . --serve --sandbox-db` (data in `sandbox/`) |
+| `npm test`              | Jest one-shot                                          |
+| `npm run test:watch`    | Jest watch                                             |
+| `npm run test:coverage` | Jest with coverage report                              |
 
 ### Most-used commands
 
 ```bash
 npm start              # full dev environment (renderer + main, with hot reload on the renderer)
+npm run start:sandbox  # the same on a throwaway database (sandbox/), to try things without touching yours
 npm test               # all unit tests
 npm run e2e            # E2E suite
 npm run lint           # full repo lint

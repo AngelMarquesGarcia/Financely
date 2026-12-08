@@ -111,8 +111,6 @@ Define which pages the app has and what each holds, to know which components are
 - Dashboard still has ~60 raw hex values (component SCSS, `utils.ts` palette, `dashboard-data.ts`,
   stat card) and old shapes (16px radius, shadows). Replace them with the theme tokens when the
   dashboard moves to spartan (below). The legacy tokens in `styles.scss` already alias the palette.
-- Inputs: point spartan's input at `--field` (white background); today it's transparent. With the
-  dashboard's move to spartan, when its forms are built.
 - Modals: the frame is built (`modals.md`). Next, replace the dashboard's stand-ins:
   `window.confirm` (Cancel / Skip) with `NotificationService.confirm`, the stat card's built-in modal,
   the movement list's hand-made "Multiple" tooltip.
@@ -145,7 +143,6 @@ Define which pages the app has and what each holds, to know which components are
   balances add up to 50, not 100.").
 - Navbar: replaces the dashboard's temporary month stepper; account and filter selectors.
 - Import the user's Excel data (CSVs in the July stash on `main`; never imported).
-- Optional `start:sandbox` npm script that runs the app against a throwaway database.
 - Creating skills and detailed `CLAUDE.md` files to optimize the workflow (2026-12-03, reworded
   2026-12-06), e.g. folder `CLAUDE.md` files so work in `electron/repository/` or
   `electron/services/` points to the rules and their enforcement doc, and to keeping its write paths

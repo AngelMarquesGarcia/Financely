@@ -1,3 +1,6 @@
+// First: the repositories open the database when they're imported, so the sandbox's data folder
+// must be set before any of them is.
+import './config/sandbox';
 import { DatabaseService } from './repository/database.service';
 import { registerMovementHandlers } from './ipc/movements.handler';
 import { registerPeriodicMovementHandlers } from './ipc/periodic-movements.handler';

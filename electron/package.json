@@ -1,6 +1,6 @@
 {
   "name": "electron_test_project",
-  "version": "0.0.75",
+  "version": "0.0.76",
   "description": "Test angular-electron project to see how it all works",
   "license": "ISC",
   "author": "Ángel Marqués",
@@ -10,6 +10,7 @@
     "start": "electron .",
     "start:local": "electron . --local",
     "start:serve": "electron . --serve",
+    "start:sandbox": "electron . --serve --sandbox-db",
     "build": "node esbuild.config.mjs",
     "build:watch": "node esbuild.config.mjs --watch",
     "type-check": "tsc -p tsconfig.json --noEmit",
