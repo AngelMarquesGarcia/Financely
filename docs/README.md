@@ -529,11 +529,12 @@ Runs locally before every commit:
 ```sh
 npm --prefix angular run test:run
 npm --prefix electron run test
-npm version patch --no-git-tag-version
-git add package.json
+# only on develop:
+npm version patch --no-git-tag-version   # root, angular/ and electron/ get the same version
+git add package.json …                   # and the lock files
 ```
 
-This means **every commit** runs the unit tests and bumps the patch version. The bumped `package.json` is staged into the same commit, so there are no separate "chore: bump version" commits in history. The hook is installed automatically by Husky on `npm install` (root `package.json` has `"prepare": "husky"`).
+**Every commit** runs the unit tests; only commits on `develop` bump the patch version, so a feature branch squash-merged into it counts as one patch. The bumped `package.json` is staged into the same commit, so there are no separate "chore: bump version" commits in history. The hook is installed automatically by Husky on `npm install` (root `package.json` has `"prepare": "husky"`).
 
 When a hook step fails, the commit is aborted — fix the failing tests and try again.
 
@@ -579,11 +580,11 @@ Builds and releases:
 
 ### Versioning model summary
 
-| Trigger        | Action           | By          |
-| -------------- | ---------------- | ----------- |
-| Local commit   | Bump **patch**   | Husky       |
-| PR to `main`   | Bump **minor**   | CI bot      |
-| Push to `main` | Tag + GH Release | CI workflow |
+| Trigger             | Action           | By          |
+| ------------------- | ---------------- | ----------- |
+| Commit on `develop` | Bump **patch**   | Husky       |
+| PR to `main`        | Bump **minor**   | CI bot      |
+| Push to `main`      | Tag + GH Release | CI workflow |
 
 Major bumps are intentional and manual.
 
