@@ -67,3 +67,5 @@ resources/personal/
 
 # Ephemeral notes on the current work
 docs/tracking/current-work.md
+# Temporary docs: plans, handoffs, discussion notes
+docs/temp/

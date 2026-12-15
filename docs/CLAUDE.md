@@ -23,8 +23,26 @@ Read [README.md](README.md) for the project structure, IPC architecture, scripts
 - **Terminology:** use the terms in the docs exactly (overlays: `functional/frontend/overlays.md`) and update the doc first when a meaning changes.
 - **Docs:** read [docs-guide.md](docs-guide.md) to know what each doc is for and what goes where, and keep each doc to its purpose (each states it at the top). In short: issues to fix this session go to `tracking/current-work.md`, postponed problems to `tracking/known-issues.md`, tasks for later to `tracking/next-steps.md`, decisions and their reasons to `tracking/change_history.md`, new pitfalls to the area's usage doc.
 - **Copying from `angular_old/`:** check the _Deprecated (angular_old)_ list (`KI-22`) in `tracking/known-issues.md` first, so its known problems aren't carried over.
-- **Commits:** only when asked. Before committing, check `tracking/next-steps.md` and update it (remove what's done, record what was decided or newly queued). Personal exported data (`resources/personal/`) is gitignored and must never be committed.
-- **Brief answers:** the user prefers them.
+- **Commits:** only when asked. **Never push without asking for confirmation first.** Before committing, check `tracking/next-steps.md` and update it (remove what's done, record what was decided or newly queued). Personal exported data (`resources/personal/`) is gitignored and must never be committed.
 - **Ports:** 4200 is the user's own `ng serve`; for previews use port 4300 (`angular-preview-4300` in `D:\Universidad\TFG\.claude\launch.json`).
 - **Electron testing safety:** when launching the Electron app to verify something, use `--user-data-dir=<scratch dir>` so the user's database (`%APPDATA%\electron_test_project\electron_database.db`) is never touched. Before attaching over CDP, check who owns ports 9223 (`main.ts` hardcodes `remote-debugging-port 9223`) and 4200; if they're the user's, don't attach. Only stop processes you started.
 - **1080p reminder:** the main development screen is 4K, most users are on 1080p. After building a new page or layout, remind the user to check it on the 1080p screen.
+
+---
+
+## Talking with the user
+
+How the user writes:
+
+- **Read the whole message before acting.** They think as they write, and a later line can overrule an earlier one ("Nevermind what I said at first").
+- **Lines starting with `>`** quote what they're answering; their reply is right below.
+- **"I'm thinking", "maybe", "I'm uncertain"** open a discussion: give an opinion, don't build it yet.
+- **Say so when you disagree or see a conflict,** before doing the work.
+
+How to answer (briefly, so it can be taken in at a glance):
+
+1. Quick questions and confirmations first ("is this right?", "make sure that…"), a line or two each.
+2. Then one block per topic, separated by `---`. Open each by restating the question briefly: the user may be back after days away.
+3. Last, the change summary and what's needed from the user, if anything.
+
+After a commit, sum up: what was committed, any issues along the way, what's left uncommitted, and any other issue noticed.
