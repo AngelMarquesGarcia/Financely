@@ -5,7 +5,7 @@ import { tables } from '../constants';
 export class CategoryRepository {
   private readonly db = DatabaseService.getInstance().db;
 
-  /** `isDefault` comes from the `defaults` row (docs/functional/rules-enforcement.md, _Defaults_). */
+  /** `isDefault` comes from the `defaults` row (docs/functional/backend/rules-enforcement.md, _Defaults_). */
   private readonly selectCols = `id, name, color, emoji,
     id = (SELECT category_id FROM ${tables.defaults}) as isDefault`;
   private readonly selectColsWithCount = `c.id, c.name, c.color, c.emoji,

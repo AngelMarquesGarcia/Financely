@@ -5,7 +5,7 @@ import { AppError, AppErrorCode } from '@shared/error-codes';
 import { movementRepository } from '../repository/movement-repository.service';
 import { checkText, existing } from './checks';
 
-/** The rules of a tag's own fields (docs/functional/rules.md, Tag). */
+/** The rules of a tag's own fields (docs/functional/backend/rules.md, Tag). */
 function checkFields(type: unknown, name: unknown, color: unknown, id: number | null): void {
   checkText(type, 'Tag', 'type');
   checkText(name, 'Tag', 'name');

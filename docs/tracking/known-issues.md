@@ -17,12 +17,12 @@ already solved or built were removed.
 ### Period summaries
 
 - `KI-1` **Three balance and deletion bugs, reproduced** (2026-11-18), described with their numbers in
-  `functional/period-summaries.md` (_Known bugs_): bare `catch {}` blocks that delete a summary on any
+  `functional/backend/period-summaries.md` (_Known bugs_): bare `catch {}` blocks that delete a summary on any
   error; a `MODIFIED` or new summary anchoring on a stale `DIRTY` predecessor (saved `CLEAN` with a
   wrong balance); a predecessor deleted while cleaning making the next month anchor on the starting
   balance. (A fourth, `periodSummary:create` not checking its period, was fixed on 2026-11-19.)
 - `KI-2` **After the rework: the app left open past the end of a month gets no rows for the new month**
-  until the next startup (`functional/period-summaries.md`, _Rework ideas_). Low priority, low
+  until the next startup (`functional/backend/period-summaries.md`, _Rework ideas_). Low priority, low
   impact; accepted for now. If it's ever needed: a main-process timer for the 1st plus Electron's
   `powerMonitor` `resume` event, or a check when the window regains focus.
 - `KI-3` **Budget/savings-cap snapshot logic isn't pure.** In `calculatePeriodSummary`
@@ -139,7 +139,7 @@ Issues that are solved but explain a decision someone might otherwise undo.
 Delete moved the envelope's allocations to the default, but the transfers' envelope foreign keys
 were `ON DELETE CASCADE`: its transfers vanished, changing the other envelope's balance, and its
 starting balance was lost. Now delete refuses an envelope in use (`ENVELOPE_IN_USE`, foreign keys
-`NO ACTION`), and the merge moves everything (`functional/technical-reference.md`, _Envelope
+`NO ACTION`), and the merge moves everything (`functional/backend/technical-reference.md`, _Envelope
 merge_).
 
 ### Account-level summaries and tag/category summaries (solved 2026-07-06)

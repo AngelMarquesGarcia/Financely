@@ -43,7 +43,7 @@ let descriptionSeq = 0;
 /**
  * The frame every modal is built on: header (title, optional description, ×), a body that scrolls
  * when it doesn't fit, and a footer. Open it with spartan's `BrnDialogService` (a template or a
- * component whose template is wrapped in `<app-modal>`). Usage: docs/functional/modals.md. Rules: docs/functional/overlays.md.
+ * component whose template is wrapped in `<app-modal>`). Usage: docs/functional/frontend/modals.md. Rules: docs/functional/frontend/overlays.md.
  *
  * Import `ModalImports` (the frame and `appModalFooter`).
  *
@@ -418,7 +418,7 @@ export class ModalComponent {
   }
 
   /**
-   * Another page is opening (docs/functional/overlays.md, _All overlays_): close the open modal
+   * Another page is opening (docs/functional/frontend/overlays.md, _All overlays_): close the open modal
    * without a result, asking first when it's `dirty`. Emits whether the page may open (false: the
    * user kept editing). True at once when no modal is open.
    */

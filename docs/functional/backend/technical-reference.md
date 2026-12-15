@@ -1,6 +1,6 @@
 # Financely — Technical Reference
 
-Low-level companion to [functional-overview.md](./functional-overview.md): data flow, schema, and the
+Low-level companion to [functional-overview.md](functional-overview.md): data flow, schema, and the
 non-obvious algorithms. Read the overview first for the _why_; this is the _how_.
 
 ## Architecture & data flow
@@ -163,7 +163,7 @@ Envelope split = `Food:12.50|Fun:3.00`. Tags = `type/name` items joined by `|` (
 ## Key invariants
 
 The full list, with codes, the writes that can break each rule and where it's enforced, is in
-[rules.md](./rules.md) (how each is enforced: [rules-enforcement.md](./rules-enforcement.md)).
+[rules.md](rules.md) (how each is enforced: [rules-enforcement.md](rules-enforcement.md)).
 
 - `sum(movement_envelope.amount) == movement.quantity_cents`.
 - `ending(P) = ending(P−1) + cashFlow(P) + netTransfers(P)`; balances identical with/without any

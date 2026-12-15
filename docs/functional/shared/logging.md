@@ -201,7 +201,7 @@ The last two can't come from the frontend: the movements come from the backend's
 filter by the period's account and envelope. `markDirty` finding no summary (every caller checks
 first) is `INTEGRITY_CHECK_FAILED` too, and so are the summary code's own account and envelope
 lookups (`buildSummary`, `startingBalanceFor`). Only the error codes changed: the summary engine's
-behaviour is left for its rework (`functional/period-summaries.md`), including the empty-period
+behaviour is left for its rework (`functional/backend/period-summaries.md`), including the empty-period
 throw that cleaning catches to delete a summary.
 
 `INTEGRITY_CHECK_FAILED` is for checks that guard against our own bugs. `DEFAULT_MISSING` is the

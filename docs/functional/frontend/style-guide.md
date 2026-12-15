@@ -4,7 +4,7 @@ Financely's visual rules in text form, for its two themes: **Café** (light: cre
 soft corners and shadows) and **Neon** (dark: night, ink, lime; square-ish corners, borders only).
 
 **The source of truth is the design**,
-`docs/functional/claude-design-style-guide/Style Guide (standalone).html` (edit `Style Guide.dc.html`
+`docs/functional/frontend/claude-design-style-guide/Style Guide (standalone).html` (edit `Style Guide.dc.html`
 and rebuild the standalone file from it; its theme switch shows either theme). This file must say the
 same thing. Its job is to give each value a name and a role, list what every theme uses for each role
 (so the same thing never gets two different colours), and write down the rules a mockup can't show.

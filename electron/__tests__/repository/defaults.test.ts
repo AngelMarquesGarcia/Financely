@@ -5,7 +5,7 @@ import * as path from 'path';
 
 /**
  * The defaults, as the database guarantees them: every row of the two _Guarantee_ tables in
- * docs/functional/rules-enforcement.md (_Defaults_), each tried with a raw write that bypasses the
+ * docs/functional/backend/rules-enforcement.md (_Defaults_), each tried with a raw write that bypasses the
  * services. The errors are read through fromSqliteError, as the IPC wrapper would.
  */
 

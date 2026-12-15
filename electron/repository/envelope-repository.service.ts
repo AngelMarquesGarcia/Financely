@@ -84,7 +84,7 @@ export class EnvelopeRepository {
 
   /**
    * Makes the envelope the only default of its account, which must exist. One transaction, in the
-   * order the checks need (docs/functional/rules-enforcement.md, _Writing order_): its savings cap
+   * order the checks need (docs/functional/backend/rules-enforcement.md, _Writing order_): its savings cap
    * and overflow target are cleared (a default never overflows), the old default unset, then it set.
    */
   setDefault(id: number, accountId: number): void {
@@ -128,7 +128,7 @@ export class EnvelopeRepository {
 
   /**
    * Merges envelope `fromId` (A) into `intoId` (B) and deletes A, in one transaction
-   * (docs/functional/technical-reference.md, _Envelope merge_; the checks are the service's). The
+   * (docs/functional/backend/technical-reference.md, _Envelope merge_; the checks are the service's). The
    * `'merge'` write flag lets B's FINAL starting balance and the transfers' envelopes change, and
    * the allocations be repointed one row at a time; it's cleared before the transaction ends.
    */
@@ -186,7 +186,7 @@ export class EnvelopeRepository {
   }
 
   /**
-   * The set rule on what the merge wrote (docs/functional/rules-enforcement.md, _The weak spot: set
+   * The set rule on what the merge wrote (docs/functional/backend/rules-enforcement.md, _The weak spot: set
    * rules_): every movement and periodic movement with a B allocation still adds up to its amount.
    */
   private recheckMergedSums(intoId: number): void {

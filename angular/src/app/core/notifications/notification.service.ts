@@ -43,7 +43,7 @@ const DIALOG_BACKDROP_CLASS = 'bg-backdrop! backdrop-blur-none!';
 
 /**
  * The app's preset overlays: Alert, Confirm and Prompt (blocking dialogs) and toasts and popups.
- * API: docs/functional/notification-service.md. Terms and rules: docs/functional/overlays.md.
+ * API: docs/functional/frontend/notification-service.md. Terms and rules: docs/functional/frontend/overlays.md.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {

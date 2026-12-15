@@ -1,7 +1,7 @@
 # Rules
 
 The rules the stored data must keep: what they are, not how they're enforced. How each is checked,
-and what to watch for while working on the code, is in [rules-enforcement.md](./rules-enforcement.md).
+and what to watch for while working on the code, is in [rules-enforcement.md](rules-enforcement.md).
 
 - **[Rules by entity](#rules-by-entity):** each entity's fields with their rules, like a SQL table
   definition, then the rules that span several fields under _General_.
@@ -262,7 +262,7 @@ Never edited, only created and deleted: every field is FINAL.
 maxSavingsCents)`.
 - (proposed) Every account and envelope has a summary for every month from its creation date to the
   current month. Not a rule on a write (it depends on today's date): a duty at startup and creation.
-- Its values follow from the movements and transfers: [period-summaries.md](./period-summaries.md), _Derived values_.
+- Its values follow from the movements and transfers: [period-summaries.md](period-summaries.md), _Derived values_.
 - This whole section depends on the period summaries rework, which may stop storing summaries
   (`period-summaries.md`, _Rework ideas_, _Rules to settle_).
 

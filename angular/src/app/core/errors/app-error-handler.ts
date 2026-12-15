@@ -25,14 +25,14 @@ const IGNORED_FRONTEND_ERRORS: ErrorRule[] = [];
  * for Angular's default ErrorHandler, and provideBrowserGlobalErrorListeners() sends it errors thrown
  * outside Angular's code too (e.g. an Observable subscribed without an `error:` callback).
  *
- * Logs every error that reaches it (docs/functional/logging.md):
+ * Logs every error that reaches it (docs/functional/shared/logging.md):
  * - an AppError at its severity's level, to DevTools only (the backend already logged it);
  * - any other error at `error`, also sent to the main log unless IGNORED_FRONTEND_ERRORS matches.
  * Then shows it:
  * - an AppError (a backend call failed) always, as notifyError shows it;
  * - a frontend error (generic text) only if NOTIFIABLE_FRONTEND_ERRORS says so;
  * - in dev builds, every other frontend error too, prefixed `Dev:`.
- * See docs/functional/error-handling.md.
+ * See docs/functional/shared/error-handling.md.
  */
 @Injectable()
 export class AppErrorHandler implements ErrorHandler {

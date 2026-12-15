@@ -138,7 +138,7 @@ So reads write: any read can recompute, update or delete rows.
 
 The checks in step 3 can't fail today: the movements come from queries that already filter by the
 period's account and envelope. (Until 2026-11-19 they, and the empty period, threw
-`INCORRECT_PARAMETERS`; `functional/logging.md`, _Integrity checks_.)
+`INCORRECT_PARAMETERS`; `functional/shared/logging.md`, _Integrity checks_.)
 
 `recalculateForPeriod` and `recalculateFromMovement` recompute eagerly, but **only the tests call
 them**.
@@ -303,7 +303,7 @@ channels that take a period from the frontend, and nothing checked the account a
 exists and belongs to that account (`NOT_FOUND` on the Envelope, a missing membership). The lookups
 further in (`buildSummary`, `startingBalanceFor`) then can't fail from a request, so a missing
 account or envelope there is `INTEGRITY_CHECK_FAILED` (the _Not found_ rule in
-`functional/logging.md`). The check is in the handlers, not in `create` itself: internal callers
+`functional/shared/logging.md`). The check is in the handlers, not in `create` itself: internal callers
 pass periods built from stored movements, and one test builds a movement whose envelope is in
 another account (`known-issues.md`: movement create doesn't check that).
 
@@ -385,4 +385,4 @@ To design after the logging commit. Not decided.
   (`getByPeriod` creates a missing one, or the frontend asks for it after a 404). Creating on read is
   a read that writes, the same thing lazy cleaning does.
 - **Errors:** no throwing as a signal (an empty period becomes a return value), no bare catches;
-  internal checks throw `INTEGRITY_CHECK_FAILED` with a message (`functional/logging.md`).
+  internal checks throw `INTEGRITY_CHECK_FAILED` with a message (`functional/shared/logging.md`).

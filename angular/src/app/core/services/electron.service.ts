@@ -15,7 +15,7 @@ import type { DevFailure } from '@shared/interfaces';
 import type { MovementFilter } from '@shared/types';
 
 /**
- * RxJS wrapper over the contextBridge API (see docs/functional/API_CONTRACT.md). Grows as screens need
+ * RxJS wrapper over the contextBridge API (see docs/functional/backend/API_CONTRACT.md). Grows as screens need
  * it. Entities arrive as plain `*T` objects (the wire format); every method that returns entities
  * rebuilds their domain classes (`X.from`), so the renderer always gets `Movement`, `Account`… with
  * their methods.
@@ -30,7 +30,7 @@ export class ElectronService {
    * envelope (IpcResult). Unwrapping happens on the Promise itself, so it runs once whether or not
    * anyone subscribes: on success the Observable emits the data; on failure it errors with an
    * AppError rebuilt from the code, severity, details and reason the backend sent. A subscriber's `error:` callback
-   * gets it; with no subscriber, the global ErrorHandler does (docs/functional/error-handling.md).
+   * gets it; with no subscriber, the global ErrorHandler does (docs/functional/shared/error-handling.md).
    * Calls start right away, not on subscribe.
    */
   private call<T>(request: Promise<IpcResult<T>>): Observable<T>;

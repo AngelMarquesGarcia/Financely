@@ -12,7 +12,7 @@ import {
 import { describeValue, isStack } from './log-format';
 
 /**
- * The main process's logging, a thin layer over electron-log (docs/functional/logging.md). Only this
+ * The main process's logging, a thin layer over electron-log (docs/functional/shared/logging.md). Only this
  * file imports electron-log: everything else uses `Logger`.
  *
  * - Outputs: the terminal console and, when the app is packaged or launched with `--log-file`, a

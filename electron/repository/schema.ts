@@ -1,6 +1,6 @@
 /** `id` → its default envelope's `default_for`, checked at COMMIT: an account can't exist without a
  *  default envelope, so it's created together with one, in one transaction
- *  (docs/functional/rules-enforcement.md, _Defaults_). Whether it's the default account is in
+ *  (docs/functional/backend/rules-enforcement.md, _Defaults_). Whether it's the default account is in
  *  `defaults`. */
 export const AccountSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT
@@ -81,7 +81,7 @@ export const MovementSchema = `
 
 /** A lightweight compound grouping its member movements (which reference it via `parent_id`). All
  *  members share `account_id` (FINAL); a cancelable compound additionally shares one envelope
- *  (triggers, docs/functional/rules-enforcement.md). `owner_year`/`owner_month` hold one `YearMonth`
+ *  (triggers, docs/functional/backend/rules-enforcement.md). `owner_year`/`owner_month` hold one `YearMonth`
  *  field, `ownerMonth` (both null: no owner, no stats re-attribution). */
 export const CompoundMovementSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -99,7 +99,7 @@ export const CompoundMovementSchema = `
 
 /** Per-envelope allocation for a movement. Every movement has ≥1 row; a split has several. The
  *  amounts sum to the movement's quantity_cents (a set rule: the service checks the input and the
- *  repository re-checks the rows it wrote; docs/functional/rules-enforcement.md). */
+ *  repository re-checks the rows it wrote; docs/functional/backend/rules-enforcement.md). */
 export const MovementEnvelopeSchema = `
   movement_id INTEGER NOT NULL REFERENCES movements(id) ON DELETE CASCADE,
   envelope_id INTEGER NOT NULL REFERENCES envelopes(id),
@@ -156,7 +156,7 @@ export const TransferSchema = `
 
 /** Flags a write the triggers let through: `'merge'` while an envelope merge runs (it changes a FINAL
  *  starting balance and repoints transfers). Set and cleared inside the merge's transaction, so it's
- *  always empty outside one (docs/functional/rules-enforcement.md, _FINAL fields_). */
+ *  always empty outside one (docs/functional/backend/rules-enforcement.md, _FINAL fields_). */
 export const WriteFlagsSchema = `
   name TEXT PRIMARY KEY
 `;

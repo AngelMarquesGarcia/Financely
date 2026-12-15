@@ -4,7 +4,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 
 /**
- * Opening another page closes every open dialog (docs/functional/overlays.md, _All overlays_): an
+ * Opening another page closes every open dialog (docs/functional/frontend/overlays.md, _All overlays_): an
  * alert, confirm or prompt closes as if cancelled, then the modal closes, after asking when it's
  * dirty; keeping the changes cancels the navigation. Toasts and popups stay: they're about what
  * just happened, wherever the user goes next. On the root route, so it runs for every page.

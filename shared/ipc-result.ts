@@ -18,6 +18,6 @@ export type IpcFailure = {
 /**
  * What every IPC call resolves to (the envelope). The backend's `handle()` builds it
  * (electron/ipc/ipc-utils.ts); the renderer's ElectronService unwraps it, giving the data or
- * throwing an AppError. See docs/functional/error-handling.md.
+ * throwing an AppError. See docs/functional/shared/error-handling.md.
  */
 export type IpcResult<T> = IpcSuccess<T> | IpcFailure;

@@ -13,7 +13,7 @@ Goal: a complete, tested domain behind the IPC boundary, before investing in the
 1. **Plan and spec first.** The features and their order lived in a development plan and a unified
    spec (_Especificación unificada_) in the author's notes vault, by version (v0.1, v0.2…). Features
    with non-obvious rules got their own spec, written before the code, with the use cases, the
-   options considered, the options discarded and why (e.g. `functional/CompoundMovement-spec.md`).
+   options considered, the options discarded and why (e.g. `functional/backend/CompoundMovement-spec.md`).
    Decisions taken while implementing were numbered and recorded (compound movements: D1–D16).
 2. **One feature at a time, through every layer.** Shared types and domain classes (`shared/`) →
    schema → repository → service with its validation (`AppErrorCode`) → IPC handler and preload.
@@ -28,9 +28,9 @@ Goal: a complete, tested domain behind the IPC boundary, before investing in the
 5. **Record as you go.** Each session's changes and decisions went into the change history, with
    what was left over as next steps and known issues.
 6. **Close with reference docs.** When the backend was declared functionally complete (2026-07-10),
-   its state was written down as the reference for the frontend: `functional/functional-overview.md`
-   (what exists and its rules), `functional/technical-reference.md` (internals) and
-   `functional/API_CONTRACT.md` (every IPC method).
+   its state was written down as the reference for the frontend: `functional/backend/functional-overview.md`
+   (what exists and its rules), `functional/backend/technical-reference.md` (internals) and
+   `functional/backend/API_CONTRACT.md` (every IPC method).
 
 Backend changes after that point are small and driven by the frontend's needs (e.g. skipping a
 periodic's month, editing the default envelope's budget), and they update those three docs.
@@ -62,7 +62,7 @@ check them before copying anything from it.
 Close to the backend's way. The project's needs are discussed first; the interface (methods,
 parameters, results, rules) is then agreed and refined over several rounds; implementation starts only
 once every gap is closed and the interface has been reviewed and understood. `NotificationService` was
-built this way (`functional/overlays.md`, `functional/notification-service.md`).
+built this way (`functional/frontend/overlays.md`, `functional/frontend/notification-service.md`).
 
 ### Rules of thumb
 
@@ -70,11 +70,11 @@ built this way (`functional/overlays.md`, `functional/notification-service.md`).
   block for it. Its helm files (`angular/src/app/shared/ui/`) are ours and carry the theme; components
   are added only when a screen needs them.
 - **Agree before building.** For shared pieces (overlays so far), terminology, rules and API
-  signatures are discussed and written down first (`functional/overlays.md`, then the usage doc), and
+  signatures are discussed and written down first (`functional/frontend/overlays.md`, then the usage doc), and
   implemented after review. Terms in code, docs and conversation mean what the docs say.
 - **Design file as the visual source of truth.** Looks are settled in the Claude Design style guide
-  (`functional/claude-design-style-guide/`), then copied to `angular/src/tailwind.css` as tokens.
-  Components use roles and `type-*` utilities, never raw values; `functional/style-guide.md` says the
+  (`functional/frontend/claude-design-style-guide/`), then copied to `angular/src/tailwind.css` as tokens.
+  Components use roles and `type-*` utilities, never raw values; `functional/frontend/style-guide.md` says the
   same in text.
 - **Dev-only test pages.** Each shared area gets a page under `/test/<area>` (e.g. `/test/overlays`)
   to try every variant and behaviour, in every theme.

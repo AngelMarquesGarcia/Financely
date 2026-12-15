@@ -654,7 +654,7 @@ describe('MovementService — tentative instances, confirm and the previous-mont
   });
 });
 
-describe('MovementService — the rules (docs/functional/rules.md, Movement)', () => {
+describe('MovementService — the rules (docs/functional/backend/rules.md, Movement)', () => {
   beforeEach(() => resetTestDb());
 
   const db = () => DatabaseService.getInstance().db;

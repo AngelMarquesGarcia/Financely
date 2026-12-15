@@ -5,7 +5,7 @@ import { Category } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import { checkText, duplicate, existing } from './checks';
 
-/** The rules of a category's own fields (docs/functional/rules.md, Category). */
+/** The rules of a category's own fields (docs/functional/backend/rules.md, Category). */
 function checkFields(name: unknown, id: number | null): void {
   checkText(name, 'Category', 'name');
   const sameName = categoryRepository.getIdByName(name as string);

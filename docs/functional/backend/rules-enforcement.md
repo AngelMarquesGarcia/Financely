@@ -1,6 +1,6 @@
 # Enforcing the rules
 
-How the rules in [rules.md](./rules.md) are checked, and what to pay attention to while working on
+How the rules in [rules.md](rules.md) are checked, and what to pay attention to while working on
 the code that writes. The rules themselves (what exists, which fields they bind) are in `rules.md`;
 this file is the how. Written 2026-12-03 from `invariants-v1.md` and `invariants-v2.md` (deleted
 2026-12-07) as the proposal; implemented 2026-12-06 to 2026-12-07, and kept as the reference.

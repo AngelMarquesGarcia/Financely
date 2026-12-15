@@ -5,9 +5,9 @@ process exposes to the Angular renderer. It exists so the frontend work that's a
 be planned against a precise picture of what the backend actually offers today — every method,
 its parameters, its return value, when to call it, and every error it can throw.
 
-For the _why_ behind these entities and rules, read [functional-overview.md](./functional-overview.md)
+For the _why_ behind these entities and rules, read [functional-overview.md](functional-overview.md)
 first. For internal algorithms (dirty-state machine, compound re-attribution, periodic generation),
-read [technical-reference.md](./technical-reference.md). This document only covers the **wire
+read [technical-reference.md](technical-reference.md). This document only covers the **wire
 contract** — what crosses the IPC boundary.
 
 ## How to read this document
@@ -16,11 +16,11 @@ contract** — what crosses the IPC boundary.
   Every call returns a `Promise` (it's `ipcRenderer.invoke` underneath), even where the table below
   just shows the resolved type for brevity.
 - **Source of truth locations:** channel names in
-  [`electron/ipc/channels.ts`](../electron/ipc/channels.ts), renderer-facing signatures in
-  [`electron/preload.ts`](../electron/preload.ts), the documented interfaces in
-  [`shared/interfaces.ts`](../shared/interfaces.ts), wire DTOs in
-  [`shared/types.ts`](../shared/types.ts), error codes in
-  [`shared/error-codes.ts`](../shared/error-codes.ts).
+  [`electron/ipc/channels.ts`](../../../electron/ipc/channels.ts), renderer-facing signatures in
+  [`electron/preload.ts`](../../../electron/preload.ts), the documented interfaces in
+  [`shared/interfaces.ts`](../../../shared/interfaces.ts), wire DTOs in
+  [`shared/types.ts`](../../../shared/types.ts), error codes in
+  [`shared/error-codes.ts`](../../../shared/error-codes.ts).
 - **Money:** every `*Cents` field is an integer number of cents. Never floats.
 - **Dates:** `Date` objects cross the IPC boundary as real JS `Date` instances (structured clone
   supports `Date` and `Map` natively — the preload layer passes them through untouched). Always
@@ -34,11 +34,11 @@ contract** — what crosses the IPC boundary.
 
 ## Error handling contract
 
-Full flow in [`error-handling.md`](error-handling.md). Every handler is registered with `handle()`
-([`electron/ipc/ipc-utils.ts`](../electron/ipc/ipc-utils.ts)):
+Full flow in [`error-handling.md`](../shared/error-handling.md). Every handler is registered with `handle()`
+([`electron/ipc/ipc-utils.ts`](../../../electron/ipc/ipc-utils.ts)):
 
 - Every method below resolves to an envelope, `IpcResult<T>`
-  ([`shared/ipc-result.ts`](../shared/ipc-result.ts)): `{ ok: true, data }` with the return value
+  ([`shared/ipc-result.ts`](../../../shared/ipc-result.ts)): `{ ok: true, data }` with the return value
   described, or `{ ok: false, code, severity, details?, reason? }`. It never rejects. Each method's
   **Returns** is the `data`. `ElectronService` unwraps it: the data, or an `AppError` with that code,
   severity, details and reason (`error-handling.md`, _Error details_).
@@ -47,7 +47,7 @@ Full flow in [`error-handling.md`](error-handling.md). Every handler is register
 - **Ids:** every id passed as an argument (not inside an entity) must be a positive integer, or the
   call fails with `ID_INVALID` (details: the entity, `id`, the value), before anything else runs.
 - Services throw `new AppError(AppErrorCode.X)`; `code` is one of the `AppErrorCode` values below
-  ([`shared/error-codes.ts`](../shared/error-codes.ts)), `severity` its default from
+  ([`shared/error-codes.ts`](../../../shared/error-codes.ts)), `severity` its default from
   `ERROR_SEVERITY` unless the throw set one.
 - A raw `better-sqlite3` constraint failure the service didn't pre-check is mapped to a code: a
   duplicate becomes `DUPLICATE`, a missing required field `FIELD_REQUIRED`, a foreign key pointing at
@@ -83,7 +83,7 @@ Full flow in [`error-handling.md`](error-handling.md). Every handler is register
 
 ## Movements (`window.movements`)
 
-The atomic income/expense record. See [`MovementT`](../shared/types.ts).
+The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 
 ### `create(accountId, name, concept, quantityCents, isPositive, date, categoryId, envelopeIdMap, additionalNotes, isAnomalous)`
 
@@ -149,7 +149,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   month, or split actually changed (a metadata-only edit — category, notes, anomalous flag — refreshes
   the period's mirror without re-chaining). Re-checks overflow redirect if the stored movement is
   confirmed positive income. Refreshes the parent compound's owner-month stats if parented.
-- **⚠️ Known discrepancy:** the handler ([`electron/ipc/movements.handler.ts`](../electron/ipc/movements.handler.ts))
+- **⚠️ Known discrepancy:** the handler ([`electron/ipc/movements.handler.ts`](../../../electron/ipc/movements.handler.ts))
   calls `movementService.update(...)` as a statement, **discarding the returned boolean** — the IPC
   call always resolves to `undefined`, not the `boolean` the `Movements` interface declares. Do not
   branch on this call's resolved value; refetch (`getById`/`getAll`) to confirm the write.
@@ -164,7 +164,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
   - `COMPOUND_ANOMALY_CHILD_CONFLICT` — tried to un-flag `isAnomalous` while the parent compound is anomalous.
   - `COMPOUND_CHILD_SPLIT` — tried to turn a compound child into a multi-envelope split.
   - `COMPOUND_CANCELABLE_MULTI_ENVELOPE` — tried to change a cancelable-compound child's envelope.
-- **Known issue (see [known-issues.md](../tracking/known-issues.md)):** if the movement's _stored_ period has no summary row
+- **Known issue (see [known-issues.md](../../tracking/known-issues.md)):** if the movement's _stored_ period has no summary row
   (seed/legacy data), the dirty-mark call throws — this path isn't guarded like `deleteMany` is.
 
 ### `delete(id)`
@@ -229,7 +229,7 @@ The atomic income/expense record. See [`MovementT`](../shared/types.ts).
 
 ## Periodic movements (`window.periodicMovements`)
 
-Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
+Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts).
 
 ### `create(template, tagIds)`
 
@@ -361,7 +361,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../shared/types.ts).
 
 ## Transfers (`window.transfers`)
 
-Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`TransferT`](../shared/types.ts).
+Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`TransferT`](../../../shared/types.ts).
 
 ### `create(fromEnvelopeId, toEnvelopeId, quantityCents, date, notes?)`
 
@@ -403,7 +403,7 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
 - **Returns:** `Promise<boolean>`.
 - **Errors:** `NOT_FOUND` (Transfer).
 - **Note:** deleting a transfer created by the auto-overflow redirect does **not** reverse the
-  original surplus movement — it's a one-way effect (see [known-issues.md](../tracking/known-issues.md)).
+  original surplus movement — it's a one-way effect (see [known-issues.md](../../tracking/known-issues.md)).
 
 ---
 
@@ -411,8 +411,8 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
 
 Lightweight statistical grouping of existing movements — never moves money. Two shapes: _grouping_
 (children stay individually canonical) and _cancelable_ (the group's net counts as one movement).
-See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
-[`CompoundMovement-spec.md`](./CompoundMovement-spec.md).
+See [`CompoundMovementT`](../../../shared/types.ts) and the design-decision record
+[`CompoundMovement-spec.md`](CompoundMovement-spec.md).
 
 ### `create(fields, existingChildIds, newChildren)`
 
@@ -430,7 +430,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
     month 0–11).
   - `existingChildIds: number[]` — ids of pre-existing movements to fold in.
   - `newChildren: NewCompoundChild[]` — movements to create fresh as members (single-envelope only,
-    non-tentative; see [`NewCompoundChild`](../shared/types.ts)).
+    non-tentative; see [`NewCompoundChild`](../../../shared/types.ts)).
 - **Returns:** `Promise<number | bigint>` — new compound id.
 - **Errors:**
   - `FIELD_REQUIRED` (CompoundMovement.name), `FIELD_INVALID` (CompoundMovement.isCancelable,
@@ -521,7 +521,7 @@ See [`CompoundMovementT`](../shared/types.ts) and the design-decision record
 
 ## Categories (`window.categories`)
 
-Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../shared/types.ts).
+Mandatory "what kind" label. Flat (no subcategories). See [`CategoryT`](../../../shared/types.ts).
 
 ### `create(name, color?, emoji?)`
 
@@ -565,7 +565,7 @@ exactly one). Errors: `NOT_FOUND` (no category with that id).
 
 ## Accounts (`window.accounts`)
 
-The top-level money pool. See [`AccountT`](../shared/types.ts).
+The top-level money pool. See [`AccountT`](../../../shared/types.ts).
 
 ### `create(name, creationDate, startingBalance, envelopes, description?)`
 
@@ -632,7 +632,7 @@ exactly one). Errors: `NOT_FOUND` (no account with that id).
 
 ## Envelopes (`window.envelopes`)
 
-A named bucket inside an account. See [`EnvelopeT`](../shared/types.ts).
+A named bucket inside an account. See [`EnvelopeT`](../../../shared/types.ts).
 
 ### `create(name, accountId, creationDate, startingBalance?, budgetCents?, maxSavingsCents?, overflowsTo?)`
 
@@ -668,7 +668,7 @@ must be 0 (or left out): only the envelopes created with their account have one.
 
 - **What it does:** Updates an envelope's fields. On success, re-stamps the budget/max-savings
   snapshot onto the **current month's** summary only (past months stay frozen at their old cap;
-  future existing months are _not_ retroactively re-stamped either — see [known-issues.md](../tracking/known-issues.md)).
+  future existing months are _not_ retroactively re-stamped either — see [known-issues.md](../../tracking/known-issues.md)).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
   - `NOT_FOUND`.
@@ -729,7 +729,7 @@ one: `rules-enforcement.md`, _Defaults_). Clears the new default's `maxSavingsCe
 
 ## Tags (`window.tags`)
 
-Optional free "context" label, many-per-movement. See [`TagT`](../shared/types.ts).
+Optional free "context" label, many-per-movement. See [`TagT`](../../../shared/types.ts).
 
 ### `create(type, name, color)`
 
@@ -782,11 +782,11 @@ or the movement).
 ## Settings (`window.settings`)
 
 App preferences, stored via `electron-store` (**not** SQLite — survives a DB wipe/restore). See
-[`AppSettings`](../shared/types.ts).
+[`AppSettings`](../../../shared/types.ts).
 
 ### `getAll()`
 
-`settings:get` — `Promise<AppSettings>` — `{ useDefaultDate, defaultDate, colorOrder, categoryIcons }`. Defaults are seeded from [`shared/defaults.ts`](../shared/defaults.ts) on first read.
+`settings:get` — `Promise<AppSettings>` — `{ useDefaultDate, defaultDate, colorOrder, categoryIcons }`. Defaults are seeded from [`shared/defaults.ts`](../../../shared/defaults.ts) on first read.
 
 ### `save(partial)`
 
@@ -805,7 +805,7 @@ App preferences, stored via `electron-store` (**not** SQLite — survives a DB w
 Stored monthly `(account, envelope|null, year, month)` snapshots — the aggregation engine. Normally
 **fully automatic**: created/updated/deleted as a side effect of movement/transfer mutations (see
 functional-overview's automatic-effects table). The methods below are the direct read/write surface;
-several are for advanced/maintenance use rather than routine UI flows. See [`PeriodSummaryT`](../shared/types.ts).
+several are for advanced/maintenance use rather than routine UI flows. See [`PeriodSummaryT`](../../../shared/types.ts).
 
 ### `create(period)`
 
@@ -890,7 +890,7 @@ several are for advanced/maintenance use rather than routine UI flows. See [`Per
 ## Import / Export (`window.importExport`)
 
 CSV import/export of movements (Financely's own light format — not bank-CSV column mapping, which
-is deferred). See [`MovementDraftT` / `ImportResultT`](../shared/types.ts) and the format spec in
+is deferred). See [`MovementDraftT` / `ImportResultT`](../../../shared/types.ts) and the format spec in
 technical-reference.md.
 
 ### `previewImport(targetAccountId)`
@@ -907,7 +907,7 @@ technical-reference.md.
 - **Use when:** The user picks "Import CSV" — always show the preview/issues UI before calling `commitImport`.
 - **Errors:**
   - `IMPORT_ACCOUNT_HAS_TENTATIVE` — the target account still has unreviewed tentative movements.
-    Note the ordering (see [known-issues.md](../tracking/known-issues.md)): the native file picker opens _before_
+    Note the ordering (see [known-issues.md](../../tracking/known-issues.md)): the native file picker opens _before_
     this guard runs (the guard is the first thing `previewImport` checks, but the IPC handler already
     opened the dialog and read the file by the time it calls into the service) — so the user can pick
     a file only to have it immediately rejected. Confirm/clear tentatives before offering the import flow.

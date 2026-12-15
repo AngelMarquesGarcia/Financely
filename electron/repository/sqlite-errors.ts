@@ -4,7 +4,7 @@ import { tables } from '../constants';
 /**
  * Turns the errors SQLite raises when it refuses a write into AppErrors, so a rule the database
  * enforces arrives with the same code and details as when a service checks it
- * (docs/functional/rules-enforcement.md, _Mapping its errors to codes_):
+ * (docs/functional/backend/rules-enforcement.md, _Mapping its errors to codes_):
  *
  * - A trigger's `RAISE` text, or a named `CHECK`'s name, is `CODE:Entity.field` (or `CODE`, or
  *   `CODE:Entity`): that code, with the entity and field as its detail.
@@ -76,7 +76,7 @@ const ENTITY: Record<string, string> = {
 const FIELD: Record<string, string> = {
   [tables.movementEnvelopes]: 'envelopeIdMap',
   [tables.periodicMovementEnvelopes]: 'envelopeIdMap',
-  // Computed from is_default (docs/functional/rules-enforcement.md, _Defaults_).
+  // Computed from is_default (docs/functional/backend/rules-enforcement.md, _Defaults_).
   [`${tables.envelopes}.default_for`]: 'isDefault',
   // A year and a month stored as two columns, one YearMonth field.
   [`${tables.compoundMovements}.owner_year`]: 'ownerMonth',

@@ -298,4 +298,4 @@ Known traps; check these first when something behaves oddly.
 
 ## Known issues
 
-Accepted edge cases are in [known-issues.md](../tracking/known-issues.md) (Frontend → Notifications).
+Accepted edge cases are in [known-issues.md](../../tracking/known-issues.md) (Frontend → Notifications).

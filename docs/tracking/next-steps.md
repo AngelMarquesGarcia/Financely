@@ -29,7 +29,7 @@ See the end of `style-guide.md`: navigation layout. The light-paper contrast iss
 
 ### Period summaries rework
 
-Next. Fix bugs 1–3 in `functional/period-summaries.md` (_Known bugs_; 4 is fixed) and
+Next. Fix bugs 1–3 in `functional/backend/period-summaries.md` (_Known bugs_; 4 is fixed) and
 maybe simplify the engine: its _Rework ideas_ (drop lazy cleaning, no gaps in the chain, when a
 summary is created). Design the plan first, in that doc. Update `technical-reference.md` (_Period
 summary engine_) and `README.md`'s `dirtyState` description to match.
@@ -58,7 +58,7 @@ First question of the rework (2026-11-28): whether summaries are stored at all, 
 
 ### Enforcing the rules
 
-Done 2026-12-07 (how: `functional/rules-enforcement.md`). Left over:
+Done 2026-12-07 (how: `functional/backend/rules-enforcement.md`). Left over:
 
 - The `PERIODSUMMARY_*` codes, the summaries' named `CHECK`s and
   `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`: with the period summaries rework (above).
@@ -96,7 +96,7 @@ applies them together, maybe through a few bulk create/update endpoints. It woul
 summaries are created or recalculated: today every movement write creates or dirties its summary;
 in a batch that could wait until the end, or until the period is viewed (the frontend loading a
 period's summary, getting none, and asking for it to be created). Settle with the period summary
-rework (`functional/period-summaries.md`).
+rework (`functional/backend/period-summaries.md`).
 
 ### Overlay details still open
 
@@ -148,7 +148,7 @@ Define which pages the app has and what each holds, to know which components are
   `electron/services/` points to the rules and their enforcement doc, and to keeping its write paths
   up to date.
 - Low priority, a side goal rather than a step: once the logging has been used for a while, review
-  the error classification in `functional/logging.md`: each code's kind, and whether `content`
+  the error classification in `functional/shared/logging.md`: each code's kind, and whether `content`
   errors (severity `warning`) should be logged at `warn` instead of `info`. A single throw can
   override the severity in the meantime.
 
@@ -169,7 +169,7 @@ Problems in the old frontend, now `angular_old/`. Not to be worked on: they go a
 anything from `angular_old/`**, so the problem isn't brought along.
 
 - **Doesn't work against the current backend** (since 2026-11-17): IPC calls now resolve to an
-  `IpcResult` envelope (`functional/error-handling.md`), while its `ElectronService` and
+  `IpcResult` envelope (`functional/shared/error-handling.md`), while its `ElectronService` and
   `ErrorReporter` expect bare values and rejected calls. `npm run start:old` type-checks with errors
   and fails at runtime. Its error handling (`ErrorReporter.toast()`) is superseded.
 
@@ -189,6 +189,6 @@ anything from `angular_old/`**, so the problem isn't brought along.
 - **`MovementFormComponent` and `MovementsComponent` load data separately:** the form re-fetches
   categories, envelopes and tags in its `ngOnInit`, duplicating the container's fetches.
 - **`ModalComponent` vs `DialogService`:** never resolved there. The new frontend has neither: modals
-  use `<app-modal>` (`functional/modals.md`).
+  use `<app-modal>` (`functional/frontend/modals.md`).
 - **ESLint `!= null` in `period-summary-card.component.html`:** `@angular-eslint/template/eqeqeq`
   forbids `!= null`.

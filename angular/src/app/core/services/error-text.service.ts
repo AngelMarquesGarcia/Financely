@@ -78,7 +78,7 @@ type Template = (details: ErrorDetail[], reason?: string) => string | null;
 
 /**
  * Message templates for the codes whose errors carry details: one per code, so the same error always
- * reads the same (docs/functional/error-handling.md, _Error details_). A template returns null when
+ * reads the same (docs/functional/shared/error-handling.md, _Error details_). A template returns null when
  * the details it needs are missing (a foreign key's error names nothing); the code's text is used
  * then.
  */

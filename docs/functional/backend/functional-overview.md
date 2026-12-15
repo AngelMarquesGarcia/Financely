@@ -2,9 +2,9 @@
 
 A local, single-user desktop budgeting app (Angular + Electron + SQLite). One `.sqlite` file per
 install; no network. This document is the high-level map of **what exists, what its rules are, and
-what happens automatically vs. by hand**. For internals see [technical-reference.md](./technical-reference.md);
-every rule with its code is in [rules.md](./rules.md), and how each is enforced in
-[rules-enforcement.md](./rules-enforcement.md).
+what happens automatically vs. by hand**. For internals see [technical-reference.md](technical-reference.md);
+every rule with its code is in [rules.md](rules.md), and how each is enforced in
+[rules-enforcement.md](rules-enforcement.md).
 
 ## Core conventions
 
@@ -226,7 +226,7 @@ templates, marking anomalies, importing/exporting — is **manual**.
 
 ## Known issues
 
-Tracked in [known-issues.md](../tracking/known-issues.md) (Backend).
+Tracked in [known-issues.md](../../tracking/known-issues.md) (Backend).
 
 ---
 
@@ -235,7 +235,7 @@ Tracked in [known-issues.md](../tracking/known-issues.md) (Backend).
 - **Rules engine** — auto-categorization/assignment, tentative inbox from rules, preview, priority,
   rule-from-movement. (The tentative/confirm plumbing already exists.)
 - **Bank-CSV import** — column mapping, duplicate detection, reconciliation, per-bank profiles, drag-drop.
-- **Visualizations** — treemap, Sankey, balance line, heatmap, stacked bars, waterfall (Plotly). What's next is in [next-steps.md](../tracking/next-steps.md).
+- **Visualizations** — treemap, Sankey, balance line, heatmap, stacked bars, waterfall (Plotly). What's next is in [next-steps.md](../../tracking/next-steps.md).
 - **Statistics/forecast** — auto-anomaly detection (>2σ), end-of-month forecast, savings goals, budget alerts.
 - **Envelope extras** — notional vs. real balance, exclude-envelope-from-total, month-close snapshots/rollover.
 - **Data/model** — audit log / soft delete, subcategories (`parent_id`), possible category↔tag unification.

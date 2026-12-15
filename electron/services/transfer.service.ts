@@ -9,7 +9,7 @@ import { dateToISO, isoToDate } from '../repository/date-utils';
 import { checkDate, checkInteger, checkNotBeforeStart, existing, referenceInvalid } from './checks';
 
 /**
- * A new transfer's rules (docs/functional/rules.md, Transfer); there's no update, every field is
+ * A new transfer's rules (docs/functional/backend/rules.md, Transfer); there's no update, every field is
  * FINAL. Its account is the source envelope's, so both envelopes are in it once they match.
  */
 function checkFields(

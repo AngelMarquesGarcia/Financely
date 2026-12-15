@@ -247,7 +247,7 @@ export class MovementRepository {
 
   /** Guard source: does any tentative movement exist in this account for the given month? */
   /**
-   * The set rules on what was just written (docs/functional/rules-enforcement.md, _The weak spot: set
+   * The set rules on what was just written (docs/functional/backend/rules-enforcement.md, _The weak spot: set
    * rules_): at least one allocation, adding up to the movement's amount. The service checked the
    * input; this checks the rows, in the same transaction.
    */

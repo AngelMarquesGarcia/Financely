@@ -25,7 +25,7 @@ const CONSOLE: Record<LogLevel, (...data: unknown[]) => void> = {
 };
 
 /**
- * The renderer's logger (docs/functional/logging.md). Each class or module creates its own, once,
+ * The renderer's logger (docs/functional/shared/logging.md). Each class or module creates its own, once,
  * with its scope: `private readonly log = new Logger('AccountPage')`. Named by hand: class names
  * are minified in production builds. Anyone can use it; any entry is prefixed `(AccountPage)`.
  *

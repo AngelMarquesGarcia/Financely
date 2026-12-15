@@ -175,7 +175,7 @@ export class PeriodSummaryRepository {
 
   /**
    * Marks the envelope's summaries from (year, month) on MODIFIED, so they're recomputed on read
-   * (an envelope merge: docs/functional/technical-reference.md, _Envelope merge_).
+   * (an envelope merge: docs/functional/backend/technical-reference.md, _Envelope merge_).
    */
   markModifiedFrom(envelopeId: number, year: number, month: number): void {
     this.db

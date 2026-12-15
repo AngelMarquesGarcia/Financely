@@ -120,7 +120,7 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
 
       <section class="flex flex-col gap-4">
         <p class="type-caption">
-          NotificationService. API: docs/functional/notification-service.md.
+          NotificationService. API: docs/functional/frontend/notification-service.md.
         </p>
 
         <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
@@ -224,7 +224,7 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
       <section class="flex flex-col gap-4">
         <p class="type-caption">
           Modal frame (app-modal), opened with spartan's BrnDialogService. Usage:
-          docs/functional/modals.md.
+          docs/functional/frontend/modals.md.
         </p>
         <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
           <span class="type-label">Looks</span>
@@ -345,7 +345,7 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
       <section class="flex flex-col gap-4">
         <p class="type-caption">
           Tooltips, popovers and hover cards: spartan's, restyled with theme roles. Rules:
-          docs/functional/overlays.md.
+          docs/functional/frontend/overlays.md.
         </p>
         <div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
           <span class="type-label">Tooltips · open after 300ms, on hover or keyboard focus</span>

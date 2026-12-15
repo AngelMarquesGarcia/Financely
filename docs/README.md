@@ -16,7 +16,7 @@ use them) and `tracking/` (what was done and what's left).
 | `README.md`                  | This file: project structure, stack, setup, scripts, IPC architecture, testing, quality, workflows, build, conventions                                        |
 | `CLAUDE.md`                  | Instructions for Claude: project context, rules and the user's standing requests                                                                              |
 | `methodology.md`             | How the project is built: the backend's method and the frontend's (sketch → components → page)                                                                |
-| **functional/**              |                                                                                                                                                               |
+| **functional/backend/**      |                                                                                                                                                               |
 | `functional-overview.md`     | Backend domain: entities, their rules, what happens automatically, deferred features                                                                          |
 | `technical-reference.md`     | Backend internals: data flow, schema, period summary engine, splits, overflow, periodic generation, compound re-attribution, CSV, invariants                  |
 | `rules.md`                   | The rules: each entity's fields with their rules, then every code with its rule (the inventory); _integrity, not intent_; today's codes → new; open questions |
@@ -24,9 +24,11 @@ use them) and `tracking/` (what was done and what's left).
 | `API_CONTRACT.md`            | The IPC API: every `window.*` method with its parameters, behaviour and errors                                                                                |
 | `period-summaries.md`        | How period summaries are created, kept up to date (dirty states, lazy cleaning) and deleted, with sequence diagrams and known bugs                            |
 | `CompoundMovement-spec.md`   | Spec for compound movements: concept, use cases, decisions, implementation (Spanish)                                                                          |
+| **functional/shared/**       |                                                                                                                                                               |
 | `communication-flow.md`      | Step by step (and as a sequence diagram), what happens when the renderer calls the backend                                                                    |
 | `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                                            |
 | `logging.md`                 | How the app logs: outputs, flags, format, levels, error faults, which errors get recorded, the loggers                                                        |
+| **functional/frontend/**     |                                                                                                                                                               |
 | `overlays.md`                | Overlays: components, terminology, rules and decisions                                                                                                        |
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
@@ -87,7 +89,7 @@ angular/
 │   │   │   └── test/                             # Dev-only test pages, /test/<area> (e.g. overlays/)
 │   │   ├── shared/
 │   │   │   ├── components/                       # Our reusable components
-│   │   │   │   ├── modal/                        # <app-modal> frame (see functional/modals.md)
+│   │   │   │   ├── modal/                        # <app-modal> frame (see functional/frontend/modals.md)
 │   │   │   │   ├── bar-chart/, pie-chart/
 │   │   │   │   ├── movement-list/, period-summary-card/, stat-card/
 │   │   │   │   ├── select-menu/
@@ -103,7 +105,7 @@ angular/
 │   ├── testing/
 │   │   └── fixtures.ts                           # Shared test fixtures
 │   ├── environments/
-│   ├── tailwind.css                              # Theme tokens (palettes, roles per theme): see functional/style-guide.md
+│   ├── tailwind.css                              # Theme tokens (palettes, roles per theme): see functional/frontend/style-guide.md
 │   ├── styles.scss                               # Global styles and legacy tokens (aliased to the palette)
 │   └── vitest.setup.ts                           # Vitest environment bootstrap
 ├── angular.json                                  # Build outputs to ../dist/renderer
@@ -370,7 +372,7 @@ npm run format         # apply Prettier
 
 ## Electron / IPC architecture
 
-The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. All communication with the main process flows through Electron's IPC, with the **preload script** acting as the security boundary. What happens step by step during a call, with a sequence diagram, is in `functional/communication-flow.md`; failures and logging in `functional/error-handling.md`.
+The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. All communication with the main process flows through Electron's IPC, with the **preload script** acting as the security boundary. What happens step by step during a call, with a sequence diagram, is in `functional/shared/communication-flow.md`; failures and logging in `functional/shared/error-handling.md`.
 
 ```
 [ Angular component ]
@@ -406,11 +408,11 @@ The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. A
 - **`preload.ts`** — Runs in a privileged context with access to both `ipcRenderer` and the renderer's `window`. Uses `contextBridge.exposeInMainWorld()` to publish a typed surface (`window.movements`, `window.categories`, etc.) and nothing else. The renderer cannot reach IPC any other way.
 - **`ipc/channels.ts`** — Single source of truth for channel names. Both `preload.ts` and the handlers import from here, so there is no string typo class of bug.
 - **`ipc/*.handler.ts`** — Bind a channel to a service function. Each handler receives `IpcMainInvokeEvent` plus the typed payload, calls the service, returns the result. Handlers should remain thin — keep logic in services.
-- **`ipc/ipc-utils.ts`** — `handle(channel, fn)` is the only way to register a handler: it runs the handler in one database transaction (opt out with `{ transaction: false }`), wraps the result in an `IpcResult` envelope and turns thrown errors into `{ ok: false, code, severity, details?, reason? }` (SQLite constraint errors → the code they map to, via `repository/sqlite-errors.ts`; anything unexpected → `UNKNOWN`, logged). `validId`/`validIds` check every id argument (`ID_INVALID`). See `functional/error-handling.md`.
+- **`ipc/ipc-utils.ts`** — `handle(channel, fn)` is the only way to register a handler: it runs the handler in one database transaction (opt out with `{ transaction: false }`), wraps the result in an `IpcResult` envelope and turns thrown errors into `{ ok: false, code, severity, details?, reason? }` (SQLite constraint errors → the code they map to, via `repository/sqlite-errors.ts`; anything unexpected → `UNKNOWN`, logged). `validId`/`validIds` check every id argument (`ID_INVALID`). See `functional/shared/error-handling.md`.
 - **`services/*.service.ts`** — Validation and business logic (delete-with-reassign, default enforcement, input validation). No Electron dependency; easy to test.
 - **`repository/*.service.ts`** — SQL queries only. Services delegate all DB access here. The repository layer exposes typed methods; raw `Database` access is only needed for transactions.
 - **`shared/interfaces.ts`** — Defines the IPC contract (`Movements`, `Categories`, `Accounts`, `Envelopes`, `Tags`, `Settings`…) as the renderer receives it: every method resolves to an `IpcResult<T>` envelope (`shared/ipc-result.ts`). The renderer imports these to type `window.*` (via `angular/src/app/types/global.d.ts`). Nothing checks that a handler really returns that type: it's kept in sync by hand.
-- **`angular/.../core/services/error-text.service.ts`** — Turns an `AppErrorCode` into readable text. `ElectronService` unwraps every envelope (the data, or an `AppError`); callers handle errors, and `core/errors/app-error-handler.ts` catches what they don't. See `functional/error-handling.md`.
+- **`angular/.../core/services/error-text.service.ts`** — Turns an `AppErrorCode` into readable text. `ElectronService` unwraps every envelope (the data, or an `AppError`); callers handle errors, and `core/errors/app-error-handler.ts` catches what they don't. See `functional/shared/error-handling.md`.
 
 **Adding a new IPC call:**
 
