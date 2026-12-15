@@ -1,9 +1,16 @@
 # Known issues
 
-Problems we know about and haven't fixed, ideas recorded so they aren't lost, and closed issues that
-changed a decision. Each entry says whether it's **accepted** (won't be fixed) or still open.
-Each open entry has an id (`KI-n`) so other docs can point at it: a new entry takes the next
-number, and ids aren't reused or renumbered.
+> **Purpose:** a record of the issues, bugs, gaps and problems found but whose fix was postponed.
+> Some will be fixed eventually; some are accepted as mostly harmless and won't be.
+>
+> - Each entry says whether it's **accepted** (won't be fixed) or still open.
+> - Each entry has an id (`KI-n`) so other docs can point at it: a new entry takes the next number,
+>   and ids aren't reused or renumbered.
+> - **A fixed issue is removed**, so the file doesn't bloat. Exceptions: when the user says so, or
+>   when the issue is big enough or has a decision attached (these go to _Closed_).
+> - Not tasks: those go to `next-steps.md`. Issues to fix this session go to `current-work.md`.
+>
+> Full definitions: `docs-guide.md`.
 
 Gathered on 2026-11-15 from `change_history.md` ("Known Issues" and "Recomendaciones de mayor
 alcance"), `functional-overview.md`, `style-guide.md`, `notification-service.md` and the README.
@@ -63,9 +70,6 @@ already solved or built were removed.
   service and triggers), but not the other side: a periodic catch-up generating a tentative for a
   month before confirmed ones isn't refused, since refusing it would stop the generation. Reachable
   by booking confirmed movements in a month before the catch-up runs for earlier ones.
-- `KI-14` **Idea: instantiate periodic movements from the create-movement window.** Something like an
-  "Instantiate periodic movement" button, so catching the app up at the start of the month can all
-  be done from one window. For future consideration.
 
 ---
 
@@ -116,17 +120,42 @@ Accepted edge cases; not to be fixed.
 
 ---
 
-## Broader recommendations
+## Testing
 
-Recorded so they aren't lost; none is blocking. (From the July change history.)
+- `KI-21` **The Playwright CRUD test is disabled.** `smoke-crud.spec.ts` is marked `test.fixme`. The
+  real fix is running Playwright against the full Electron app, or mocking the `contextBridge` in
+  Playwright's setup for the `ng serve` context. (From the July change history.)
 
-- `KI-21` **i18n.** The backend already reports errors as `AppErrorCode`s, not text, so the frontend decides
-  every user-facing string. Missing: a translation library (e.g. `ngx-translate` or `transloco`), the
-  text catalogues, and routing every user-facing string (error texts included) through it.
-- `KI-22` **Confirm account deletion by typing its name.** Important to avoid accidental destructive deletes
-  (cascades to envelopes, movements and tags).
-- `KI-23` **Bulk editing of "this month's movements", excluding budgets from the total, keyboard shortcuts:**
-  parking lot.
+---
+
+## Deprecated (angular_old)
+
+- `KI-22` **Problems in the old frontend, now `angular_old/`.** Accepted: not to be worked on; they go
+  away when `angular_old/` is deleted, once the new frontend has matured. **Check this list before
+  copying anything from `angular_old/`**, so the problem isn't brought along.
+  - **Doesn't work against the current backend** (since 2026-11-17): IPC calls now resolve to an
+    `IpcResult` envelope (`functional/shared/error-handling.md`), while its `ElectronService` and
+    `ErrorReporter` expect bare values and rejected calls. `npm run start:old` type-checks with errors
+    and fails at runtime. Its error handling (`ErrorReporter.toast()`) is superseded.
+  - **`DataTableComponent` and `FilterPanelComponent`** (from the 2026-05-14 audit): never extracted;
+    `MovementsListComponent` was the only caller of the filter shell.
+  - **Showing relationships in lists (partial):** only the Accounts page has a `StatCard` strip (from
+    `Accounts.getStats()`); Categories and Envelopes would need their own IPC endpoints with SQL
+    aggregates.
+  - **`FormFieldComponent`:** only `AccountFormComponent` uses it; the other four forms
+    (`movement-form`, `envelope-form`, `category-form`, `tag-form`) repeat the
+    `.form__group + .form__label + .form__error` triple.
+  - **Lint errors:** `confirm-dialog/confirm-dialog.component.html` (autofocus),
+    `modal/modal.component.html` (click without keyup/keydown), `testing/mock-electron.service.ts`
+    (`_`-prefixed variables flagged as unused).
+  - **No manual smoke test** was ever done (bulk delete, autocomplete, quick-create, stats strip,
+    `EntitySelect` in the envelope form).
+  - **`MovementFormComponent` and `MovementsComponent` load data separately:** the form re-fetches
+    categories, envelopes and tags in its `ngOnInit`, duplicating the container's fetches.
+  - **`ModalComponent` vs `DialogService`:** never resolved there. The new frontend has neither: modals
+    use `<app-modal>` (`functional/frontend/modals.md`).
+  - **ESLint `!= null` in `period-summary-card.component.html`:** `@angular-eslint/template/eqeqeq`
+    forbids `!= null`.
 
 ---
 

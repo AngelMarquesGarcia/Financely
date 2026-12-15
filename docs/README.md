@@ -8,26 +8,27 @@ The project started from an Angular + Electron + SQLite template. The backend is
 
 ## Documentation
 
-Project-wide docs sit in `docs/`; the rest are sorted into `functional/` (what things are and how to
-use them) and `tracking/` (what was done and what's left).
+Project-wide docs sit in `docs/`; the rest are sorted into `functional/` (what the app offers and how
+it works, by `backend/`, `frontend/` and `shared/`) and `tracking/` (what was done, what's being done
+and what's left). A more detailed explanation of each doc, and of what goes where, is in
+[docs-guide.md](docs-guide.md).
 
 | Doc                          | What it has                                                                                                                                                   |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `README.md`                  | This file: project structure, stack, setup, scripts, IPC architecture, testing, quality, workflows, build, conventions                                        |
 | `CLAUDE.md`                  | Instructions for Claude: project context, rules and the user's standing requests                                                                              |
-| `methodology.md`             | How the project is built: the backend's method and the frontend's (sketch → components → page)                                                                |
+| `methodology.md`             | How we work: sessions, workflows per kind of task with their skills, rules of thumb                                                                           |
+| `docs-guide.md`              | What each doc is for, what it holds and what it doesn't; where something goes                                                                                 |
+| `skills.md`                  | The project's skills: what each is for, when it runs, who starts it                                                                                           |
+| `temp/`                      | Temporary files: plans, handoffs, discussion notes (gitignored)                                                                                               |
 | **functional/backend/**      |                                                                                                                                                               |
 | `functional-overview.md`     | Backend domain: entities, their rules, what happens automatically, deferred features                                                                          |
 | `technical-reference.md`     | Backend internals: data flow, schema, period summary engine, splits, overflow, periodic generation, compound re-attribution, CSV, invariants                  |
 | `rules.md`                   | The rules: each entity's fields with their rules, then every code with its rule (the inventory); _integrity, not intent_; today's codes → new; open questions |
 | `rules-enforcement.md`       | How the rules are enforced and what to watch for: set rules (the weak spot), per-code checks, SQLite behaviour and error mapping, defaults, write paths       |
 | `API_CONTRACT.md`            | The IPC API: every `window.*` method with its parameters, behaviour and errors                                                                                |
-| `period-summaries.md`        | How period summaries are created, kept up to date (dirty states, lazy cleaning) and deleted, with sequence diagrams and known bugs                            |
+| `period-summaries.md`        | How period summaries are created, kept up to date (dirty states, lazy cleaning) and deleted, with sequence diagrams, known bugs and the rework                |
 | `CompoundMovement-spec.md`   | Spec for compound movements: concept, use cases, decisions, implementation (Spanish)                                                                          |
-| **functional/shared/**       |                                                                                                                                                               |
-| `communication-flow.md`      | Step by step (and as a sequence diagram), what happens when the renderer calls the backend                                                                    |
-| `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                                            |
-| `logging.md`                 | How the app logs: outputs, flags, format, levels, error faults, which errors get recorded, the loggers                                                        |
 | **functional/frontend/**     |                                                                                                                                                               |
 | `overlays.md`                | Overlays: components, terminology, rules and decisions                                                                                                        |
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
@@ -35,10 +36,15 @@ use them) and `tracking/` (what was done and what's left).
 | `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                                               |
 | `style-guide.md`             | Visual rules for the Café and Neon themes: tokens, every colour role per theme, type, spacing, shape, components, writing                                     |
 | `claude-design-style-guide/` | The design file (`.dc.html`, its standalone build and `support.js`): the visual source of truth                                                               |
+| **functional/shared/**       |                                                                                                                                                               |
+| `communication-flow.md`      | Step by step (and as a sequence diagram), what happens when the renderer calls the backend                                                                    |
+| `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                                            |
+| `logging.md`                 | How the app logs: outputs, flags, format, levels, error faults, which errors get recorded, the loggers                                                        |
 | **tracking/**                |                                                                                                                                                               |
-| `change_history.md`          | Dated log of changes and decisions, append-only (Spanish; the reference for the report)                                                                       |
-| `next-steps.md`              | Pending decisions and queued work, in order                                                                                                                   |
-| `known-issues.md`            | Known problems, broader recommendations, and closed issues that explain a decision                                                                            |
+| `change_history.md`          | History of the work: decisions, options considered and why; one entry per unit of work, append-only (Spanish; the diary for the report)                       |
+| `current-work.md`            | The current session's task and the issues to fix before it closes (ephemeral, gitignored)                                                                     |
+| `known-issues.md`            | Bugs, gaps and problems whose fix was postponed (`KI-n`), and closed issues that explain a decision                                                           |
+| `next-steps.md`              | What to do after the current task: _Order_, each step expanded, pending decisions, queued work                                                                |
 
 ---
 

@@ -1,18 +1,77 @@
-# Next steps & open issues
+# Next steps
 
-Working list of decisions and work still pending. Remove items once they're done or decided (record
-lasting decisions in `overlays.md`, `style-guide.md` or the relevant doc). Known problems and broader
-ideas are in `known-issues.md`.
+> **Purpose:** the next steps: tasks to be done once the current task is complete. With one session
+> per task, what the next sessions will work on.
+>
+> - **_Order_ is the main section:** what to do after the current task, in order. Each item is
+>   expanded below it: a brief explanation and a link when it has its own doc, in full when it
+>   doesn't. Iterative, generic items need no detailed entry.
+> - **Detached from the current task.** What's linked to it goes to `current-work.md`. A detached
+>   task small enough not to need its own session: ask the user whether to take it up now (then it
+>   goes to `current-work.md`), reminding them of this distinction (`docs-guide.md`, _Current work
+>   or next steps?_).
+> - **Optional metrics**, set by the user only (left out otherwise): _priority_ (how important),
+>   _impact_ (how much it changes the app), _scale_ (a simple fix, a feature, a rework…).
+> - **Not bugs, gaps or issues:** those go to `known-issues.md`. If the user asks for one to go here,
+>   remind them of the purpose of `known-issues.md`, `next-steps.md` and `current-work.md`; if they
+>   still want it here, do it.
+> - Remove items once done or decided; lasting decisions go to the relevant doc.
+>
+> Full definitions: `docs-guide.md`.
 
 ## Order
 
-- **Done 2026-12-07: enforcing the rules** (the implementation plan, deleted when finished; each
-  step is in `change_history.md`, 06/12 and 07/12). Every rule in `rules.md` is enforced except the
-  period summaries' (with their rework) and the gaps listed in `rules-enforcement.md`, _Gaps_. What's
-  left of it: _Enforcing the rules_ below.
-- **Now: reassess** what comes next (the period summaries rework, or the frontend).
-- **Not this iteration:** the period summaries rework. The dashboard (apply the themes, redesign its
-  components, build their expanded versions), then more pages.
+1. **Period summaries rework.**
+2. **Update the dashboard.**
+3. **Redefine the docs, skills and workflow.** In progress (2026-12-08, `current-work.md`).
+4. **Reduce the backlog.** Iterative.
+5. **Define and implement new pages.**
+
+### 1. Period summaries rework
+
+Fix the engine's known bugs and maybe simplify it. The bugs, the ideas and what else goes with it
+(codes, IPC surface) are in `functional/backend/period-summaries.md`: _Known bugs_, _Rework ideas_,
+_Also part of the rework_.
+
+### 2. Update the dashboard
+
+Bring the dashboard to the new style guide and the shared pieces:
+
+- Move its hand-built pieces (cards, buttons, selects) to spartan equivalents and the theme
+  variables. It still has ~60 raw hex values (component SCSS, `utils.ts` palette,
+  `dashboard-data.ts`, stat card) and old shapes (16px radius, shadows); the legacy tokens in
+  `styles.scss` already alias the palette.
+- Replace its stand-ins: `window.confirm` (Cancel / Skip) with `NotificationService.confirm`, the
+  stat card's built-in modal with `<app-modal>` (`modals.md`), the movement list's hand-made
+  "Multiple" tooltip with a themed one (`tooltips-popovers.md`).
+- Themes: `paper` (the current look) is the default in `index.html`; Café and Neon are in
+  `tailwind.css` and only the dev test pages switch to them. Make one of them the default, add a
+  theme setting, and delete `paper` (`style-guide.md` already describes Café and Neon).
+- Navbar: replaces the temporary month stepper; account and filter selectors.
+- Dev-only data buttons (e.g. on a `/test` page): "seed example data" and "delete all data"
+  (`window.database.seedExampleData()` / `dropAllTables()`). Only `angular_old`'s settings page had
+  them, and it no longer works against the backend. Postponed until the dashboard is refactored
+  (2026-12-08). Meanwhile, from the app's DevTools console, then reload:
+  `await database.seedExampleData()` to seed, `await database.dropAllTables()` to wipe (drops and
+  recreates the tables, empty).
+
+### 3. Redefine the docs, skills and workflow
+
+In progress: `current-work.md`. The docs' roles are in `docs-guide.md`.
+
+### 4. Reduce the backlog
+
+Iterative: fix entries from `known-issues.md` and the small items under _Work queued_.
+
+### 5. Define and implement new pages
+
+Define which pages the app has and what each holds, to know which components are needed. Known
+needs:
+
+- Envelope editing, so the default envelope's budget (editable in the backend) can be set.
+- Account and envelope UI for what the backend gained on 2026-12-07: create an account with its
+  envelopes (name and starting balance pairs, the first is the default), the creation dates, the
+  envelope merge, and delete only for an envelope nothing uses (`ENVELOPE_IN_USE` otherwise).
 
 ## Decisions pending
 
@@ -27,35 +86,6 @@ settings" in `overlays.md`; settle which one it is when the settings page is des
 See the end of `style-guide.md`: navigation layout. The light-paper contrast issue is kept in
 `known-issues.md`, with the alternative colours.
 
-### Period summaries rework
-
-Next. Fix bugs 1–3 in `functional/backend/period-summaries.md` (_Known bugs_; 4 is fixed) and
-maybe simplify the engine: its _Rework ideas_ (drop lazy cleaning, no gaps in the chain, when a
-summary is created). Design the plan first, in that doc. Update `technical-reference.md` (_Period
-summary engine_) and `README.md`'s `dirtyState` description to match.
-
-Its codes switch with it (`PERIODSUMMARY_NOT_FOUND`, `PERIODSUMMARY_ALREADY_EXISTS`,
-`PERIODSUMMARY_PERIOD_EMPTY`; `rules.md`, _From today's codes_), as do the summaries' named
-`CHECK`s and `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`.
-
-Its IPC surface too (checked 2026-12-07). `upsert` has no caller: it came with the first
-`PeriodSummary` commit (`53a3e59`) as part of a generic CRUD set, and only a test uses it. `update`
-is a raw overwrite of the whole row (no recompute, no checks), and its only real use is the notes,
-for which `PeriodSummaryService.editNotes` exists but isn't wired to a channel. Proposal: remove
-`upsert`, and replace `update` with a notes-only channel (`editNotes`). Also, `create` is typed
-`create(summary: PeriodSummaryT)` in `shared/interfaces.ts` and `preload.ts`, but the handler takes a
-`PeriodT` (it works because a summary carries the period's fields); `API_CONTRACT.md`'s
-`create(period)` is the right one.
-
-Creation dates and starting balances are no longer part of it (2026-12-06): they're done before,
-in _Order_ step 2; the rework picks up only their effect on summaries (`period-summaries.md`, _Rework
-ideas_). Starting balances (decided 2026-11-24 and 2026-11-28, `functional-overview.md`, _Envelope_)
-are final; account create takes its envelopes (done 2026-12-07). Converting existing data (the default envelope taking the account's starting
-balance) changes the first anchor of that envelope's summaries, so they'd need marking stale too.
-
-First question of the rework (2026-11-28): whether summaries are stored at all, or computed on read
-(`period-summaries.md`, _Rework ideas_).
-
 ### Enforcing the rules
 
 Done 2026-12-07 (how: `functional/backend/rules-enforcement.md`). Left over:
@@ -65,8 +95,6 @@ Done 2026-12-07 (how: `functional/backend/rules-enforcement.md`). Left over:
 - Withdrawn 2026-12-07: new entities carrying `id: null` (decided 2026-11-24 for a single `save` per
   repository, which was dropped). Inserts keep taking `Omit<T, 'id'>`.
 - Kept as decided 2026-11-24: movement tags stay separate writes (a movement doesn't hold its tags).
-- Transactions: review the services' and repositories' own transactions (now savepoints inside the
-  request's), and whether some belong in the service layer.
 - Possible later upgrade: the transaction wrapper runs the set-rule checks just before committing,
   limited to the rows that changed (triggers record them in a temporary table).
 - Dates in the future aren't a rule (2026-11-25: intent, not integrity); `PERIODIC_DATE_FUTURE` is
@@ -81,14 +109,6 @@ Today one service wraps every backend call. Proposal: one thin service per backe
 `shared/interfaces.ts` (movements, periodic movements, envelopes, accounts, categories, tags, period
 summaries…), e.g. under `core/api/`.
 
-### Domain classes in the backend
-
-The renderer half is done (2026-12-08): `ElectronService` rebuilds the domain classes from the `*T`
-wire objects (README, _Dual-representation pattern_). The backend still has the gap: handlers
-rebuild their inputs (`Period.from(period)`), but the repositories return plain `*T` rows, so
-services work on `MovementT` and helpers re-implement class methods (`basic-summary.ts`'s
-`amountForEnvelope` duplicates `Movement.amountFor`). Proposal: the repositories return the classes.
-
 ### Editing mode (a consideration for later)
 
 Not planned yet. A mode where the user enters a batch of changes (many movements, edits) and the app
@@ -102,93 +122,42 @@ rework (`functional/backend/period-summaries.md`).
 
 - Loading overlay (ATRA's `loading()` / `loaded()`): adopt or not.
 
-### Pages
-
-Define which pages the app has and what each holds, to know which components are needed.
-
 ## Work queued
 
-- Dashboard still has ~60 raw hex values (component SCSS, `utils.ts` palette, `dashboard-data.ts`,
-  stat card) and old shapes (16px radius, shadows). Replace them with the theme tokens when the
-  dashboard moves to spartan (below). The legacy tokens in `styles.scss` already alias the palette.
-- Modals: the frame is built (`modals.md`). Next, replace the dashboard's stand-ins:
-  `window.confirm` (Cancel / Skip) with `NotificationService.confirm`, the stat card's built-in modal,
-  the movement list's hand-made "Multiple" tooltip.
-- Dev test pages live under `/test/<area>` (dev-only): they check behaviour, not looks.
-  `/test/overlays` has every notification and modal look, size and behaviour, and a theme switch.
-- Tooltips, popovers and hover cards are themed (`tooltips-popovers.md`); the dashboard's hand-made
-  "Multiple" tooltip moves to one when the dashboard is migrated.
-- Themes: `paper` (the current look) is the default in `index.html`; Café and Neon are in
-  `tailwind.css` and only the dev test pages switch to them. When the dashboard moves to the new style
-  guide, make one of them the default, add a theme setting, and delete `paper` (`style-guide.md`
-  already describes Café and Neon).
-- Style-guide page (dev-only route `/style-guide`, not started): the in-app version of the design HTML,
-  i.e. foundations from `style-guide.md`, then the generic components. Scope: generic building blocks only, no domain
-  components.
-- Move the dashboard's hand-built pieces (cards, buttons, selects) to spartan equivalents and the
-  shared theme variables.
-- Envelope editing UI, so the default envelope's budget (now editable in the backend) can be set.
-- Account and envelope UI for what the backend gained on 2026-12-07: create an account with its
-  envelopes (name and starting balance pairs, the first is the default), the creation dates, the
-  envelope merge, and delete only for an envelope nothing uses (`ENVELOPE_IN_USE` otherwise).
-- Dev-only data buttons in the new frontend (e.g. on a `/test` page): "seed example data" and
-  "delete all data" (`window.database.seedExampleData()` / `dropAllTables()`). Only `angular_old`'s
-  settings page had them, and it no longer works against the backend. Postponed until the dashboard
-  is refactored (2026-12-08). Meanwhile, from the app's DevTools console, then reload:
-  `await database.seedExampleData()` to seed, `await database.dropAllTables()` to wipe (drops and
-  recreates the tables, empty).
+Smaller tasks, not in _Order_ (step 4 takes them up).
+
+- **Transactions review.** Review the services' and repositories' own transactions (now savepoints
+  inside the request's), and whether some belong in the service layer.
+- **Domain classes in the backend.** The renderer half is done (2026-12-08): `ElectronService`
+  rebuilds the domain classes from the `*T` wire objects (README, _Dual-representation pattern_).
+  The backend still has the gap: handlers rebuild their inputs (`Period.from(period)`), but the
+  repositories return plain `*T` rows, so services work on `MovementT` and helpers re-implement
+  class methods (`basic-summary.ts`'s `amountForEnvelope` duplicates `Movement.amountFor`).
+  Proposal: the repositories return the classes.
+- Style-guide page (dev-only route `/style-guide`, not started): the in-app version of the design
+  HTML, i.e. foundations from `style-guide.md`, then the generic components. Scope: generic building
+  blocks only, no domain components.
 - Optional, only if the fixed text proves confusing (2026-12-08: adequate for now):
   `SPLIT_SUM_MISMATCH` on a create (account with its envelopes, a new movement) has no id, so the
   frontend falls back to the fixed text; give its template a variant without the id ("The starting
   balances add up to 50, not 100.").
-- Navbar: replaces the dashboard's temporary month stepper; account and filter selectors.
 - Import the user's Excel data (CSVs in the July stash on `main`; never imported).
-- Creating skills and detailed `CLAUDE.md` files to optimize the workflow (2026-12-03, reworded
-  2026-12-06), e.g. folder `CLAUDE.md` files so work in `electron/repository/` or
-  `electron/services/` points to the rules and their enforcement doc, and to keeping its write paths
-  up to date.
 - Low priority, a side goal rather than a step: once the logging has been used for a while, review
   the error classification in `functional/shared/logging.md`: each code's kind, and whether `content`
   errors (severity `warning`) should be logged at `warn` instead of `info`. A single throw can
   override the severity in the meantime.
 
-## Carried over from the July change history
+## Ideas
 
-Ported from the "Pasos siguientes" section of `change_history.md` (translated).
+Not planned; recorded so they aren't lost. Moved from `known-issues.md` on 2026-12-08.
 
-### Still open
-
-- **Playwright CRUD test with IPC:** `smoke-crud.spec.ts` is marked `test.fixme`. The real fix is
-  running Playwright against the full Electron app, or mocking the `contextBridge` in Playwright's
-  setup for the `ng serve` context.
-
-### Deprecated (angular_old)
-
-Problems in the old frontend, now `angular_old/`. Not to be worked on: they go away when
-`angular_old/` is deleted, once the new frontend has matured. **Check this list before copying
-anything from `angular_old/`**, so the problem isn't brought along.
-
-- **Doesn't work against the current backend** (since 2026-11-17): IPC calls now resolve to an
-  `IpcResult` envelope (`functional/shared/error-handling.md`), while its `ElectronService` and
-  `ErrorReporter` expect bare values and rejected calls. `npm run start:old` type-checks with errors
-  and fails at runtime. Its error handling (`ErrorReporter.toast()`) is superseded.
-
-- **`DataTableComponent` and `FilterPanelComponent`** (from the 2026-05-14 audit): never extracted;
-  `MovementsListComponent` was the only caller of the filter shell.
-- **Showing relationships in lists (partial):** only the Accounts page has a `StatCard` strip (from
-  `Accounts.getStats()`); Categories and Envelopes would need their own IPC endpoints with SQL
-  aggregates.
-- **`FormFieldComponent`:** only `AccountFormComponent` uses it; the other four forms
-  (`movement-form`, `envelope-form`, `category-form`, `tag-form`) repeat the
-  `.form__group + .form__label + .form__error` triple.
-- **Lint errors:** `confirm-dialog/confirm-dialog.component.html` (autofocus),
-  `modal/modal.component.html` (click without keyup/keydown), `testing/mock-electron.service.ts`
-  (`_`-prefixed variables flagged as unused).
-- **No manual smoke test** was ever done (bulk delete, autocomplete, quick-create, stats strip,
-  `EntitySelect` in the envelope form).
-- **`MovementFormComponent` and `MovementsComponent` load data separately:** the form re-fetches
-  categories, envelopes and tags in its `ngOnInit`, duplicating the container's fetches.
-- **`ModalComponent` vs `DialogService`:** never resolved there. The new frontend has neither: modals
-  use `<app-modal>` (`functional/frontend/modals.md`).
-- **ESLint `!= null` in `period-summary-card.component.html`:** `@angular-eslint/template/eqeqeq`
-  forbids `!= null`.
+- **Instantiate periodic movements from the create-movement window.** Something like an
+  "Instantiate periodic movement" button, so catching the app up at the start of the month can all
+  be done from one window.
+- **i18n.** The backend already reports errors as `AppErrorCode`s, not text, so the frontend decides
+  every user-facing string. Missing: a translation library (e.g. `ngx-translate` or `transloco`), the
+  text catalogues, and routing every user-facing string (error texts included) through it.
+- **Confirm account deletion by typing its name.** Important to avoid accidental destructive deletes
+  (cascades to envelopes, movements and tags).
+- **Bulk editing of "this month's movements", excluding budgets from the total, keyboard
+  shortcuts:** parking lot.

@@ -386,3 +386,28 @@ To design after the logging commit. Not decided.
   a read that writes, the same thing lazy cleaning does.
 - **Errors:** no throwing as a signal (an empty period becomes a return value), no bare catches;
   internal checks throw `INTEGRITY_CHECK_FAILED` with a message (`functional/shared/logging.md`).
+
+### Also part of the rework
+
+Moved from `tracking/next-steps.md` on 2026-12-08.
+
+- **The plan:** fix bugs 1–3 (_Known bugs_; 4 is fixed) and maybe simplify the engine (the ideas
+  above). Design the plan first, in this doc. Update `technical-reference.md` (_Period summary
+  engine_) and `README.md`'s `dirtyState` description to match. First question (2026-11-28): whether
+  summaries are stored at all, or computed on read.
+- **Codes:** `PERIODSUMMARY_NOT_FOUND`, `PERIODSUMMARY_ALREADY_EXISTS` and
+  `PERIODSUMMARY_PERIOD_EMPTY` switch with it (`rules.md`, _From today's codes_), as do the
+  summaries' named `CHECK`s and `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`.
+- **IPC surface** (checked 2026-12-07). `upsert` has no caller: it came with the first
+  `PeriodSummary` commit (`53a3e59`) as part of a generic CRUD set, and only a test uses it. `update`
+  is a raw overwrite of the whole row (no recompute, no checks), and its only real use is the notes,
+  for which `PeriodSummaryService.editNotes` exists but isn't wired to a channel. Proposal: remove
+  `upsert`, and replace `update` with a notes-only channel (`editNotes`). Also, `create` is typed
+  `create(summary: PeriodSummaryT)` in `shared/interfaces.ts` and `preload.ts`, but the handler
+  takes a `PeriodT` (it works because a summary carries the period's fields); `API_CONTRACT.md`'s
+  `create(period)` is the right one.
+- **Creation dates and starting balances** were done before (2026-12-06/07); the rework picks up
+  only their effect on summaries (above). Starting balances (decided 2026-11-24 and 2026-11-28,
+  `functional-overview.md`, _Envelope_) are final. Converting existing data (the default envelope
+  taking the account's starting balance) changes the first anchor of that envelope's summaries, so
+  they'd need marking stale too.
