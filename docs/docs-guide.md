@@ -17,7 +17,9 @@ The short version, in [README.md](README.md)'s documentation table.
 | A task **linked to the current one** (or agreed for it)       | `tracking/current-work.md`                    |
 | A bug, gap or issue whose fix is **postponed**                | `tracking/known-issues.md` (with a `KI-n` id) |
 | A task **detached** from the current one, for later           | `tracking/next-steps.md`                      |
-| A decision, the options considered and why (as it happens)    | `tracking/change_history.md`                  |
+| A decision someone might later question, and why              | `decisions.md` (with a `DEC-n` id)            |
+| A decision still to be taken                                  | `tracking/next-steps.md`, _Decisions pending_ |
+| What was done, and how it came about                          | `tracking/change_history.md`                  |
 | How something works or how to use it (once its design closes) | `functional/` (the area's doc)                |
 | A pitfall of a shared area                                    | that area's usage doc in `functional/`        |
 | A plan, a handoff, a report, notes for a discussion           | `temp/` (gitignored)                          |
@@ -91,6 +93,23 @@ phases as a record.
 
 This file. **Purpose:** the definitions of the docs, in one place.
 
+### `decisions.md`
+
+**Purpose:** why things are the way they are: the decisions that took some weighing, with their
+reasons and the alternatives. In one place and with an id (`DEC-n`), so the other docs can cite it
+instead of repeating the reasons.
+
+- **What goes in:** there was a reasonable alternative, it was weighed, and someone might later ask
+  "why not the other way?" or undo it without knowing. What's obvious or easily worked out doesn't,
+  unless there's a deeper reason behind it. When in doubt, leave it out or ask.
+- **_Main_ or _Minor_:** an entry of its own if the reasons or the alternatives need explaining; a row
+  in the _Minor_ table if the reason fits in a line.
+- **When:** while a decision is being worked on, it's in the task's spec or in `current-work.md`. It's
+  added here once it's firm: when the spec is agreed, or at the close of the session.
+- **Entries aren't rewritten** when a decision changes: a new one supersedes it. Ids aren't reused.
+- **The rest of the docs** say what's true now, with the id: "an envelope in use can't be deleted
+  (`DEC-23`)".
+
 ### `skills.md`
 
 **Purpose:** the project's skills at a glance: what each is for, when it runs and who starts it. To
@@ -112,7 +131,8 @@ Sorted by where the logic lives:
   file.
 - `shared/`: what spans both sides: the request flow, error handling, logging.
 
-How the folder is organised beyond that, and when a new doc is added, is being defined (2026-12-08).
+**When to add a doc:** when a spec is created, or when a shared area needs a usage doc. Otherwise,
+add to the one that already covers it. **Subfolders** only once a folder gets hard to scan.
 
 ---
 
@@ -132,15 +152,15 @@ What was done, what's being done, and what's left.
 
 ### `change_history.md`
 
-**Purpose:** a more detailed history than the commits: decisions, the options considered and the
-reasons behind them. In the long run, a diary for writing the report: it gives the timeline.
+**Purpose:** a more detailed history than the commits: what was done, when and how it came about, the
+decisions included. In the long run, a diary for writing the report: it gives the timeline.
 
 - **In Spanish**, since the report is.
 - **One entry per unit of work or task**, more or less (ideally one per day of work, which isn't
   viable). Not one per commit.
-- **Anything that took back and forth or decisions is recorded**, with the options and the reasons.
-  Minor work gets a line or nothing ("fixed a few small issues to reduce the backlog before the next
-  step").
+- **Anything that took back and forth or decisions is recorded**, citing the decisions by id: their
+  full reasons and alternatives are in `decisions.md`. Minor work gets a line or nothing ("fixed a
+  few small issues to reduce the backlog before the next step").
 - **Append-only.** Older entries are never modified.
 
 ### `before_report/`
@@ -176,8 +196,8 @@ will be fixed eventually; some are accepted as mostly harmless and won't be.
 
 - Each entry gets an id (`KI-n`) for reference: a new entry takes the next number; ids aren't reused
   or renumbered.
-- **A fixed issue is removed**, so the file doesn't bloat. Exceptions: when the user says so, or when
-  the issue is big enough or has a decision attached (these go to _Closed_).
+- **A fixed issue is removed**, so the file doesn't bloat, unless the user says otherwise. If it
+  explains a decision someone might undo, that goes to `decisions.md`.
 
 ### `next-steps.md`
 
@@ -196,4 +216,5 @@ per task, what the next sessions will work on.
 - **Not bugs, gaps or issues:** those go to `known-issues.md`. A generic "reduce the backlog" or "bug
   fixes" entry stands in for them. If the user asks for one to go here, remind them of the purpose
   of `known-issues.md`, `next-steps.md` and `current-work.md`; if they still want it here, do it.
-- _Decisions pending_ lives here for now (a `decisions.md` is being considered, 2026-12-08).
+- **_Decisions pending_** holds the ones still to be taken. Once taken, they leave: the ones worth
+  explaining go to `decisions.md`.

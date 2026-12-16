@@ -13,8 +13,10 @@ This is a work session: one task, from its brief to its report. What it may writ
 
 - `git status` and the current branch. If there are uncommitted changes, show them and ask: they may belong to another session.
 - `docs/tracking/current-work.md`. Below its header (the part before the first `##`) it should be empty, or have everything ticked.
-  - **It's the task this session continues** (a handoff of the same task, or a plan half done): keep it, skip step 5 and go on from where it says.
-  - **Something open:** list it and ask what to do with each item. Don't clear it on your own: it may be the only record.
+  - **Something open:** it's either this session's own task, half done, or something left over from another. Find the task (step 2), then compare it with the _Task_ section, which names its brief and its branch:
+    - **Same one:** it names the brief, plan or task the user gave, or the handoff given says it continues it. Keep the file, skip step 5 and go on from where it says. Say in step 4 that you're continuing it, so the user can correct you.
+    - **Another one:** list what's open and ask what to do with each item. Don't clear it on your own: it may be the only record.
+    - **The user gave no task, or it isn't clear:** say which task is open and ask whether to continue it or start another.
   - **A session is paused on it** (its handoff says so): leave the file alone and use `docs/temp/current-work-<topic>.md` in its place for this whole session.
 
 ## 2. Find the task
@@ -50,7 +52,7 @@ What and why, in two or three lines. Brief: `docs/temp/…`. Branch: `…`.
 
 ## Decisions
 
-What's decided along the way, with the reason, until it's in its doc.
+What's decided along the way, with the reason and the alternatives, until it's in its doc (`docs-guide.md`).
 
 ## Notes
 

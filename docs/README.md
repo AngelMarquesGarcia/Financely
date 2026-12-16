@@ -20,6 +20,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `<side>/CLAUDE.md`           | (`electron/`, `angular/`) Each side's rules and pitfalls for Claude; loaded when working there                                                                |
 | `methodology.md`             | How we work: sessions, workflows per kind of task with their skills, rules of thumb                                                                           |
 | `docs-guide.md`              | What each doc is for, what it holds and what it doesn't; where something goes                                                                                 |
+| `decisions.md`               | Why things are the way they are: the decisions that took some weighing (`DEC-n`), with their reasons and alternatives                                         |
 | `skills.md`                  | The project's skills: what each is for, when it runs, who starts it                                                                                           |
 | `temp/`                      | Temporary files: plans, handoffs, discussion notes (gitignored)                                                                                               |
 | **functional/backend/**      |                                                                                                                                                               |
@@ -31,7 +32,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `period-summaries.md`        | How period summaries are created, kept up to date (dirty states, lazy cleaning) and deleted, with sequence diagrams, known bugs and the rework                |
 | `CompoundMovement-spec.md`   | Spec for compound movements: concept, use cases, decisions, implementation (Spanish)                                                                          |
 | **functional/frontend/**     |                                                                                                                                                               |
-| `overlays.md`                | Overlays: components, terminology, rules and decisions                                                                                                        |
+| `overlays.md`                | Overlays: components, terminology, rules and implementation                                                                                                   |
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
 | `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                                               |
@@ -42,10 +43,10 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                                            |
 | `logging.md`                 | How the app logs: outputs, flags, format, levels, error faults, which errors get recorded, the loggers                                                        |
 | **tracking/**                |                                                                                                                                                               |
-| `change_history.md`          | History of the work: decisions, options considered and why; one entry per unit of work, append-only (Spanish; the diary for the report)                       |
+| `change_history.md`          | History of the work: what was done, when and how it came about; one entry per unit of work, append-only (Spanish; the diary for the report)                   |
 | `before_report/`             | Setup sources, similar apps and visual references: for inspiration and for writing the report                                                                 |
 | `current-work.md`            | The current session's task and the issues to fix before it closes (ephemeral, gitignored)                                                                     |
-| `known-issues.md`            | Bugs, gaps and problems whose fix was postponed (`KI-n`), and closed issues that explain a decision                                                           |
+| `known-issues.md`            | Bugs, gaps and problems whose fix was postponed (`KI-n`)                                                                                                      |
 | `next-steps.md`              | What to do after the current task: _Order_, each step expanded, pending decisions, queued work                                                                |
 
 ---
@@ -674,10 +675,17 @@ The app currently creates a single `BrowserWindow` inline in `main.ts`. If a sec
 
 `DatabaseService.migrate()` is called once on app start. It creates all tables idempotently (`CREATE TABLE IF NOT EXISTS`), reads `schema_version` from the `meta` table, and runs only the migration blocks whose number is higher than the stored version.
 
-**`SCHEMA_VERSION` stays at 1 and must not be changed for now.** Until the app is in real use, no data is kept from one version to the next, so schema changes are made directly in `schema.ts`, `database.service.ts` and the repositories' SQL. Once the app holds real data, later schema changes will bump `SCHEMA_VERSION`, add an `if (current < N)` block with the DDL, and write the new version to `meta`; existing migration blocks are then never modified, since they have already run on live databases.
+**`SCHEMA_VERSION` stays at 1 and must not be changed for now** (`DEC-26`)**.** Until the app is in
+real use, no data is kept from one version to the next, so schema changes are made directly in
+`schema.ts`, `database.service.ts` and the repositories' SQL. Once the app holds real data, later
+schema changes will bump `SCHEMA_VERSION`, add an `if (current < N)` block with the DDL, and write
+the new version to `meta`; existing migration blocks are then never modified, since they have
+already run on live databases.
 
 ---
 
 ## Known issues
 
-Tracked in [tracking/known-issues.md](tracking/known-issues.md), including closed ones that explain a decision (e.g. why CI uses `npm install` rather than `npm ci` for `angular/`).
+Tracked in [tracking/known-issues.md](tracking/known-issues.md). Why things are the way they are
+(e.g. why CI uses `npm install` rather than `npm ci` for `angular/`, `DEC-1`) is in
+[decisions.md](decisions.md).

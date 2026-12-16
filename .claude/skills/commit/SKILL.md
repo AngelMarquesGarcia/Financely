@@ -6,7 +6,9 @@ argument-hint: '[what to include, or the message]'
 
 # Commit
 
-Only when the user has asked for it, and only what they asked for: a yes to one commit doesn't cover the next. What to commit, if they said: $ARGUMENTS
+Only when the user has asked for it, and only what they asked for. What to commit, if they said: $ARGUMENTS
+
+A yes covers the commits it names: one ("yes"), some ("the first two") or every one proposed ("yes to all"). Make those without asking again, each with the steps below. Anything that wasn't on the table when they said it needs its own yes, unless they said it covers later ones too ("commit as you go"). Stop and ask if one of them turns out different from what was proposed. It never covers a push.
 
 ## 1. Docs match the code
 

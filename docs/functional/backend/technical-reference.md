@@ -83,7 +83,7 @@ never trigger it (no cascade). Not reversed when the source income later shrinks
 
 ## Envelope merge
 
-Decided 2026-11-28, built 2026-12-07 (`functional-overview.md`, _Envelope_; `API_CONTRACT.md`,
+`DEC-23`, built 2026-12-07 (`functional-overview.md`, _Envelope_; `API_CONTRACT.md`,
 `merge`; `EnvelopeService.merge`, `EnvelopeRepository.merge`). Merging A into B, one transaction,
 in this order:
 
@@ -128,9 +128,9 @@ triggers `movement_tentative_not_last_*` check the same on any write.
 
 ## Compound re-attribution
 
-Invariant **D1**: a compound never touches balances/`netTransfers`/overflow — only the two
-`compound_adj_*` stat mirrors. `computeCompoundAdjusted(period, rawMovements)` → `{adjusted,
-adjustedWithoutAnomalies} | null`:
+Invariant **D1** (`DEC-5`; the D numbers are `CompoundMovement-spec.md`'s): a compound never touches
+balances/`netTransfers`/overflow — only the two `compound_adj_*` stat mirrors.
+`computeCompoundAdjusted(period, rawMovements)` → `{adjusted, adjustedWithoutAnomalies} | null`:
 
 - `reattributesAtLevel(c, envelopeId) = c.hasOwnerMonth() && (envelopeId == null || c.isCancelable)` —
   at account level both grouping and cancelable re-attribute; at envelope level only cancelable (a

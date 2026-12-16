@@ -30,6 +30,7 @@ They take turns; they don't work at the same time.
 |             | Orchestrator                                                 | Work session                                                          |
 | ----------- | ------------------------------------------------------------ | --------------------------------------------------------------------- |
 | **Writes**  | `next-steps.md`, `known-issues.md`, the docs' order, briefs  | Code, specs and usage docs, `current-work.md`, change history, report |
+| **Both**    | `decisions.md`, each for the decisions taken in it           |                                                                       |
 | **Commits** | Its docs, only while no work session has uncommitted changes | Its own work                                                          |
 
 - **The review is a real check,** not a read of the report: the implementation and its docs against
@@ -117,8 +118,9 @@ with it or run it (`skills.md`).
 3. **Review and test** the screen and its functionality, running: console, behaviour, every theme,
    and the 1080p screen as well as the 4K one. Skills: `/check`.
 4. **Docs.** Usage docs and pitfalls for any new shared component; internal logic documented if it
-   needs it; the progress documented. Screen decisions with no doc of their own are recorded in the
-   change history. Skills: `/docs-check`, `/close`.
+   needs it; the progress documented. Screen decisions with no doc of their own go to the change
+   history, or to `decisions.md` if someone might later question them. Skills: `/docs-check`,
+   `/close`.
 5. **Commit.** Skills: `/commit`.
 
 ### New functionality
@@ -131,7 +133,9 @@ solutions, and raises the issues and edge cases they may have missed.
    is agreed, unless the user asks for a specific change. Created in `functional/<area>/`
    with a status line (_Draft_, _Agreed_, _Implemented_, _Superseded_). Skills: `/spec`.
 2. **Discuss** until every issue is closed, recording the issues found and their solutions in the
-   spec. Something can be left for later, but only if the user decides so. **Gate:** the user agrees the spec is closed (status _Agreed_). Skills: `/spec`.
+   spec. Something can be left for later, but only if the user decides so. **Gate:** the user agrees
+   the spec is closed (status _Agreed_). The decisions worth explaining then get their entry in
+   `decisions.md`. Skills: `/spec`.
 3. **Plan.** The implementation plan in a temporary file (`docs/temp/<feature>-plan.md`): which files
    change and how. The spec gets an overview of it: which parts of the app change and how. A plan
    spanning several sessions survives between them; each `/start` picks up the next unchecked step.
@@ -197,7 +201,8 @@ history gets a line ("fixed a few small issues to reduce the backlog"). Skills: 
   change isn't.
 - **Docs travel with the code.** A change isn't finished until the docs that describe it match it, in
   the same commit; `/commit` checks it first. Each shared area has a usage doc (how to write one, pitfalls); rules
-  and decisions go to the area's doc; everything else where `docs-guide.md` says.
+  go to the area's doc, decisions worth explaining to `decisions.md`; everything else where
+  `docs-guide.md` says.
 - **Periodic audits.** Every few features, a review of the whole project: bugs, bad practices, dead
   code, inconsistencies, redundancy and gaps, by severity. `/audit`.
 

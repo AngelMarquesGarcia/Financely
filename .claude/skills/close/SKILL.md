@@ -16,7 +16,7 @@ In the orchestrator there's no report to write: check that everything that matte
 
 Read `docs/tracking/current-work.md` (or the one this session uses), `git status` and the brief's _Done when_. List everything open and, for each, recommend one: fix it now, pass it to known-issues, pass it to next-steps, or drop it. **The user decides each one; nothing is moved without asking.**
 
-Include what was said in the conversation and never written down, and check that each entry under _Decisions_ is in the doc it belongs to. If the task had a spec, its status too (_Implemented_, if it's all built).
+Include what was said in the conversation and never written down, and check that each entry under _Decisions_ is in the doc it belongs to: what's true now, in the functional doc; why, in `docs/decisions.md` if someone might later question it. Propose those entries to the user, main or minor, and leave the trivial ones out. If the task had a spec, its status too (_Implemented_, if it's all built).
 
 ## 2. Check
 
@@ -27,7 +27,7 @@ Include what was said in the conversation and never written down, and check that
 Add an entry at the end of `docs/tracking/change_history.md`, following its header: in Spanish, append-only, one per unit of work.
 
 - Under today's date (`## DD/MM/YYYY`), or under the last heading if it's already today's.
-- What was done, then the decisions: the options considered, the one chosen and why. It will be the source for the report, so the reasons matter more than the list of files.
+- What was done and how it came about: what changed along the way matters more than the list of files, since it will be the source for the report. Cite the decisions by id (`DEC-n`) instead of repeating their reasons.
 - Minor work gets one line.
 
 Don't run prettier on this file: it would reformat old entries.
@@ -53,7 +53,7 @@ Each point of the brief's _Done when_, and how it was checked.
 
 ## Decisions
 
-Those taken during the work, with the reason. First, any that differs from the brief.
+Those taken during the work: the ids of the ones in `decisions.md`, and the rest with their reason. First, any that differs from the brief.
 
 ## Tested
 

@@ -1,14 +1,15 @@
-> **Purpose:** a more detailed history than the commits: decisions, the options considered and the
-> reasons behind them. In the long run, a diary for writing the report: it gives the timeline.
+> **Purpose:** a more detailed history than the commits: what was done, when and how it came about,
+> the decisions included. In the long run, a diary for writing the report: it gives the timeline.
 >
 > - **Never delete this file. Append-only:** new entries are added at the end; existing entries are
 >   never modified.
 > - **In Spanish**, since the report is (this header is in English, like the other docs).
 > - **One entry per unit of work or task**, more or less (ideally one per day of work, which isn't
 >   viable). Not one per commit. An entry's date covers what was done since the previous entry.
-> - **Anything that took back and forth or decisions is recorded**, with the options and the
->   reasons. Minor work gets a line or nothing ("fixed a few small issues to reduce the backlog
->   before the next step").
+> - **Anything that took back and forth or decisions is recorded:** how it came about and what was
+>   decided, citing its id. The full reasons and alternatives are in `decisions.md` (`DEC-n`). Minor
+>   work gets a line or nothing ("fixed a few small issues to reduce the backlog before the next
+>   step").
 > - Next steps and known issues used to live at the end of this file; since 2026-11-15 they are in
 >   `next-steps.md` and `known-issues.md`.
 >

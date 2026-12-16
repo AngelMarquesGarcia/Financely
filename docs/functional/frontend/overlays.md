@@ -1,8 +1,9 @@
-# Overlays: components, terminology, rules and decisions
+# Overlays: components, terminology, rules and implementation
 
-Everything about overlays: what each one is, the words we use for them, the rules they follow and the
-decisions behind them. Terms used in code, docs and conversation mean exactly what this file says. If
-a meaning changes, update it here first, then the code.
+Everything about overlays: what each one is, the words we use for them, the rules they follow and
+how they're built (why they're built that way: `decisions.md`). Terms used in code, docs and
+conversation mean exactly what this file says. If a meaning changes, update it here first, then the
+code.
 
 How to write each overlay (inputs, examples, pitfalls) is in the usage docs: `notification-service.md`,
 `modals.md` and `tooltips-popovers.md`. Their look is in the design HTML (sections 05 notifications,
@@ -12,7 +13,7 @@ Everything here is agreed unless marked otherwise: **Proposed** (suggested, pend
 **Open** (known question, no answer yet).
 
 Sections: [Components](#components) · [General terminology](#general-terminology) ·
-[Rules](#rules) · [Decisions](#decisions).
+[Rules](#rules) · [Implementation](#implementation).
 
 ---
 
@@ -170,8 +171,8 @@ They block the page, so:
 ### Toasts and popups
 
 - **Informative only** — Toasts and popups have no callbacks, observables or action
-  buttons: they never run code or cause side effects. Known limitation: a popup can't offer a "View"
-  or "Undo" link. Could be expanded once real uses show up.
+  buttons: they never run code or cause side effects, so a popup can't offer a "View" or "Undo" link
+  (`DEC-31`).
 - **Notification stack**
   - At most `MAX_VISIBLE_NOTIFICATIONS` (15) at once.
   - Shown expanded (Sonner's `expand`), one below another, not piled on top of each other.
@@ -239,10 +240,9 @@ They block the page, so:
 
 ---
 
-## Decisions
+## Implementation
 
-**Overlay implementation** — _Implemented._ Everything is built on spartan/ui (Bootstrap,
-Angular Material and PrimeNG ruled out). One service and three sets of rules:
+Everything is built on spartan/ui (`DEC-12`). One service and three sets of rules:
 
 | Overlays                             | How                                                                                                       | Code                                      | Usage                     |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------- |
@@ -275,34 +275,28 @@ through spartan's Sonner, held by `notification-host` in `AppComponent`. The exa
 `toastWarning` / `toastError`; popups follow the same pattern with `popup(type, title, text?)`. No
 per-call corner.
 
-**No `ModalService`** — _Closed, open to change._ The planned `ModalService` (modals, popovers and
-tooltips) was never built and doesn't exist. What exists instead:
+**No `ModalService`** (`DEC-13`). What exists instead:
 
-- **Modals:** components open them with spartan's `BrnDialogService` directly, as ATRA did with
-  NgbModal (not `HlmDialogService`, which can't render templates and adds spartan's own box and ×).
-  The content is wrapped in our **modal frame**, `<app-modal>`, which carries the look and the
-  behaviour as inputs (×, `dismissible`, `dirty`, footer, colour, size) and enforces the rules the
-  code can check (one modal at a time, toast clicks ignored).
+- **Modals:** components open them with spartan's `BrnDialogService` directly (not
+  `HlmDialogService`, which can't render templates and adds spartan's own box and ×). The content is
+  wrapped in our **modal frame**, `<app-modal>`, which carries the look and the behaviour as inputs
+  (×, `dismissible`, `dirty`, footer, colour, size) and enforces the rules the code can check (one
+  modal at a time, toast clicks ignored).
 - **Popovers, tooltips, hover cards:** declared in the template with spartan's directives, so they
   need no opening call; spartan's files are restyled for the themes, and the popover gained `side`.
 - **Rules:** the Modals, Popovers, Tooltips and Hover cards sections above, with usage in `modals.md`
   and `tooltips-popovers.md`.
 
-A thin service can still be added if the same code keeps repeating around spartan's dialog service.
-
-**Modal template** — _Convention._ A modal that belongs to one component is an
-`<ng-template #name>` at the end of that component's HTML, opened from code, rather than an
-`<hlm-dialog>` wrapped around its trigger button. The page markup then reads as the page: a trigger is
-just a button. The template still belongs to the component, so it uses the component's fields and
+**Modal template** (`DEC-32`). A modal that belongs to one component is an `<ng-template #name>` at
+the end of that component's HTML, opened from code, rather than an `<hlm-dialog>` wrapped around its
+trigger button. The template still belongs to the component, so it uses the component's fields and
 methods. Modals opened from several places (e.g. quick-create movement) are their own components,
 opened the same way.
 
-**Popover: spartan's, extended** — No wrapper component: spartan's popover, restyled with
+**Popover: spartan's, extended** (`DEC-33`). No wrapper component: spartan's popover, restyled with
 theme roles (`--popover`, `--popover-border`, `--popover-shadow`). spartan's own popover only does
 bottom and top, so our `HlmPopover` extends it to add `side`. A small form frame (title, fields,
 Cancel / Create) may be added when the first real one is built, if it repeats.
 
-**Error notification** — _Open, postponed._ `NotificationService` never detects errors; something else
-catches them and asks it to show them. Likely shape: a `notifyError(error)` that turns a backend
-error into readable text and shows it, alongside the plain `toastError(text)`. The full error-handling
-design is tracked in `next-steps.md`.
+**Error notification.** `NotificationService` never detects errors; whoever catches one asks it to
+show it, with `notifyError(error)`. The full design is in `functional/shared/error-handling.md`.

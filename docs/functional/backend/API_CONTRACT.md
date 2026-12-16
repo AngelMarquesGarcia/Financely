@@ -687,7 +687,7 @@ must be 0 (or left out): only the envelopes created with their account have one.
 `envelope:delete`
 
 - **What it does:** Deletes an envelope nothing links to (one created by mistake), with its summaries;
-  overflow targets pointing at it become null. It reassigns nothing (decided 2026-11-28, built
+  overflow targets pointing at it become null. It reassigns nothing (`DEC-23`, built
   2026-12-07): an envelope in use is merged instead (`merge` below).
 - **Returns:** `Promise<boolean>`.
 - **Errors:**
@@ -698,7 +698,7 @@ must be 0 (or left out): only the envelopes created with their account have one.
 
 ### `merge(fromId, intoId)`
 
-`envelope:merge` (decided 2026-11-28, built 2026-12-07; codes as in `rules.md`)
+`envelope:merge` (`DEC-23`; codes as in `rules.md`)
 
 - **What it does:** merges envelope `fromId` (A) into `intoId` (B), in one transaction, then
   deletes A:
@@ -918,9 +918,10 @@ technical-reference.md.
 `importExport:commit`
 
 - **What it does:** Persists the (possibly user-edited) preview drafts as real movements, in one
-  all-or-nothing transaction, oldest-first (keeps the reconcile-first guard chain sane). Auto-creates
-  any `id: null` tags. Re-attaches `templateName`/`groupName` by name **only if they still exist** —
-  membership invariants (D2/D6/D12) are _not_ re-validated for compound re-attachment on import.
+  all-or-nothing transaction, oldest-first (keeps the reconcile-first guard chain sane).
+  Auto-creates any `id: null` tags. Re-attaches `templateName`/`groupName` by name **only if they
+  still exist** — membership invariants (`CompoundMovement-spec.md`, D2/D6/D12) are _not_
+  re-validated for compound re-attachment on import.
 - **Creation dates:** if the account was created after the earliest imported movement, its creation
   date moves back to that movement's date; each envelope the import uses moves back to the earliest
   movement it gets. Part of the same transaction, before the movements are written.

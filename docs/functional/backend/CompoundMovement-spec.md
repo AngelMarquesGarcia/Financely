@@ -138,21 +138,21 @@ Aunque no se adopta, se documenta la alternativa:
 
 ## 10. Decisiones y motivos (D1–D16)
 
-El registro de las decisiones tomadas al cerrar el diseño (julio de 2026) y su porqué. Otros documentos y el código las citan por su número. Donde difieran de las secciones anteriores, que recogen la discusión previa, vale lo de aquí.
+El registro de las decisiones tomadas al cerrar el diseño (julio de 2026). Otros documentos y el código las citan por su número. Los motivos y las alternativas de las más importantes están en `decisions.md`, con el id que se indica (`DEC-n`). Donde difieran de las secciones anteriores, que recogen la discusión previa, vale lo de aquí.
 
 Hay dos ejes independientes: **anómalo** decide si un movimiento cuenta en las estadísticas; **mes propietario**, en qué mes cuentan las del conjunto. "Re-atribuir" es siempre entre meses, nunca entre sobres.
 
-- **D1. El balance no se toca.** Un compuesto solo cambia estadísticas; los balances finales, las transferencias netas y la redirección de excedente usan todos los movimientos en su mes real. _Motivo:_ el balance de la app tiene que cuadrar con el del banco para poder verificarlo.
+- **D1. El balance no se toca.** Un compuesto solo cambia estadísticas; los balances finales, las transferencias netas y la redirección de excedente usan todos los movimientos en su mes real (`DEC-5`).
 - **D2. Anomalía heredada.** Si el compuesto es anómalo, todos sus hijos lo son. Si no lo es, cada hijo va por libre. _Motivo:_ "todo el conjunto es excepcional" es más fuerte que "una parte lo es".
-- **D3. Un sobre es un fondo de dinero, no una categoría.** El significado ("gasolina") va en etiquetas y categorías. _Motivo:_ así, exigir el mismo sobre donde hace falta no pierde información.
-- **D4. Una agrupación puede abarcar varios sobres, y no re-atribuye a nivel de sobre.** Cada sobre cuenta sus movimientos en su mes real; solo las estadísticas de la cuenta se llevan al mes propietario. _Motivo:_ el dinero salió de ese sobre ese mes.
-- **D5. Se permiten varios meses.** Las estadísticas se llevan al mes propietario; el balance, no.
-- **D6. Un cancelable exige un único sobre.** Lo que cuenta es su neto, también a nivel de sobre. _Motivo:_ el neto necesita un único sitio donde imputarse, y un reembolso real suele ir al mismo sobre; el caso contrario es raro y queda en manos del usuario. Sus miembros se siguen viendo en cada mes aunque el neto sea 0, para que se entienda de dónde sale el balance.
-- **D7. Estadísticas guardadas como copias completas, no como diferencias.** Se eligieron diferencias, pero al implementar se cambió a copias completas (`summaryCompoundAdjusted` y `summaryCompoundAdjustedWithoutAnomalies`). _Motivo:_ las diferencias complicaban mucho la lógica (anómalo y compuesto a la vez, entre meses) y el ahorro de memoria era mínimo.
-- **D8. Descartado: un sobre propio para cada compuesto,** al que los demás transfieren. _Motivo:_ demasiada lógica, los hijos parecerían transferencias y obligaría a un sobre fijo.
-- **D9. Estadísticas de una selección cualquiera de movimientos:** aparte, sin crear un compuesto (`FilterSummary`). Por eso el compuesto sirve sobre todo para cancelar movimientos conservando el registro, y para grupos con nombre, como un viaje.
+- **D3. Un sobre es un fondo de dinero, no una categoría.** El significado ("gasolina") va en etiquetas y categorías, así que exigir el mismo sobre donde hace falta no pierde información (`DEC-7`).
+- **D4. Una agrupación puede abarcar varios sobres, y no re-atribuye a nivel de sobre.** Cada sobre cuenta sus movimientos en su mes real; solo las estadísticas de la cuenta se llevan al mes propietario (`DEC-7`).
+- **D5. Se permiten varios meses.** Las estadísticas se llevan al mes propietario; el balance, no (`DEC-9`).
+- **D6. Un cancelable exige un único sobre.** Lo que cuenta es su neto, también a nivel de sobre (`DEC-8`). Sus miembros se siguen viendo en cada mes aunque el neto sea 0, para que se entienda de dónde sale el balance.
+- **D7. Estadísticas guardadas como copias completas, no como diferencias:** `summaryCompoundAdjusted` y `summaryCompoundAdjustedWithoutAnomalies` (`DEC-10`).
+- **D8. Descartado: un sobre propio para cada compuesto,** al que los demás transfieren (`DEC-7`).
+- **D9. Estadísticas de una selección cualquiera de movimientos:** aparte, sin crear un compuesto (`FilterSummary`, `DEC-6`). Por eso el compuesto sirve sobre todo para cancelar movimientos conservando el registro, y para grupos con nombre, como un viaje.
 - **D10. Fuera de alcance:** transferencias cancelables.
-- **D11. Mes propietario:** por defecto, el más temprano de los hijos. Al principio tenía que ser el mes de algún hijo; esa regla se quitó (2026-11-24) porque incumplirla no rompe nada (`rules.md`, _Integrity, not intent_).
+- **D11. Mes propietario:** por defecto, el más temprano de los hijos. Al principio tenía que ser el mes de algún hijo; esa regla se quitó (2026-11-24) porque incumplirla no rompe nada (`DEC-9`, `DEC-17`).
 - **D12. Miembros:** todos de la misma cuenta, cada movimiento en un compuesto como mucho, y ninguno dividido entre sobres.
 - **D13. Ni periódicos ni pendientes de revisión como hijos.** _Motivo:_ admitir los pendientes obligaría a tratar también los periódicos; se dejó fuera por ahora.
 - **D14. Neto 0:** cuenta para el balance y para nada más.

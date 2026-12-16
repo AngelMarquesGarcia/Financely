@@ -102,9 +102,9 @@ error as its cause.
 
 **Severity stays in the code; the fault stays in the docs.** `ERROR_SEVERITY` (shared) keeps each
 code's default severity, and a throw can still override it. The fault isn't in the code: it says who
-the error blames (the user, the frontend or the backend), and decides its severity. Each code's fault
-is in `rules.md`, _Rules inventory_. The frontend only needs the severity (how to show it), and the
-backend logs by it.
+the error blames (the user, the frontend or the backend), and decides its severity (`DEC-16`). Each
+code's fault is in `rules.md`, _Rules inventory_. The frontend only needs the severity (how to show
+it), and the backend logs by it.
 
 | Fault      | Meaning                                                                        | Severity  | Logged at | Examples                                                         |
 | ---------- | ------------------------------------------------------------------------------ | --------- | --------- | ---------------------------------------------------------------- |
@@ -147,7 +147,7 @@ that was here covered today's codes and is in the git history). Its HTTP theme p
 dropped (2026-12-06): the error details say more. Its "when it's thrown" is the rule itself, and the
 writes that break it (`rules-enforcement.md`, _Per code_).
 
-**Not found** (decided 2026-11-19). Neither side ever makes up an id: every id the frontend sends
+**Not found** (`DEC-34`). Neither side ever makes up an id: every id the frontend sends
 came from an item the backend gave it, and every id the backend uses came from a request or from
 another row. So an id that isn't found always means **someone's data is out of date**, never a typo.
 Which code it gets depends on whose:

@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
-const problems = { links: [], paths: [], issues: [], channels: [] };
+const problems = { links: [], paths: [], issues: [], decisions: [], channels: [] };
 const read = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const show = (file) => relative('.', file).replaceAll('\\', '/');
 
@@ -31,9 +31,6 @@ const NAMED_ON_PURPOSE = new Set([
   'invariants-v1.md',
   'invariants-v2.md',
   'invariants-v3.md',
-  'decisions.md',
-  'decisions-open.md',
-  'decisions-closed.md',
 ]);
 const docNames = new Set(allDocs.map((file) => show(file).split('/').pop()));
 
@@ -66,17 +63,21 @@ for (const file of files) {
 }
 
 // KI ids: each defined once, as "- `KI-n`"; those mentioned elsewhere exist.
-const known = read('docs/tracking/known-issues.md');
-const defined = [...known.matchAll(/^- `KI-(\d+)`/gm)].map((match) => Number(match[1]));
-for (const id of new Set(defined.filter((id, index) => defined.indexOf(id) !== index))) {
-  problems.issues.push(`KI-${id} is defined more than once`);
-}
-for (const file of files) {
-  for (const id of new Set(
-    [...read(file).matchAll(/KI-(\d+)/g)].map((match) => Number(match[1])),
-  )) {
-    if (!defined.includes(id))
-      problems.issues.push(`${show(file)} mentions KI-${id}, not in the list`);
+checkIds('KI', 'docs/tracking/known-issues.md', /^- `KI-(\d+)`/gm, problems.issues);
+// DEC ids: the same, as "### DEC-1 ·" (main) or a table row "| DEC-1 |" (minor).
+checkIds('DEC', 'docs/decisions.md', /^(?:### |\| )DEC-(\d+) /gm, problems.decisions);
+
+function checkIds(prefix, source, definition, found) {
+  const defined = [...read(source).matchAll(definition)].map((match) => Number(match[1]));
+  for (const id of new Set(defined.filter((id, index) => defined.indexOf(id) !== index))) {
+    found.push(`${prefix}-${id} is defined more than once`);
+  }
+  for (const file of files) {
+    const mentioned = read(file).matchAll(new RegExp(`\\b${prefix}-(\\d+)`, 'g'));
+    for (const id of new Set([...mentioned].map((match) => Number(match[1])))) {
+      if (!defined.includes(id))
+        found.push(`${show(file)} mentions ${prefix}-${id}, not in the list`);
+    }
   }
 }
 
@@ -100,6 +101,7 @@ const titles = {
   links: 'Broken links',
   paths: 'Docs that are named but not found',
   issues: 'Known issues',
+  decisions: 'Decisions',
   channels: 'IPC channels',
 };
 let total = 0;

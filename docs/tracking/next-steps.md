@@ -15,7 +15,8 @@
 > - **Not bugs, gaps or issues:** those go to `known-issues.md`. If the user asks for one to go here,
 >   remind them of the purpose of `known-issues.md`, `next-steps.md` and `current-work.md`; if they
 >   still want it here, do it.
-> - Remove items once done or decided; lasting decisions go to the relevant doc.
+> - Remove items once done or decided. _Decisions pending_ only holds open ones: once taken, the ones
+>   worth explaining go to `decisions.md`.
 >
 > Full definitions: `docs-guide.md`.
 
@@ -92,9 +93,6 @@ Done 2026-12-07 (how: `functional/backend/rules-enforcement.md`). Left over:
 
 - The `PERIODSUMMARY_*` codes, the summaries' named `CHECK`s and
   `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`: with the period summaries rework (above).
-- Withdrawn 2026-12-07: new entities carrying `id: null` (decided 2026-11-24 for a single `save` per
-  repository, which was dropped). Inserts keep taking `Omit<T, 'id'>`.
-- Kept as decided 2026-11-24: movement tags stay separate writes (a movement doesn't hold its tags).
 - Possible later upgrade: the transaction wrapper runs the set-rule checks just before committing,
   limited to the rows that changed (triggers record them in a temporary table).
 - Dates in the future aren't a rule (2026-11-25: intent, not integrity); `PERIODIC_DATE_FUTURE` is

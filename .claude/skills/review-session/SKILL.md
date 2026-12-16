@@ -19,7 +19,7 @@ The brief, then the report, then the whole diff: `git diff develop...feature/<ta
 
 - **Against the brief:** each _Done when_, and whether anything in or out of scope was missed or added.
 - **Against the project:** read the code around each change, not only the diff. Who else calls it? Does it repeat something that exists? Does it follow `electron/CLAUDE.md` or `angular/CLAUDE.md`? For anything that writes data, `docs/functional/backend/rules-enforcement.md`.
-- **Decisions:** any agreed decision changed along the way.
+- **Decisions:** any agreed decision changed along the way, or anything that goes against `docs/decisions.md`. New entries: is each one worth having, and is any missing?
 - **Docs:** `/docs-check`, and that what they say about the change is true.
 - **Tests:** `/check`, and whether the new tests would fail if the feature broke.
 - **Running:** use the feature in the app as a user would, including the odd cases: empty, very long, cancelled halfway, done twice. `/check` says how to run it safely.

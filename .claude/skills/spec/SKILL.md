@@ -14,6 +14,8 @@ Steps 1 and 2 of _New functionality_ in `docs/methodology.md` (or 1 to 3 of _Rew
 
 ## 1. Create the doc
 
+Search `docs/decisions.md` for the area first: what's already been decided, and why, shouldn't be discussed again by accident.
+
 `docs/functional/<backend|frontend|shared>/<name>.md`, in English. If there's one already, continue it.
 
 ```markdown
@@ -35,7 +37,7 @@ What's been agreed so far: what the user sees, the rules, the data, the edge cas
 
 ## Decisions
 
-- **D1. <Decision>** (<date>). Why. Options considered and why not.
+- **<Decision>** (<date>). Why. Options considered and why not.
 
 ## Open
 
@@ -64,6 +66,10 @@ Things to go looking for: what happens on edit and on delete, not only on create
 
 ## 3. Close it
 
-When _Open_ is empty, reread the whole doc looking for contradictions, and say what you'd still worry about. **Gate:** the user agrees it's closed. Then set the status to _Agreed (<date>)_ and suggest `/write-plan`.
+When _Open_ is empty, reread the whole doc looking for contradictions, and say what you'd still worry about. **Gate:** the user agrees it's closed. Then:
 
-From here on an agreed decision isn't changed without raising it first.
+1. Propose which decisions go to `docs/decisions.md`: the ones that had a reasonable alternative and that someone might later question, not all of them. Once the user agrees, add them with the next `DEC-n`.
+2. In the spec, leave those as a line with their id, without the reasons. The rest stay as they are.
+3. Set the status to _Agreed (<date>)_ and suggest `/write-plan`.
+
+From here on an agreed decision isn't changed without raising it first. If it does change, its entry is superseded by a new one, not rewritten.

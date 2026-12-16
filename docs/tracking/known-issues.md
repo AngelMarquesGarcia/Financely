@@ -6,8 +6,8 @@
 > - Each entry says whether it's **accepted** (won't be fixed) or still open.
 > - Each entry has an id (`KI-n`) so other docs can point at it: a new entry takes the next number,
 >   and ids aren't reused or renumbered.
-> - **A fixed issue is removed**, so the file doesn't bloat. Exceptions: when the user says so, or
->   when the issue is big enough or has a decision attached (these go to _Closed_).
+> - **A fixed issue is removed**, so the file doesn't bloat, unless the user says otherwise. If it
+>   explains a decision someone might undo, that goes to `decisions.md`.
 > - Not tasks: those go to `next-steps.md`. Issues to fix this session go to `current-work.md`.
 >
 > Full definitions: `docs-guide.md`.
@@ -156,46 +156,3 @@ Accepted edge cases; not to be fixed.
     use `<app-modal>` (`functional/frontend/modals.md`).
   - **ESLint `!= null` in `period-summary-card.component.html`:** `@angular-eslint/template/eqeqeq`
     forbids `!= null`.
-
----
-
-## Closed
-
-Issues that are solved but explain a decision someone might otherwise undo.
-
-### Deleting an envelope deleted its transfers (solved 2026-12-07)
-
-Delete moved the envelope's allocations to the default, but the transfers' envelope foreign keys
-were `ON DELETE CASCADE`: its transfers vanished, changing the other envelope's balance, and its
-starting balance was lost. Now delete refuses an envelope in use (`ENVELOPE_IN_USE`, foreign keys
-`NO ACTION`), and the merge moves everything (`functional/backend/technical-reference.md`, _Envelope
-merge_).
-
-### Account-level summaries and tag/category summaries (solved 2026-07-06)
-
-Listed as pending in July, solved on 2026-07-06 (see that change-history entry): account-level
-summaries are maintained for real; tags, categories and arbitrary filters are served on the fly as
-`FilterSummary` (`BasicSummary`, not stored).
-
-### CI uses `npm install`, not `npm ci`, for `angular/`
-
-**Symptom:** all three workflows failed with:
-
-```
-npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync.
-npm error Missing: @emnapi/core@1.10.0 from lock file
-npm error Missing: @emnapi/runtime@1.10.0 from lock file
-```
-
-**Cause:** Vitest uses Rollup internally, and Rollup ships platform-specific native binaries as
-optional dependencies (`@rollup/rollup-win32-x64-msvc` on Windows, `@rollup/rollup-linux-x64-gnu` on
-Linux). The Linux binary has its own transitive dependencies (`@emnapi/core`, `@emnapi/runtime`) that
-are absent from a lock file generated on Windows. `npm ci` is strict: it requires every package that
-will be installed to already be in the lock file, so it hard-fails on Linux. There's no npm flag to
-generate a cross-platform lock file from Windows, and regenerating locally produces no changes because
-the Windows resolution is self-consistent.
-
-**Solution:** all three workflows use `npm install` instead of `npm ci` for the Angular step. `npm
-install` resolves and fetches missing platform packages on the fly without requiring them in the lock
-file. If the project is ever developed on Linux, the lock file generated there would include the
-Linux platform packages, and `npm ci` could be used on both platforms.

@@ -330,7 +330,7 @@ To design after the logging commit. Not decided.
     all set or all null, `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID`, and `≥ 0` on the budget and cap.
   - The derived values (_Derived values_ above) hold today only if the engine is right; whether any
     needs a check.
-- **Whether summaries are stored at all** (reconsider, 2026-11-28). Storing them was an early
+- **Whether summaries are stored at all** (reconsider `DEC-2`, 2026-11-28). Storing them was an early
   choice over computing them on every read. Computing a month means going through its movements, a
   few hundred at most, which should be close to instant; `BasicSummary` is already computed on
   request. The balance chain is the catch: a month's ending balance needs the months before it (sum
@@ -355,7 +355,7 @@ To design after the logging commit. Not decided.
   starting balances moving onto the envelopes (account create with its envelopes), and the envelope
   merge, which marks B's summaries `MODIFIED` for now (`technical-reference.md`, _Envelope merge_).
   The rework picks up only their effect on summaries (the chain's start, the merge's summary step).
-- **Accounts and envelopes get a creation date** (decided 2026-11-19), picked by the user, not the
+- **Accounts and envelopes get a creation date** (`DEC-35`), picked by the user, not the
   day the row was inserted (they can be entered after the fact). Same rules for both:
   - The chain starts that month, with the `startingBalance` as the first anchor.
   - **No movement or transfer may be dated before it.** To book an older one, the user moves the
@@ -407,7 +407,7 @@ Moved from `tracking/next-steps.md` on 2026-12-08.
   takes a `PeriodT` (it works because a summary carries the period's fields); `API_CONTRACT.md`'s
   `create(period)` is the right one.
 - **Creation dates and starting balances** were done before (2026-12-06/07); the rework picks up
-  only their effect on summaries (above). Starting balances (decided 2026-11-24 and 2026-11-28,
+  only their effect on summaries (above). Starting balances (`DEC-22`,
   `functional-overview.md`, _Envelope_) are final. Converting existing data (the default envelope
   taking the account's starting balance) changes the first anchor of that envelope's summaries, so
   they'd need marking stale too.
