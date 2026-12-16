@@ -4,8 +4,7 @@
 > functionality, rework, backlog) and the skills that help at each step, plus the rules of thumb.
 > How it was done in earlier phases is kept at the end, as a record.
 >
-> Which doc holds what: `docs-guide.md`. The skills: `skills.md` (proposed 2026-12-09, not built
-> yet).
+> Which doc holds what: `docs-guide.md`. The skills: `skills.md`.
 
 ---
 
@@ -136,7 +135,7 @@ solutions, and raises the issues and edge cases they may have missed.
 3. **Plan.** The implementation plan in a temporary file (`docs/temp/<feature>-plan.md`): which files
    change and how. The spec gets an overview of it: which parts of the app change and how. A plan
    spanning several sessions survives between them; each `/start` picks up the next unchecked step.
-   **Gate:** the user reviews the plan. Skills: `/plan`.
+   **Gate:** the user reviews the plan. Skills: `/write-plan`.
 4. **Execute** the plan. An agreed decision isn't changed along the way: if it looks wrong, raise it
    before writing the alternative, not after. Skills: `/backend-feature`, `/screen`, `/note`.
 5. **Test** with the automatic tests and by running the app (`npm run start:sandbox`). Then give the

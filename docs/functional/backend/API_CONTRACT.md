@@ -314,7 +314,7 @@ Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts
 
 ### `instantiateCurrentMonthEarly(id, date?, amountCents?, envelopeIdMap?)`
 
-`periodic:instantiateCurrentCurrent` _(channel: `periodic:instantiateCurrent`)_
+`periodic:instantiateCurrent`
 
 - **What it does:** Creates this month's instance early, born **confirmed** (not tentative). If the
   cursor already covers the current month (i.e. it was already auto-generated), refuses — there's

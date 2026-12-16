@@ -162,6 +162,8 @@ found during it that are to be fixed before the session closes.
 - **Closing a session:** anything still open is listed to the user, who decides for each: fix it
   before closing, or pass it on to `known-issues.md` or `next-steps.md`. Nothing is moved without
   asking.
+- _Decisions_ holds what's decided along the way until it's in the doc it belongs to; `/close` checks
+  that none is left behind.
 - _For next-steps_ and _For known-issues_ hold what's meant for those docs until the close. Added
   only when there's something to put in them.
 - The user may edit it too: it's a reference that survives the conversation, so deferred tasks

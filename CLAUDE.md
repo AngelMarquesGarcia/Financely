@@ -16,7 +16,7 @@ Where to look, when needed (don't read them whole at the start of every session)
 
 ## Session types
 
-A session is a **work session** unless the user says it's the **orchestrator** (`/orchestrator`, once the skill is built). Details in [methodology.md](docs/methodology.md), _Sessions_.
+A session is a **work session** unless the user says it's the **orchestrator** (`/orchestrator`). Details in [methodology.md](docs/methodology.md), _Sessions_.
 
 - **Work session:** does one task, from its brief in `docs/temp/` or one the user picks. Writes code, its docs, `docs/tracking/current-work.md` and the change history. Doesn't write to `next-steps.md` or `known-issues.md`: what's meant for them is gathered in `current-work.md` and passed on in the closing report.
 - **Orchestrator:** chooses and defines the next task with the user, writes its brief, reviews what the work session did, and keeps `next-steps.md` and `known-issues.md`. Doesn't touch code or specs while a brief is out; afterwards it fixes minor issues only if the user asks.
