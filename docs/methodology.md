@@ -124,17 +124,23 @@ with it or run it (`skills.md`).
 
 ### New functionality
 
+The user makes every decision. Claude expands on their ideas, checks them against the code, proposes
+solutions, and raises the issues and edge cases they may have missed.
+
 1. **Spec.** A doc for the change: the issue, the discussion, decisions taken and pending, options
-   considered and their reasons, an overview of the implementation. Created in `functional/<area>/`
+   considered and their reasons, an overview of the implementation. No code is changed until the plan
+   is agreed, unless the user asks for a specific change. Created in `functional/<area>/`
    with a status line (_Draft_, _Agreed_, _Implemented_, _Superseded_). Skills: `/spec`.
 2. **Discuss** until every issue is closed, recording the issues found and their solutions in the
-   spec. **Gate:** the user agrees the spec is closed (status _Agreed_). Skills: `/spec`.
+   spec. Something can be left for later, but only if the user decides so. **Gate:** the user agrees the spec is closed (status _Agreed_). Skills: `/spec`.
 3. **Plan.** The implementation plan in a temporary file (`docs/temp/<feature>-plan.md`): which files
    change and how. The spec gets an overview of it: which parts of the app change and how. A plan
    spanning several sessions survives between them; each `/start` picks up the next unchecked step.
    **Gate:** the user reviews the plan. Skills: `/plan`.
-4. **Execute** the plan. Skills: `/backend-feature`, `/screen`, `/note`.
-5. **Test** with the automatic tests and by running the app (`npm run start:sandbox`). Skills:
+4. **Execute** the plan. An agreed decision isn't changed along the way: if it looks wrong, raise it
+   before writing the alternative, not after. Skills: `/backend-feature`, `/screen`, `/note`.
+5. **Test** with the automatic tests and by running the app (`npm run start:sandbox`). Then give the
+   user the steps to test it by hand, and the list of the files worth reviewing. Skills:
    `/check`.
 6. **Refine:** fix the issues found and the things that turned out less clean than planned. Every
    change is reflected in the spec, and the reference docs are updated (`API_CONTRACT.md`,
@@ -187,6 +193,9 @@ history gets a line ("fixed a few small issues to reduce the backlog"). Skills: 
   to try every variant and behaviour, in every theme.
 - **Tests with the code.** Jest per backend service, Vitest in the renderer; the pre-commit hook runs
   them all, so nothing is committed with failing tests.
+- **Agreed decisions stay agreed.** If one turns out questionable while building, stop and say so
+  before changing it. Small mechanical differences are fine; anything a reviewer would call a design
+  change isn't.
 - **Docs travel with the code.** A change isn't finished until the docs that describe it match it, in
   the same commit; `/commit` checks it first. Each shared area has a usage doc (how to write one, pitfalls); rules
   and decisions go to the area's doc; everything else where `docs-guide.md` says.
