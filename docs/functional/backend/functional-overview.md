@@ -60,7 +60,7 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in â‰
   The account is created together with its envelopes (the default and any others, each a name and a
   starting balance; the first is the default), whose starting balances must add up to the account's.
   Any envelope created later starts at 0, even if dated on the account's creation date. To give it
-  money, transfer it from another envelope, or prop it up with an anomalous movement.
+  money, transfer it from another envelope.
 - **Delete:** only an envelope nothing links to can be deleted, i.e. one created by mistake. One in
   use is merged instead (`DEC-23`).
 - **Merge** (`DEC-23`): envelope A is merged into envelope B of
