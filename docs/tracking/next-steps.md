@@ -24,15 +24,17 @@
 
 1. **Period summaries rework.**
 2. **Update the dashboard.**
-3. **Redefine the docs, skills and workflow.** In progress (2026-12-08, `current-work.md`).
-4. **Reduce the backlog.** Iterative.
-5. **Define and implement new pages.**
+3. **Reduce the backlog.** Iterative.
+4. **Define and implement new pages.**
 
 ### 1. Period summaries rework
 
 Fix the engine's known bugs and maybe simplify it. The bugs, the ideas and what else goes with it
 (codes, IPC surface) are in `functional/backend/period-summaries.md`: _Known bugs_, _Rework ideas_,
 _Also part of the rework_.
+
+It's also the first task done with the new workflow (`methodology.md`, _Sessions_) and its skills, which
+haven't been tried in a real session yet: note what doesn't work as expected, to adjust them.
 
 ### 2. Update the dashboard
 
@@ -56,15 +58,11 @@ Bring the dashboard to the new style guide and the shared pieces:
   `await database.seedExampleData()` to seed, `await database.dropAllTables()` to wipe (drops and
   recreates the tables, empty).
 
-### 3. Redefine the docs, skills and workflow
-
-In progress: `current-work.md`. The docs' roles are in `docs-guide.md`.
-
-### 4. Reduce the backlog
+### 3. Reduce the backlog
 
 Iterative: fix entries from `known-issues.md` and the small items under _Work queued_.
 
-### 5. Define and implement new pages
+### 4. Define and implement new pages
 
 Define which pages the app has and what each holds, to know which components are needed. Known
 needs:

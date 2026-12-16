@@ -909,3 +909,21 @@ Arreglos pequeños para cerrar problemas conocidos y pendientes antes de redefin
 - **`ElectronService` reconstruye las clases de dominio**: el frontend recibe objetos con sus métodos. Queda la mitad del backend (que los repositorios devuelvan las clases).
 - **Abrir otra página cierra los diálogos**; si un modal tiene cambios sin guardar, pregunta antes.
 - Otros: la importación comprueba los provisionales antes de abrir el selector (`KI-15`), `getAvailableBudget` devuelve `null` sin presupuesto (`KI-9`), los campos usan el fondo del tema, y `npm run start:sandbox` arranca la app con una base de datos aparte.
+
+---
+
+## 08/12/2026 – 16/12/2026
+
+### Redefinir la documentación, las skills y el flujo de trabajo
+
+La documentación había crecido sin un criterio claro: la misma información estaba en varios sitios y no siempre se sabía dónde apuntar algo nuevo. Antes de seguir con la app se define para qué sirve cada documento, cómo se trabaja y qué skills ayudan en cada paso. Solo cambia documentación y configuración; en el código de la app, solo las rutas a los documentos que menciona. Rama `feature/restructure-docs`.
+
+- **Documentos:** cada uno tiene un propósito, escrito al principio del propio documento y en [docs-guide.md](../docs-guide.md), que también dice dónde va cada cosa. La distinción que más costó fue la de `current-work.md` (la tarea en curso) y `next-steps.md` (lo que viene después): lo ligado a la tarea actual va al primero, y lo independiente, al segundo. `functional/` se divide en `backend/`, `frontend/` y `shared/`, según dónde esté la lógica.
+- **Sesiones** (`DEC-25`): hasta ahora, una misma conversación hacía de todo. Ahora una sesión orquestadora elige y revisa las tareas, y una sesión de trabajo distinta hace cada una. Se pasan el trabajo con archivos en `docs/temp/`.
+- **Flujo de trabajo** ([methodology.md](../methodology.md)): un procedimiento para cada tipo de tarea (pantalla nueva, funcionalidad nueva, reforma de algo existente, pendientes), con los puntos en los que el usuario tiene que dar el visto bueno. El método de las fases anteriores se conserva al final, como registro.
+- **Ramas** (`DEC-42`): cada tarea puede tener la suya, con commits pequeños, que se juntan en uno solo en `develop`. La versión ya solo sube en `develop`; si no, cada commit pequeño contaría como una versión.
+- **`CLAUDE.md`:** pasa a la raíz del proyecto, para que se cargue al abrir cada sesión, y se recorta a lo que hace falta siempre. Las reglas de cada lado pasan a `electron/CLAUDE.md` y `angular/CLAUDE.md`. Se añaden cómo escribe el usuario y cómo responderle, que la documentación tiene que estar al día con el código en el mismo commit, y que nunca se hace push sin confirmarlo antes.
+- **Memorias de Claude:** lo que seguía siendo válido se pasa a la documentación, porque ahí se puede revisar y queda en git. Entre otras cosas, las decisiones D1–D16 de los movimientos compuestos, que no estaban en ningún documento.
+- **Skills** ([skills.md](../skills.md)): 17, en `.claude/skills/`. Primero se acordó la lista y después se escribieron. Cubren abrir y cerrar una sesión, especificaciones, planes, pantallas, cambios en el backend, comprobaciones, notas y commits. `/docs-check` incluye un script que comprueba enlaces, identificadores y canales IPC; al probarlo encontró un canal mal escrito en `API_CONTRACT.md`. Falta probarlas en una sesión real: será con la reforma de los resúmenes de periodo.
+- **Decisiones** (`DEC-43`): se reúnen en [decisions.md](../decisions.md), con un identificador que citan los demás documentos. Hasta ahora los motivos se repetían en varios sitios o solo estaban en las conversaciones. Se revisan todas las anteriores: 25 se explican con sus alternativas, 18 quedan en una tabla de decisiones menores y las evidentes se dejan fuera. Este historial deja de repetir los motivos y cita el identificador.
+- **La cuenta es un reflejo de la del banco:** al revisar las decisiones queda por escrito una regla que se daba por supuesta. Cada cuenta de la app representa una real, y su saldo al final de cada mes tiene que coincidir con el del banco. La app no puede comprobarlo, pero explica varias decisiones (`DEC-4`, `DEC-5`, `DEC-23`).
