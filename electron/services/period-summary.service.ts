@@ -20,7 +20,7 @@ export class PeriodSummaryService {
 
   /**
    * A period from a request: its account must exist, and its envelope (if any) must exist in that
-   * account (docs/functional/logging.md, Not found). Called by the handlers, at the request's entry;
+   * account (docs/functional/shared/logging.md, Not found). Called by the handlers, at the request's entry;
    * after it, a missing account or envelope is the backend's own problem (INTEGRITY_CHECK_FAILED).
    * Not called on internal paths: periods built from movements aren't requests.
    */
@@ -240,7 +240,7 @@ export class PeriodSummaryService {
 
     // A summary exists only if the period has at least one movement or transfer.
     // Thrown as a signal that cleaning catches to delete the summary (bug 1 in
-    // docs/functional/period-summaries.md; left for the rework).
+    // docs/functional/backend/period-summaries.md; left for the rework).
     if (movements.length === 0 && !hasTransfers) {
       throw new AppError(AppErrorCode.PERIODSUMMARY_PERIOD_EMPTY);
     }

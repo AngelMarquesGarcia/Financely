@@ -2,17 +2,21 @@
 
 A local, single-user desktop budgeting app (Angular + Electron + SQLite). One `.sqlite` file per
 install; no network. This document is the high-level map of **what exists, what its rules are, and
-what happens automatically vs. by hand**. For internals see [technical-reference.md](./technical-reference.md);
-every rule with its code is in [rules.md](./rules.md), and how each is enforced in
-[rules-enforcement.md](./rules-enforcement.md).
+what happens automatically vs. by hand**. For internals see [technical-reference.md](technical-reference.md);
+every rule with its code is in [rules.md](rules.md), and how each is enforced in
+[rules-enforcement.md](rules-enforcement.md).
 
 ## Core conventions
 
 - **Money:** integer cents everywhere. Never floats.
 - **Month-oriented:** a movement has an exact date, but aggregation is by **month**. The date is
   mostly ordering/metadata; the "period" is `(account, envelope, year, month)`.
+- **The app mirrors the bank:** each account stands for a real one, and each movement for one that
+  happened in it, so an account's balance at the end of each month must match the bank's. Envelopes,
+  splits and compounds only exist in the app, and never change that (`DEC-4`, `DEC-5`). The app can't
+  check it: there's no link to the bank.
 - **Real vs. statistical:** balances and cash flow always reflect _real_ money. Anomaly and compound
-  features only re-slice the _displayed statistics_ — they never move money.
+  features only re-slice the _displayed statistics_ — they never move money (`DEC-5`).
 - **Defaults:** every account has one non-deletable default envelope; there is one default category
   and one default account. Deleting an entity reassigns or cascades rather than orphaning.
 
@@ -52,16 +56,14 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in �
   own account. The default's `isDefault` only changes through `setDefault`, and the default never
   overflows: no `overflowsTo` and no `maxSavingsCents` (`setDefault` clears both). Its name can
   change. (Implemented 2026-12-07.)
-- **Starting balances** _(decided 2026-11-24 and 2026-11-28, implemented 2026-12-07)_: an account's
-  and its envelopes' starting balances
-  never change. The account is created together with its envelopes (the default and any others, each
-  a name and a starting balance; the first is the default), whose starting balances must add up to
-  the account's. Any envelope
-  created later starts at 0, even if dated on the account's creation date. To give it money, transfer
-  it from another envelope, or prop it up with an anomalous movement.
+- **Starting balances** (`DEC-22`): an account's and its envelopes' starting balances never change.
+  The account is created together with its envelopes (the default and any others, each a name and a
+  starting balance; the first is the default), whose starting balances must add up to the account's.
+  Any envelope created later starts at 0, even if dated on the account's creation date. To give it
+  money, transfer it from another envelope.
 - **Delete:** only an envelope nothing links to can be deleted, i.e. one created by mistake. One in
-  use is merged instead (decided 2026-11-28, built 2026-12-07).
-- **Merge** _(decided 2026-11-28, built 2026-12-07)_: envelope A is merged into envelope B of
+  use is merged instead (`DEC-23`).
+- **Merge** (`DEC-23`): envelope A is merged into envelope B of
   the same account, and A disappears. For two envelopes that turned out to be one ("house food" and
   "restaurants", with transfers back and forth between them); merging into the default is how an
   envelope in use goes away. The history stays: every movement and transfer is kept, now under B.
@@ -83,8 +85,7 @@ A named bucket inside an account ("Food", "Savings"). Every movement lives in �
 
 Mandatory "what kind" label on a movement ("Groceries", "Rent"). Flat (no subcategories yet).
 
-- **Fields:** `color`, `emoji`, `isDefault`. App-wide: no link to an envelope (decided 2026-11-25,
-  removed 2026-12-07).
+- **Fields:** `color`, `emoji`, `isDefault`. App-wide: no link to an envelope (`DEC-37`).
 - **Rules:** unique name; one global default; deleting a non-default reassigns its movements to the
   default. Can't delete the default or the last default.
 - **Manual only.** No automatic categorization (rules engine deferred).
@@ -155,11 +156,12 @@ Generated instances are born **tentative** (provisional, unreviewed); manual mov
 A lightweight grouping of existing movements (they keep their `parentId`). **Never moves money** —
 it only re-attributes the group's _statistics_ into one owner month.
 
-- **Two shapes:** _grouping_ (a trip — children stay individually canonical) and _cancelable_ (a
-  dinner repaid by Bizums — the group's **net** is treated as one movement; requires one shared envelope).
-- **Owner month:** where the group's stats collapse to. Defaults to the earliest member's month;
-  user-overridable to any month (not necessarily a member's: it breaks nothing), or `null` (no
-  re-attribution).
+- **Two shapes** (`DEC-7`, `DEC-8`): _grouping_ (a trip — children stay individually canonical) and
+  _cancelable_ (a dinner repaid by Bizums — the group's **net** is treated as one movement; requires
+  one shared envelope).
+- **Owner month** (`DEC-9`): where the group's stats collapse to. Defaults to the earliest member's
+  month; user-overridable to any month (not necessarily a member's: it breaks nothing), or `null`
+  (no re-attribution).
 - **Anomaly inheritance:** an anomalous compound forces all children anomalous; a child can't opt out
   while the parent is anomalous.
 - **Rules:** ≥2 members, all same account; members can't be split/periodic/tentative/already-grouped.
@@ -185,7 +187,8 @@ A stored monthly snapshot per `(account, envelope, year, month)`: totals, averag
 ### Filter summary
 
 On-the-fly `BasicSummary` for an **arbitrary** movement filter over a month-range — computed, never
-stored (used when the selection isn't a clean whole-envelope-month). Carries no balance/budget fields.
+stored (`DEC-6`) (used when the selection isn't a clean whole-envelope-month). Carries no
+balance/budget fields.
 
 ### Import / Export / Backup
 
@@ -226,7 +229,7 @@ templates, marking anomalies, importing/exporting — is **manual**.
 
 ## Known issues
 
-Tracked in [known-issues.md](../tracking/known-issues.md) (Backend).
+Tracked in [known-issues.md](../../tracking/known-issues.md) (Backend).
 
 ---
 
@@ -235,7 +238,7 @@ Tracked in [known-issues.md](../tracking/known-issues.md) (Backend).
 - **Rules engine** — auto-categorization/assignment, tentative inbox from rules, preview, priority,
   rule-from-movement. (The tentative/confirm plumbing already exists.)
 - **Bank-CSV import** — column mapping, duplicate detection, reconciliation, per-bank profiles, drag-drop.
-- **Visualizations** — treemap, Sankey, balance line, heatmap, stacked bars, waterfall (Plotly). What's next is in [next-steps.md](../tracking/next-steps.md).
+- **Visualizations** — treemap, Sankey, balance line, heatmap, stacked bars, waterfall (Plotly). What's next is in [next-steps.md](../../tracking/next-steps.md).
 - **Statistics/forecast** — auto-anomaly detection (>2σ), end-of-month forecast, savings goals, budget alerts.
 - **Envelope extras** — notional vs. real balance, exclude-envelope-from-total, month-close snapshots/rollover.
 - **Data/model** — audit log / soft delete, subcategories (`parent_id`), possible category↔tag unification.

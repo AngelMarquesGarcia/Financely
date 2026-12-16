@@ -3,7 +3,7 @@ import { NavigationCancel, NavigationEnd, NavigationError, Router } from '@angul
 import { Logger } from './logger';
 
 /**
- * Logs every navigation at debug (docs/functional/logging.md, _Level guide_): one subscription to
+ * Logs every navigation at debug (docs/functional/shared/logging.md, _Level guide_): one subscription to
  * the router's events, for an app initializer. DevTools only (debug isn't sent to the main log).
  */
 export function logNavigation(): void {

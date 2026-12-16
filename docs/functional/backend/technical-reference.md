@@ -1,6 +1,6 @@
 # Financely — Technical Reference
 
-Low-level companion to [functional-overview.md](./functional-overview.md): data flow, schema, and the
+Low-level companion to [functional-overview.md](functional-overview.md): data flow, schema, and the
 non-obvious algorithms. Read the overview first for the _why_; this is the _how_.
 
 ## Architecture & data flow
@@ -83,7 +83,7 @@ never trigger it (no cascade). Not reversed when the source income later shrinks
 
 ## Envelope merge
 
-Decided 2026-11-28, built 2026-12-07 (`functional-overview.md`, _Envelope_; `API_CONTRACT.md`,
+`DEC-23`, built 2026-12-07 (`functional-overview.md`, _Envelope_; `API_CONTRACT.md`,
 `merge`; `EnvelopeService.merge`, `EnvelopeRepository.merge`). Merging A into B, one transaction,
 in this order:
 
@@ -128,9 +128,9 @@ triggers `movement_tentative_not_last_*` check the same on any write.
 
 ## Compound re-attribution
 
-Invariant **D1**: a compound never touches balances/`netTransfers`/overflow — only the two
-`compound_adj_*` stat mirrors. `computeCompoundAdjusted(period, rawMovements)` → `{adjusted,
-adjustedWithoutAnomalies} | null`:
+Invariant **D1** (`DEC-5`; the D numbers are `CompoundMovement-spec.md`'s): a compound never touches
+balances/`netTransfers`/overflow — only the two `compound_adj_*` stat mirrors.
+`computeCompoundAdjusted(period, rawMovements)` → `{adjusted, adjustedWithoutAnomalies} | null`:
 
 - `reattributesAtLevel(c, envelopeId) = c.hasOwnerMonth() && (envelopeId == null || c.isCancelable)` —
   at account level both grouping and cancelable re-attribute; at envelope level only cancelable (a
@@ -163,7 +163,7 @@ Envelope split = `Food:12.50|Fun:3.00`. Tags = `type/name` items joined by `|` (
 ## Key invariants
 
 The full list, with codes, the writes that can break each rule and where it's enforced, is in
-[rules.md](./rules.md) (how each is enforced: [rules-enforcement.md](./rules-enforcement.md)).
+[rules.md](rules.md) (how each is enforced: [rules-enforcement.md](rules-enforcement.md)).
 
 - `sum(movement_envelope.amount) == movement.quantity_cents`.
 - `ending(P) = ending(P−1) + cashFlow(P) + netTransfers(P)`; balances identical with/without any

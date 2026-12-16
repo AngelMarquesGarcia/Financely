@@ -7,7 +7,7 @@ import type { IpcResult } from '@shared/ipc-result';
 /**
  * The IPC wrapper against a real database: each request is one transaction, and a rule the database
  * enforces (a trigger) reaches the renderer as the same code and details a service would throw.
- * docs/functional/rules-enforcement.md (_Transactions_, _Mapping its errors to codes_).
+ * docs/functional/backend/rules-enforcement.md (_Transactions_, _Mapping its errors to codes_).
  */
 
 jest.unmock('better-sqlite3');

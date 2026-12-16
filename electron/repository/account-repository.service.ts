@@ -7,7 +7,7 @@ import { dateToISO, isoToDate } from './date-utils';
 export class AccountRepository {
   private readonly db = DatabaseService.getInstance().db;
 
-  /** `isDefault` comes from the `defaults` row (docs/functional/rules-enforcement.md, _Defaults_). */
+  /** `isDefault` comes from the `defaults` row (docs/functional/backend/rules-enforcement.md, _Defaults_). */
   private readonly selectCols = `id, name, description,
     id = (SELECT account_id FROM ${tables.defaults}) as isDefault, starting_balance as startingBalance,
     creation_date as creationDate`;
@@ -30,7 +30,7 @@ export class AccountRepository {
    * The account with its envelopes, the first one its default, all created the same day. One
    * transaction (the account's foreign key to its default envelope waits for the COMMIT); then the
    * written starting balances are re-checked against the account's (a set rule,
-   * docs/functional/rules-enforcement.md).
+   * docs/functional/backend/rules-enforcement.md).
    */
   insertWithEnvelopes(
     account: Omit<AccountT, 'id' | 'isDefault'>,

@@ -32,7 +32,7 @@ function runDuePeriodicMovements() {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
-    // Errors no caller handled: logged, and shown when relevant (docs/functional/error-handling.md).
+    // Errors no caller handled: logged, and shown when relevant (docs/functional/shared/error-handling.md).
     { provide: ErrorHandler, useClass: AppErrorHandler },
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),

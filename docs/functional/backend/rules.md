@@ -1,7 +1,7 @@
 # Rules
 
 The rules the stored data must keep: what they are, not how they're enforced. How each is checked,
-and what to watch for while working on the code, is in [rules-enforcement.md](./rules-enforcement.md).
+and what to watch for while working on the code, is in [rules-enforcement.md](rules-enforcement.md).
 
 - **[Rules by entity](#rules-by-entity):** each entity's fields with their rules, like a SQL table
   definition, then the rules that span several fields under _General_.
@@ -26,7 +26,7 @@ frontend.
 - A date in the future: nothing compares dates with today; they only filter and group. Allowed.
 
 Weigh it hardest when the check would be expensive. (Agreed 2026-11-24 as "rules enforce syntactic
-structure, not semantic meaning"; renamed 2026-11-25.)
+structure, not semantic meaning"; renamed 2026-11-25. Why: `DEC-17`.)
 
 ## Rules by entity
 
@@ -43,18 +43,21 @@ true. In TypeScript the domain types keep them required and `from()` fills in th
 - `description`: optional.
 - `startingBalance`: NOT NULL, whole cents (any sign), FINAL.
 - `creationDate`: NOT NULL, a valid date (implemented 2026-12-07; required on create, editable).
-- `isDefault`: not stored; read from [Defaults](#defaults) (decided 2026-11-25, implemented 2026-12-07).
+- `isDefault`: not stored; read from [Defaults](#defaults) (`DEC-20`).
 
 **General:**
 
+- **Its balance at the end of each month matches the bank's** (no code, can't be checked): an account
+  mirrors a real one. The app has no access to the bank, so it's up to the user to compare them; what
+  the app must guarantee is that nothing it does on its own breaks it (`DEC-5`).
 - `DEFAULT_MISSING`: exactly one default account (held in _Defaults_).
 - `DEFAULT_DELETE`: the default account can't be deleted.
 - `DEFAULT_MISSING`: every account has exactly one default envelope (see _Envelope_).
 - `SPLIT_SUM_MISMATCH(startingBalance, envelopes' startingBalance)` (was
   `ACCOUNT_STARTING_BALANCE_MISMATCH`). Checked when the account is created together with its
-  envelopes (decided 2026-11-28, implemented 2026-12-07; the first envelope is its default; without
-  envelopes, one default envelope `Unassigned` takes the whole starting balance). Starting balances are FINAL, later envelopes start at 0, and a
-  merge moves the starting balance along, so nothing else can break it.
+  envelopes (`DEC-22`; the first envelope is its default; without envelopes, one default envelope
+  `Unassigned` takes the whole starting balance). Starting balances are FINAL, later envelopes start
+  at 0, and a merge moves the starting balance along, so nothing else can break it.
 - `DATE_BEFORE_START(creationDate)`: the creation date can't move past its envelopes' creation dates.
   They bound everything dated in them (every movement, transfer and periodic movement has an
   envelope), so it can't move past its earliest movement, transfer or periodic first instance either.
@@ -65,7 +68,7 @@ true. In TypeScript the domain types keep them required and `from()` fills in th
 
 ### Defaults
 
-One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-07).
+One row, holding the app-wide defaults (`DEC-20`).
 
 - `id`: always 1 (so there's only one row).
 - `accountId`: NOT NULL, → Account.
@@ -102,12 +105,12 @@ One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-
   transfer or periodic movement's first instance. Moving it earlier is allowed, down to its
   account's. Importing movements dated before it moves it back to the earliest one it gets.
 - `ENVELOPE_IN_USE`: an envelope can't be deleted while any movement, periodic movement or
-  transfer links to it (decided 2026-11-28: deleting it would rewrite the history). The database
+  transfer links to it (`DEC-23`). The database
   refuses it through the foreign keys. Delete stays offered to the frontend, for an envelope created
   by mistake (nothing links to it yet); one in use is merged instead. Built 2026-12-07 (a trigger
   gives the code).
 - `ENVELOPE_MERGE_INTO_SELF`: an envelope can't be merged into itself (2026-12-03).
-- **Merge** (decided 2026-11-28, built 2026-12-07): what it does is in
+- **Merge** (`DEC-23`): what it does is in
   `functional-overview.md` (_Envelope_) and `technical-reference.md` (_Envelope merge_). The rules
   it involves: it's the one write allowed to change B's FINAL `startingBalance`; it's refused by
   `DEFAULT_DELETE` (A is the default), `ENVELOPE_MERGE_INTO_SELF`, `REFERENCE_CROSS_ACCOUNT` and
@@ -118,9 +121,8 @@ One row, holding the app-wide defaults (decided 2026-11-25, implemented 2026-12-
 - `name`: NOT NULL, NOT EMPTY, UNIQUE.
 - `color`: optional.
 - `emoji`: optional.
-- ~~`envelopeId`~~: removed 2026-12-07 (decided 2026-11-25: categories stay app-wide; only
-  `angular_old` used it).
-- `isDefault`: not stored; read from [Defaults](#defaults) (decided 2026-11-25, implemented 2026-12-07).
+- ~~`envelopeId`~~: removed 2026-12-07 (`DEC-37`).
+- `isDefault`: not stored; read from [Defaults](#defaults) (`DEC-20`).
 - `movementCount`: not stored; counted when categories are listed.
 
 **General:**
@@ -262,7 +264,7 @@ Never edited, only created and deleted: every field is FINAL.
 maxSavingsCents)`.
 - (proposed) Every account and envelope has a summary for every month from its creation date to the
   current month. Not a rule on a write (it depends on today's date): a duty at startup and creation.
-- Its values follow from the movements and transfers: [period-summaries.md](./period-summaries.md), _Derived values_.
+- Its values follow from the movements and transfers: [period-summaries.md](period-summaries.md), _Derived values_.
 - This whole section depends on the period summaries rework, which may stop storing summaries
   (`period-summaries.md`, _Rework ideas_, _Rules to settle_).
 
@@ -430,9 +432,7 @@ that matches no row).
 - **A `YearMonth` type** (agreed 2026-11-28, done 2026-12-07): the owner month, the start month and
   the cursor are one field each (`{ year, month }`), so their `FIELDS_INCOMPLETE` went. The database
   keeps two columns per field, with a named `CHECK` (`FIELD_INVALID`) that they're null together.
-- **`ID_INVALID`** (decided 2026-12-06: kept). Today's callers never send a bad id (new entities
-  carry `null`), but new entry points can't be guaranteed to, and the check is a few lines: done once
-  where ids enter (the IPC handlers).
+- **`ID_INVALID`** is kept, checked once where ids enter, in the IPC handlers (`DEC-39`).
 - **The (new) rules:** the rest were approved 2026-12-06; the ones left are the period summary's,
   settled with the rework.
 - **Period summary rules:** settled with the rework (`period-summaries.md`, _Rework ideas_, _Rules

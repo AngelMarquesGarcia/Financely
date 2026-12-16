@@ -15,7 +15,7 @@ How errors travel from the backend to the user, and what gets logged. Agreed 202
    `(event, ...args)`: `event` describes who sent the request (`event.sender` is the calling window),
    the rest are the renderer's arguments. It can be sync or async (async when it awaits something: a
    file dialog, a file read, the database backup). The wrapper turns the outcome into an envelope
-   (`shared/ipc-result.ts`):
+   (`shared/ipc-result.ts`; why not a rejected call: `DEC-14`):
 
    ```ts
    type IpcResult<T> =
@@ -57,13 +57,14 @@ How errors travel from the backend to the user, and what gets logged. Agreed 202
    same way the global handler does: a toast by default, of the error's severity, titled with its
    text. Options: `as: 'popup'` (with `text` as the body), `type` and `title` to override. It only
    shows; it never logs or rethrows.
-5. **The global `ErrorHandler` is the fallback** (`angular/src/app/core/errors/app-error-handler.ts`)
-   for whatever no caller handled. `app.config.ts` swaps it in for Angular's default; Angular calls it
-   by itself. `provideBrowserGlobalErrorListeners()` sends it errors thrown outside Angular's own code
-   too (e.g. an observable subscribed without an `error:` callback). It **logs every error that
-   reaches it** (errors a caller handled never do) with its `Logger` (scope `ErrorHandler`): an
-   `AppError` at its severity's level, to DevTools only (the backend logged it); any other error at
-   `error`, also sent to the main log unless an `IGNORED_FRONTEND_ERRORS` rule matches. Then:
+5. **The global `ErrorHandler` is the fallback**
+   (`angular/src/app/core/errors/app-error-handler.ts`) for whatever no caller handled (`DEC-15`).
+   `app.config.ts` swaps it in for Angular's default; Angular calls it by itself.
+   `provideBrowserGlobalErrorListeners()` sends it errors thrown outside Angular's own code too
+   (e.g. an observable subscribed without an `error:` callback). It **logs every error that reaches
+   it** (errors a caller handled never do) with its `Logger` (scope `ErrorHandler`): an `AppError`
+   at its severity's level, to DevTools only (the backend logged it); any other error at `error`,
+   also sent to the main log unless an `IGNORED_FRONTEND_ERRORS` rule matches. Then:
    - **An `AppError` is always shown** (`notifyError`): it came from a call the user made.
    - **Any other error (a frontend error) is only logged**, unless a rule in
      `NOTIFIABLE_FRONTEND_ERRORS` (same file) matches; then it gets a generic "Something went wrong"
@@ -167,9 +168,10 @@ test: **is it the user's doing, or the code's?** (revised 2026-11-19; each code'
 
 The severity is a guide: the frontend can show any error with a different one.
 
-## Error details (decided 2026-12-06; implemented 2026-12-06)
+## Error details
 
-The codes are generic for the families plus specific ones for the rest (`rules.md`). An
+Implemented 2026-12-06. The codes are generic for the families plus specific ones for the rest
+(`rules.md`; why: `DEC-21`). An
 error carries what it's about as an optional list of `(entity, field, value)` details, each part
 optional, plus an optional `reason`; each code has one message template built from them, so the same
 error always reads the same. The details cross IPC with the code and severity (`IpcFailure`), and

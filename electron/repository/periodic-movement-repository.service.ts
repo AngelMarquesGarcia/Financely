@@ -198,7 +198,7 @@ export class PeriodicMovementRepository {
   }
 
   /**
-   * The set rules on what was just written (docs/functional/rules-enforcement.md, _The weak spot: set
+   * The set rules on what was just written (docs/functional/backend/rules-enforcement.md, _The weak spot: set
    * rules_): at least one allocation, adding up to the template's amount. The service checked the
    * input; this checks the rows, in the same transaction.
    */

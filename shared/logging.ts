@@ -1,7 +1,7 @@
 import type { ErrorSeverity } from './error-codes';
 
 /**
- * The logging contract shared by both processes (docs/functional/logging.md). Each process has a
+ * The logging contract shared by both processes (docs/functional/shared/logging.md). Each process has a
  * `Logger` class implementing LoggerApi: electron/logging.ts (main) and
  * angular/src/app/core/logging/logger.ts (renderer).
  */

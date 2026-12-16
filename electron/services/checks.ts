@@ -2,10 +2,10 @@ import { AppError, AppErrorCode, type ErrorDetailValue } from '@shared/error-cod
 import { dateToISO } from '../repository/date-utils';
 
 /**
- * The checks services run on an entity's fields before writing it (docs/functional/rules.md, _Rules
+ * The checks services run on an entity's fields before writing it (docs/functional/backend/rules.md, _Rules
  * by entity_), each throwing its rule's generic code with the entity and field as details
- * (docs/functional/error-handling.md, _Error details_). The database checks the same rules again
- * where it can (docs/functional/rules-enforcement.md).
+ * (docs/functional/shared/error-handling.md, _Error details_). The database checks the same rules again
+ * where it can (docs/functional/backend/rules-enforcement.md).
  */
 
 /** A value as a detail: plain values as they are, the rest as short text. */

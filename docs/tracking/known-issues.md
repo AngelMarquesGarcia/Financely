@@ -1,9 +1,16 @@
 # Known issues
 
-Problems we know about and haven't fixed, ideas recorded so they aren't lost, and closed issues that
-changed a decision. Each entry says whether it's **accepted** (won't be fixed) or still open.
-Each open entry has an id (`KI-n`) so other docs can point at it: a new entry takes the next
-number, and ids aren't reused or renumbered.
+> **Purpose:** a record of the issues, bugs, gaps and problems found but whose fix was postponed.
+> Some will be fixed eventually; some are accepted as mostly harmless and won't be.
+>
+> - Each entry says whether it's **accepted** (won't be fixed) or still open.
+> - Each entry has an id (`KI-n`) so other docs can point at it: a new entry takes the next number,
+>   and ids aren't reused or renumbered.
+> - **A fixed issue is removed**, so the file doesn't bloat, unless the user says otherwise. If it
+>   explains a decision someone might undo, that goes to `decisions.md`.
+> - Not tasks: those go to `next-steps.md`. Issues to fix this session go to `current-work.md`.
+>
+> Full definitions: `docs-guide.md`.
 
 Gathered on 2026-11-15 from `change_history.md` ("Known Issues" and "Recomendaciones de mayor
 alcance"), `functional-overview.md`, `style-guide.md`, `notification-service.md` and the README.
@@ -17,12 +24,12 @@ already solved or built were removed.
 ### Period summaries
 
 - `KI-1` **Three balance and deletion bugs, reproduced** (2026-11-18), described with their numbers in
-  `functional/period-summaries.md` (_Known bugs_): bare `catch {}` blocks that delete a summary on any
+  `functional/backend/period-summaries.md` (_Known bugs_): bare `catch {}` blocks that delete a summary on any
   error; a `MODIFIED` or new summary anchoring on a stale `DIRTY` predecessor (saved `CLEAN` with a
   wrong balance); a predecessor deleted while cleaning making the next month anchor on the starting
   balance. (A fourth, `periodSummary:create` not checking its period, was fixed on 2026-11-19.)
 - `KI-2` **After the rework: the app left open past the end of a month gets no rows for the new month**
-  until the next startup (`functional/period-summaries.md`, _Rework ideas_). Low priority, low
+  until the next startup (`functional/backend/period-summaries.md`, _Rework ideas_). Low priority, low
   impact; accepted for now. If it's ever needed: a main-process timer for the 1st plus Electron's
   `powerMonitor` `resume` event, or a check when the window regains focus.
 - `KI-3` **Budget/savings-cap snapshot logic isn't pure.** In `calculatePeriodSummary`
@@ -63,9 +70,6 @@ already solved or built were removed.
   service and triggers), but not the other side: a periodic catch-up generating a tentative for a
   month before confirmed ones isn't refused, since refusing it would stop the generation. Reachable
   by booking confirmed movements in a month before the catch-up runs for earlier ones.
-- `KI-14` **Idea: instantiate periodic movements from the create-movement window.** Something like an
-  "Instantiate periodic movement" button, so catching the app up at the start of the month can all
-  be done from one window. For future consideration.
 
 ---
 
@@ -116,57 +120,39 @@ Accepted edge cases; not to be fixed.
 
 ---
 
-## Broader recommendations
+## Testing
 
-Recorded so they aren't lost; none is blocking. (From the July change history.)
-
-- `KI-21` **i18n.** The backend already reports errors as `AppErrorCode`s, not text, so the frontend decides
-  every user-facing string. Missing: a translation library (e.g. `ngx-translate` or `transloco`), the
-  text catalogues, and routing every user-facing string (error texts included) through it.
-- `KI-22` **Confirm account deletion by typing its name.** Important to avoid accidental destructive deletes
-  (cascades to envelopes, movements and tags).
-- `KI-23` **Bulk editing of "this month's movements", excluding budgets from the total, keyboard shortcuts:**
-  parking lot.
+- `KI-21` **The Playwright CRUD test is disabled.** `smoke-crud.spec.ts` is marked `test.fixme`. The
+  real fix is running Playwright against the full Electron app, or mocking the `contextBridge` in
+  Playwright's setup for the `ng serve` context. (From the July change history.)
 
 ---
 
-## Closed
+## Deprecated (angular_old)
 
-Issues that are solved but explain a decision someone might otherwise undo.
-
-### Deleting an envelope deleted its transfers (solved 2026-12-07)
-
-Delete moved the envelope's allocations to the default, but the transfers' envelope foreign keys
-were `ON DELETE CASCADE`: its transfers vanished, changing the other envelope's balance, and its
-starting balance was lost. Now delete refuses an envelope in use (`ENVELOPE_IN_USE`, foreign keys
-`NO ACTION`), and the merge moves everything (`functional/technical-reference.md`, _Envelope
-merge_).
-
-### Account-level summaries and tag/category summaries (solved 2026-07-06)
-
-Listed as pending in July, solved on 2026-07-06 (see that change-history entry): account-level
-summaries are maintained for real; tags, categories and arbitrary filters are served on the fly as
-`FilterSummary` (`BasicSummary`, not stored).
-
-### CI uses `npm install`, not `npm ci`, for `angular/`
-
-**Symptom:** all three workflows failed with:
-
-```
-npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync.
-npm error Missing: @emnapi/core@1.10.0 from lock file
-npm error Missing: @emnapi/runtime@1.10.0 from lock file
-```
-
-**Cause:** Vitest uses Rollup internally, and Rollup ships platform-specific native binaries as
-optional dependencies (`@rollup/rollup-win32-x64-msvc` on Windows, `@rollup/rollup-linux-x64-gnu` on
-Linux). The Linux binary has its own transitive dependencies (`@emnapi/core`, `@emnapi/runtime`) that
-are absent from a lock file generated on Windows. `npm ci` is strict: it requires every package that
-will be installed to already be in the lock file, so it hard-fails on Linux. There's no npm flag to
-generate a cross-platform lock file from Windows, and regenerating locally produces no changes because
-the Windows resolution is self-consistent.
-
-**Solution:** all three workflows use `npm install` instead of `npm ci` for the Angular step. `npm
-install` resolves and fetches missing platform packages on the fly without requiring them in the lock
-file. If the project is ever developed on Linux, the lock file generated there would include the
-Linux platform packages, and `npm ci` could be used on both platforms.
+- `KI-22` **Problems in the old frontend, now `angular_old/`.** Accepted: not to be worked on; they go
+  away when `angular_old/` is deleted, once the new frontend has matured. **Check this list before
+  copying anything from `angular_old/`**, so the problem isn't brought along.
+  - **Doesn't work against the current backend** (since 2026-11-17): IPC calls now resolve to an
+    `IpcResult` envelope (`functional/shared/error-handling.md`), while its `ElectronService` and
+    `ErrorReporter` expect bare values and rejected calls. `npm run start:old` type-checks with errors
+    and fails at runtime. Its error handling (`ErrorReporter.toast()`) is superseded.
+  - **`DataTableComponent` and `FilterPanelComponent`** (from the 2026-05-14 audit): never extracted;
+    `MovementsListComponent` was the only caller of the filter shell.
+  - **Showing relationships in lists (partial):** only the Accounts page has a `StatCard` strip (from
+    `Accounts.getStats()`); Categories and Envelopes would need their own IPC endpoints with SQL
+    aggregates.
+  - **`FormFieldComponent`:** only `AccountFormComponent` uses it; the other four forms
+    (`movement-form`, `envelope-form`, `category-form`, `tag-form`) repeat the
+    `.form__group + .form__label + .form__error` triple.
+  - **Lint errors:** `confirm-dialog/confirm-dialog.component.html` (autofocus),
+    `modal/modal.component.html` (click without keyup/keydown), `testing/mock-electron.service.ts`
+    (`_`-prefixed variables flagged as unused).
+  - **No manual smoke test** was ever done (bulk delete, autocomplete, quick-create, stats strip,
+    `EntitySelect` in the envelope form).
+  - **`MovementFormComponent` and `MovementsComponent` load data separately:** the form re-fetches
+    categories, envelopes and tags in its `ngOnInit`, duplicating the container's fetches.
+  - **`ModalComponent` vs `DialogService`:** never resolved there. The new frontend has neither: modals
+    use `<app-modal>` (`functional/frontend/modals.md`).
+  - **ESLint `!= null` in `period-summary-card.component.html`:** `@angular-eslint/template/eqeqeq`
+    forbids `!= null`.

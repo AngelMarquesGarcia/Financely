@@ -7,7 +7,7 @@ import { DatabaseService } from '../repository/database.service';
 
 /**
  * DEV ONLY (main.ts registers it only when the app isn't packaged). A call that fails on purpose, so
- * every path in docs/functional/error-handling.md and logging.md can be tried by hand from the
+ * every path in docs/functional/shared/error-handling.md and logging.md can be tried by hand from the
  * /test/logging-and-errors page. The ipc wrapper logs every failure (at its severity's level).
  * Async (the unexpected-async case), so it runs outside a transaction.
  */

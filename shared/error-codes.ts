@@ -1,6 +1,6 @@
 export const AppErrorCode = {
   // Generic: one code per family of rules, the entity and field in the details
-  // (docs/functional/rules.md, Rules inventory). Replacing the specific codes below, entity by entity.
+  // (docs/functional/backend/rules.md, Rules inventory). Replacing the specific codes below, entity by entity.
   FIELD_REQUIRED: 'FIELD_REQUIRED',
   FIELD_INVALID: 'FIELD_INVALID',
   FIELDS_INCOMPLETE: 'FIELDS_INCOMPLETE',
@@ -55,14 +55,14 @@ export type AppErrorCode = (typeof AppErrorCode)[keyof typeof AppErrorCode];
  * the level the backend logs it at (SEVERITY_LOG_LEVEL in logging.ts). `warning`: the user did
  * something the data refuses and can fix it (a duplicate name, pending tentatives, a bad file).
  * `error`: the code is wrong, the frontend's (a request it shouldn't have sent) or the backend's (a
- * failure). See the faults in docs/functional/logging.md (_Fault_).
+ * failure). See the faults in docs/functional/shared/logging.md (_Fault_).
  */
 export type ErrorSeverity = 'warning' | 'error';
 
 /**
  * Default severity of each code; a throw can override it. A Record over every code, so adding a code
  * without a severity doesn't compile. It follows the code's fault (user → warning; frontend, backend
- * → error), given in docs/functional/rules.md (_Rules inventory_).
+ * → error), given in docs/functional/backend/rules.md (_Rules inventory_).
  */
 export const ERROR_SEVERITY: Record<AppErrorCode, ErrorSeverity> = {
   FIELD_REQUIRED: 'error',
@@ -116,7 +116,7 @@ export type ErrorDetailValue = string | number | boolean | null;
 /**
  * What an error is about: an entity, one of its fields, the value it had; each part optional. Built
  * into the message the user sees by the frontend, from the code's template
- * (docs/functional/error-handling.md, _Error details_).
+ * (docs/functional/shared/error-handling.md, _Error details_).
  */
 export interface ErrorDetail {
   entity?: string;

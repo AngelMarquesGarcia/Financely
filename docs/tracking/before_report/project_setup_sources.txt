@@ -1,0 +1,7 @@
+https://github.com/EngelhardtFritz/electron-angular-better-sqlite3/tree/main/workspaces/electron-app/src/main/base/ipc
+https://medium.com/free-code-camp/creating-an-electron-app-using-angular-and-sqlite3-24ca7d892810
+https://medium.com/@ahmed.loudghiri/bridging-the-gap-crafting-an-angular-electron-application-with-typescript-using-angular-cli-and-74cb359daa4a
+https://www.electronforge.io/config/configuration#forge.config.js
+https://www.electronjs.org/docs/latest/tutorial/tutorial-first-app
+https://www.makeuseof.com/electron-angular-desktop-app-configure-run/?utm_source=chatgpt.com
+https://github.com/belnadris/angular-electron

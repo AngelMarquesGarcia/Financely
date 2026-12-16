@@ -27,7 +27,7 @@ import { periodSummaryService } from './period-summary.service';
 
 type CompoundFields = Pick<CompoundMovementT, 'name' | 'isCancelable' | 'isAnomalous'>;
 
-/** A compound's field rules (docs/functional/rules.md, Compound movement), on create and update. */
+/** A compound's field rules (docs/functional/backend/rules.md, Compound movement), on create and update. */
 function checkFields(c: CompoundFields): void {
   checkText(c.name, 'CompoundMovement', 'name');
   checkBoolean(c.isCancelable, 'CompoundMovement', 'isCancelable');
@@ -125,7 +125,7 @@ export class CompoundMovementService {
         movementRepository.setParent(Number(newId), compoundId);
       }
       for (const id of existingChildIds) movementRepository.setParent(id, compoundId);
-      // A set rule (docs/functional/rules-enforcement.md): count the children actually written.
+      // A set rule (docs/functional/backend/rules-enforcement.md): count the children actually written.
       compoundMovementRepository.recheckChildCount(compoundId);
 
       const compound = compoundMovementRepository.getById(compoundId)!;

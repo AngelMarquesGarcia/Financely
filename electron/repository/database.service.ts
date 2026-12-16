@@ -61,7 +61,7 @@ export class DatabaseService {
    * Runs `fn` in one transaction: committed if it returns, rolled back if it throws. A transaction
    * opened inside it (a repository's own) becomes a savepoint, so the outer one still decides.
    * `fn` must be synchronous: better-sqlite3 transactions can't span an `await` (it throws if `fn`
-   * returns a promise). The IPC wrapper runs every request in one (docs/functional/rules-enforcement.md,
+   * returns a promise). The IPC wrapper runs every request in one (docs/functional/backend/rules-enforcement.md,
    * _Transactions_).
    */
   transaction<T>(fn: () => T): T {
@@ -184,7 +184,7 @@ export class DatabaseService {
       )
       .run();
 
-    //#region Defaults (docs/functional/rules-enforcement.md, _Defaults_)
+    //#region Defaults (docs/functional/backend/rules-enforcement.md, _Defaults_)
     // At most one default envelope per account: only the default has a default_for, and NULLs don't
     // clash. The accounts' foreign key to it is the "at least one".
     this.db
@@ -214,7 +214,7 @@ export class DatabaseService {
   }
 
   /**
-   * The rules the database enforces with triggers (docs/functional/rules-enforcement.md, _Per code_).
+   * The rules the database enforces with triggers (docs/functional/backend/rules-enforcement.md, _Per code_).
    * Each RAISE text is `CODE:Entity.field`, which sqlite-errors.ts maps back to the AppError. The
    * `guard_delete_` ones refuse deleting a row; restore drops them while it replaces every row.
    */
@@ -229,7 +229,7 @@ export class DatabaseService {
        BEGIN SELECT RAISE(ABORT, 'FIELD_FINAL:Movement.accountId'); END`,
     );
 
-    // Movement (docs/functional/rules.md, Movement). isTentative never goes back to 1.
+    // Movement (docs/functional/backend/rules.md, Movement). isTentative never goes back to 1.
     trigger(
       'movement_not_tentative',
       `BEFORE UPDATE OF is_tentative ON ${tables.movements}
@@ -265,7 +265,7 @@ export class DatabaseService {
       `BEFORE UPDATE OF envelope_id, movement_id ON ${tables.movementEnvelopes} ${allocationCrossAccount}`,
     );
 
-    // Compound movement (docs/functional/rules.md, Compound movement, and Movement's parentId).
+    // Compound movement (docs/functional/backend/rules.md, Compound movement, and Movement's parentId).
     trigger(
       'final_compound_movement_account_id',
       `BEFORE UPDATE OF account_id ON ${tables.compoundMovements}
@@ -381,7 +381,7 @@ export class DatabaseService {
        BEGIN SELECT RAISE(ABORT, 'COMPOUND_ANOMALY_CHILD_CONFLICT:CompoundMovement.isAnomalous'); END`,
     );
 
-    // Periodic movement (docs/functional/rules.md, Periodic movement, and Movement's templateId).
+    // Periodic movement (docs/functional/backend/rules.md, Periodic movement, and Movement's templateId).
     trigger(
       'final_periodic_movement_account_id',
       `BEFORE UPDATE OF account_id ON ${tables.periodicMovements}
@@ -421,7 +421,7 @@ export class DatabaseService {
        BEGIN SELECT RAISE(ABORT, 'PERIODIC_DATE_FUTURE:Movement.date'); END`,
     );
 
-    // Envelope (docs/functional/rules.md, Envelope).
+    // Envelope (docs/functional/backend/rules.md, Envelope).
     trigger(
       'final_envelope_account_id',
       `BEFORE UPDATE OF account_id ON ${tables.envelopes}
@@ -462,7 +462,7 @@ export class DatabaseService {
       `BEFORE UPDATE OF overflows_to ON ${tables.envelopes} ${overflowsCrossAccount}`,
     );
 
-    // Transfer (docs/functional/rules.md, Transfer): never updated, so every column is FINAL. The
+    // Transfer (docs/functional/backend/rules.md, Transfer): never updated, so every column is FINAL. The
     // envelope merge repoints the envelopes, through its flag.
     const transferFields: [string, string][] = [
       ['from_envelope_id', 'fromEnvelopeId'],
@@ -549,7 +549,7 @@ export class DatabaseService {
   }
 
   /**
-   * DATE_BEFORE_START (docs/functional/rules.md): nothing is dated before the creation date of its
+   * DATE_BEFORE_START (docs/functional/backend/rules.md): nothing is dated before the creation date of its
    * account or of its envelopes; an envelope isn't created before its account. An account's
    * creation date is only bounded by its envelopes': they bound everything dated in them (every
    * movement, transfer and periodic movement has at least one envelope). Moving a creation date
@@ -724,7 +724,7 @@ export class DatabaseService {
   /**
    * `CREATE TABLE IF NOT EXISTS` leaves an existing table as it is, so a database created before a
    * table changed keeps the old one (and would fail on the new indexes and triggers, or later on a
-   * write). There are no migrations while the schema version stays 1 (docs/CLAUDE.md): this stops
+   * write). There are no migrations while the schema version stays 1 (electron/CLAUDE.md): this stops
    * the start with a clear message instead. SQLite keeps each table's CREATE statement as written,
    * without the IF NOT EXISTS.
    */

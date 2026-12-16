@@ -6,7 +6,7 @@
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
 /*
- * Financely theme: "Paper, ink, lime". The values are documented in docs/functional/style-guide.md.
+ * Financely theme: "Paper, ink, lime". The values are documented in docs/functional/frontend/style-guide.md.
  *
  * Two layers:
  *  1. Palette (@theme below): every raw value, defined once. Each colour also becomes a Tailwind
@@ -206,7 +206,7 @@
  * Themes: <html data-theme="paper|cafe|neon"> is required (src/app/core/theme.ts). `paper` is the
  * look above (the defaults on :root) and is what index.html sets, so the dashboard is untouched
  * until it moves to the new style guide. Café (light) and Neon (dark) come from
- * docs/functional/claude-design-style-guide and only the dev test pages switch to them for now.
+ * docs/functional/frontend/claude-design-style-guide and only the dev test pages switch to them for now.
  * The design's main colour is `--brand` here: spartan already uses `--accent` for hover backgrounds.
  */
 [data-theme='cafe'] {

@@ -34,7 +34,7 @@ type MovementFields = Pick<
 >;
 
 /**
- * A movement's field rules (docs/functional/rules.md, Movement), on create and update. `id` is null
+ * A movement's field rules (docs/functional/backend/rules.md, Movement), on create and update. `id` is null
  * on create. The compound children and periodic rules are checked by their own services.
  */
 function checkFields(m: MovementFields, id: number | null): void {
@@ -264,7 +264,7 @@ export class MovementService {
       'Movement',
       movement.id,
     );
-    // Nothing owned by an account moves to another (docs/functional/rules.md); the database's trigger
+    // Nothing owned by an account moves to another (docs/functional/backend/rules.md); the database's trigger
     // is the fallback. The template is FINAL (the compound changes through its service: update never
     // writes parent_id), and isTentative changes only through confirm (never back:
     // MOVEMENT_NOT_TENTATIVE).

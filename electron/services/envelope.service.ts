@@ -30,7 +30,7 @@ type EnvelopeFields = Pick<
 >;
 
 /**
- * The rules of an envelope's own fields (docs/functional/rules.md, Envelope). `id` is null on
+ * The rules of an envelope's own fields (docs/functional/backend/rules.md, Envelope). `id` is null on
  * create; `isDefault` is the stored one (it only changes through setDefault).
  */
 function checkFields(e: EnvelopeFields, id: number | null, isDefault: boolean): void {
@@ -191,7 +191,7 @@ export class EnvelopeService {
 
   /**
    * Merges envelope `fromId` (A) into `intoId` (B) of the same account, then deletes A
-   * (docs/functional/technical-reference.md, _Envelope merge_). A's summaries go with it; B gets one
+   * (docs/functional/backend/technical-reference.md, _Envelope merge_). A's summaries go with it; B gets one
    * for each month A had one, and B's from A's creation month on are marked MODIFIED, so they're
    * recomputed on read. Its current one takes the new budget and cap.
    */

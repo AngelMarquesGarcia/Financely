@@ -14,7 +14,7 @@ import {
   existing,
 } from './checks';
 
-/** The rules of an account's own fields (docs/functional/rules.md, Account). */
+/** The rules of an account's own fields (docs/functional/backend/rules.md, Account). */
 function checkFields(
   name: unknown,
   startingBalance: unknown,

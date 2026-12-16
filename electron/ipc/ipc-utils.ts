@@ -29,9 +29,9 @@ const log = new Logger('ipc');
  * The handler runs in one transaction (see HandleOptions). Whatever `fn` returns (or resolves to,
  * for an async handler) is sent as `{ ok: true, data }`; whatever it throws becomes
  * `{ ok: false, code, severity, details?, reason? }` (see toFailure). The renderer never gets a
- * rejected call from here. See docs/functional/error-handling.md.
+ * rejected call from here. See docs/functional/shared/error-handling.md.
  *
- * Every call is logged here, the one place every request passes (docs/functional/logging.md): a
+ * Every call is logged here, the one place every request passes (docs/functional/shared/logging.md): a
  * debug line when it works, and every failure at its severity's level (anything that isn't an
  * AppError at `error`), with the error itself, so its stack and cause stay in the main log. A SQLite
  * constraint error is logged as the AppError it maps to, with the SQLite error as its cause.
@@ -79,7 +79,7 @@ function toAppError(e: unknown): AppError | null {
 }
 
 /**
- * An id the renderer sent: a positive integer, or ID_INVALID (docs/functional/rules.md). Checked
+ * An id the renderer sent: a positive integer, or ID_INVALID (docs/functional/backend/rules.md). Checked
  * here, once, for every id a handler receives as an argument; ids inside an entity's fields are
  * the services' to check.
  */

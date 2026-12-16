@@ -91,7 +91,7 @@ export class CompoundMovementRepository {
   }
 
   /**
-   * A set rule on what was just written (docs/functional/rules-enforcement.md, _The weak spot: set
+   * A set rule on what was just written (docs/functional/backend/rules-enforcement.md, _The weak spot: set
    * rules_): a compound has at least two children. The service checked the input; this counts the
    * rows, in the same transaction.
    */

@@ -8,35 +8,46 @@ The project started from an Angular + Electron + SQLite template. The backend is
 
 ## Documentation
 
-Project-wide docs sit in `docs/`; the rest are sorted into `functional/` (what things are and how to
-use them) and `tracking/` (what was done and what's left).
+Project-wide docs sit in `docs/`; the rest are sorted into `functional/` (what the app offers and how
+it works, by `backend/`, `frontend/` and `shared/`) and `tracking/` (what was done, what's being done
+and what's left). A more detailed explanation of each doc, and of what goes where, is in
+[docs-guide.md](docs-guide.md).
 
 | Doc                          | What it has                                                                                                                                                   |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `README.md`                  | This file: project structure, stack, setup, scripts, IPC architecture, testing, quality, workflows, build, conventions                                        |
-| `CLAUDE.md`                  | Instructions for Claude: project context, rules and the user's standing requests                                                                              |
-| `methodology.md`             | How the project is built: the backend's method and the frontend's (sketch → components → page)                                                                |
-| **functional/**              |                                                                                                                                                               |
+| `CLAUDE.md`                  | (project root) Instructions for Claude: project context, session types, rules and the user's standing requests                                                |
+| `<side>/CLAUDE.md`           | (`electron/`, `angular/`) Each side's rules and pitfalls for Claude; loaded when working there                                                                |
+| `methodology.md`             | How we work: sessions, workflows per kind of task with their skills, rules of thumb                                                                           |
+| `docs-guide.md`              | What each doc is for, what it holds and what it doesn't; where something goes                                                                                 |
+| `decisions.md`               | Why things are the way they are: the decisions that took some weighing (`DEC-n`), with their reasons and alternatives                                         |
+| `skills.md`                  | The project's skills: what each is for, when it runs, who starts it                                                                                           |
+| `temp/`                      | Temporary files: plans, handoffs, discussion notes (gitignored)                                                                                               |
+| **functional/backend/**      |                                                                                                                                                               |
 | `functional-overview.md`     | Backend domain: entities, their rules, what happens automatically, deferred features                                                                          |
 | `technical-reference.md`     | Backend internals: data flow, schema, period summary engine, splits, overflow, periodic generation, compound re-attribution, CSV, invariants                  |
 | `rules.md`                   | The rules: each entity's fields with their rules, then every code with its rule (the inventory); _integrity, not intent_; today's codes → new; open questions |
 | `rules-enforcement.md`       | How the rules are enforced and what to watch for: set rules (the weak spot), per-code checks, SQLite behaviour and error mapping, defaults, write paths       |
 | `API_CONTRACT.md`            | The IPC API: every `window.*` method with its parameters, behaviour and errors                                                                                |
-| `period-summaries.md`        | How period summaries are created, kept up to date (dirty states, lazy cleaning) and deleted, with sequence diagrams and known bugs                            |
+| `period-summaries.md`        | How period summaries are created, kept up to date (dirty states, lazy cleaning) and deleted, with sequence diagrams, known bugs and the rework                |
 | `CompoundMovement-spec.md`   | Spec for compound movements: concept, use cases, decisions, implementation (Spanish)                                                                          |
-| `communication-flow.md`      | Step by step (and as a sequence diagram), what happens when the renderer calls the backend                                                                    |
-| `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                                            |
-| `logging.md`                 | How the app logs: outputs, flags, format, levels, error faults, which errors get recorded, the loggers                                                        |
-| `overlays.md`                | Overlays: components, terminology, rules and decisions                                                                                                        |
+| **functional/frontend/**     |                                                                                                                                                               |
+| `overlays.md`                | Overlays: components, terminology, rules and implementation                                                                                                   |
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
 | `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                                               |
 | `style-guide.md`             | Visual rules for the Café and Neon themes: tokens, every colour role per theme, type, spacing, shape, components, writing                                     |
 | `claude-design-style-guide/` | The design file (`.dc.html`, its standalone build and `support.js`): the visual source of truth                                                               |
+| **functional/shared/**       |                                                                                                                                                               |
+| `communication-flow.md`      | Step by step (and as a sequence diagram), what happens when the renderer calls the backend                                                                    |
+| `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                                            |
+| `logging.md`                 | How the app logs: outputs, flags, format, levels, error faults, which errors get recorded, the loggers                                                        |
 | **tracking/**                |                                                                                                                                                               |
-| `change_history.md`          | Dated log of changes and decisions, append-only (Spanish; the reference for the report)                                                                       |
-| `next-steps.md`              | Pending decisions and queued work, in order                                                                                                                   |
-| `known-issues.md`            | Known problems, broader recommendations, and closed issues that explain a decision                                                                            |
+| `change_history.md`          | History of the work: what was done, when and how it came about; one entry per unit of work, append-only (Spanish; the diary for the report)                   |
+| `before_report/`             | Setup sources, similar apps and visual references: for inspiration and for writing the report                                                                 |
+| `current-work.md`            | The current session's task and the issues to fix before it closes (ephemeral, gitignored)                                                                     |
+| `known-issues.md`            | Bugs, gaps and problems whose fix was postponed (`KI-n`)                                                                                                      |
+| `next-steps.md`              | What to do after the current task: _Order_, each step expanded, pending decisions, queued work                                                                |
 
 ---
 
@@ -52,6 +63,7 @@ financely/
 ├── electron/             # Main process (backend) — its own package.json
 ├── shared/               # Types and interfaces shared across both children
 ├── e2e/                  # Playwright end-to-end tests
+├── CLAUDE.md             # Instructions for Claude
 ├── docs/                 # Documentation (see the table above)
 ├── resources/            # Sample data; resources/personal/ is gitignored and never committed
 ├── dist/                 # All compilation and packaging output (gitignored)
@@ -87,7 +99,7 @@ angular/
 │   │   │   └── test/                             # Dev-only test pages, /test/<area> (e.g. overlays/)
 │   │   ├── shared/
 │   │   │   ├── components/                       # Our reusable components
-│   │   │   │   ├── modal/                        # <app-modal> frame (see functional/modals.md)
+│   │   │   │   ├── modal/                        # <app-modal> frame (see functional/frontend/modals.md)
 │   │   │   │   ├── bar-chart/, pie-chart/
 │   │   │   │   ├── movement-list/, period-summary-card/, stat-card/
 │   │   │   │   ├── select-menu/
@@ -103,7 +115,7 @@ angular/
 │   ├── testing/
 │   │   └── fixtures.ts                           # Shared test fixtures
 │   ├── environments/
-│   ├── tailwind.css                              # Theme tokens (palettes, roles per theme): see functional/style-guide.md
+│   ├── tailwind.css                              # Theme tokens (palettes, roles per theme): see functional/frontend/style-guide.md
 │   ├── styles.scss                               # Global styles and legacy tokens (aliased to the palette)
 │   └── vitest.setup.ts                           # Vitest environment bootstrap
 ├── angular.json                                  # Build outputs to ../dist/renderer
@@ -370,7 +382,7 @@ npm run format         # apply Prettier
 
 ## Electron / IPC architecture
 
-The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. All communication with the main process flows through Electron's IPC, with the **preload script** acting as the security boundary. What happens step by step during a call, with a sequence diagram, is in `functional/communication-flow.md`; failures and logging in `functional/error-handling.md`.
+The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. All communication with the main process flows through Electron's IPC, with the **preload script** acting as the security boundary. What happens step by step during a call, with a sequence diagram, is in `functional/shared/communication-flow.md`; failures and logging in `functional/shared/error-handling.md`.
 
 ```
 [ Angular component ]
@@ -406,11 +418,11 @@ The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. A
 - **`preload.ts`** — Runs in a privileged context with access to both `ipcRenderer` and the renderer's `window`. Uses `contextBridge.exposeInMainWorld()` to publish a typed surface (`window.movements`, `window.categories`, etc.) and nothing else. The renderer cannot reach IPC any other way.
 - **`ipc/channels.ts`** — Single source of truth for channel names. Both `preload.ts` and the handlers import from here, so there is no string typo class of bug.
 - **`ipc/*.handler.ts`** — Bind a channel to a service function. Each handler receives `IpcMainInvokeEvent` plus the typed payload, calls the service, returns the result. Handlers should remain thin — keep logic in services.
-- **`ipc/ipc-utils.ts`** — `handle(channel, fn)` is the only way to register a handler: it runs the handler in one database transaction (opt out with `{ transaction: false }`), wraps the result in an `IpcResult` envelope and turns thrown errors into `{ ok: false, code, severity, details?, reason? }` (SQLite constraint errors → the code they map to, via `repository/sqlite-errors.ts`; anything unexpected → `UNKNOWN`, logged). `validId`/`validIds` check every id argument (`ID_INVALID`). See `functional/error-handling.md`.
+- **`ipc/ipc-utils.ts`** — `handle(channel, fn)` is the only way to register a handler: it runs the handler in one database transaction (opt out with `{ transaction: false }`), wraps the result in an `IpcResult` envelope and turns thrown errors into `{ ok: false, code, severity, details?, reason? }` (SQLite constraint errors → the code they map to, via `repository/sqlite-errors.ts`; anything unexpected → `UNKNOWN`, logged). `validId`/`validIds` check every id argument (`ID_INVALID`). See `functional/shared/error-handling.md`.
 - **`services/*.service.ts`** — Validation and business logic (delete-with-reassign, default enforcement, input validation). No Electron dependency; easy to test.
 - **`repository/*.service.ts`** — SQL queries only. Services delegate all DB access here. The repository layer exposes typed methods; raw `Database` access is only needed for transactions.
 - **`shared/interfaces.ts`** — Defines the IPC contract (`Movements`, `Categories`, `Accounts`, `Envelopes`, `Tags`, `Settings`…) as the renderer receives it: every method resolves to an `IpcResult<T>` envelope (`shared/ipc-result.ts`). The renderer imports these to type `window.*` (via `angular/src/app/types/global.d.ts`). Nothing checks that a handler really returns that type: it's kept in sync by hand.
-- **`angular/.../core/services/error-text.service.ts`** — Turns an `AppErrorCode` into readable text. `ElectronService` unwraps every envelope (the data, or an `AppError`); callers handle errors, and `core/errors/app-error-handler.ts` catches what they don't. See `functional/error-handling.md`.
+- **`angular/.../core/services/error-text.service.ts`** — Turns an `AppErrorCode` into readable text. `ElectronService` unwraps every envelope (the data, or an `AppError`); callers handle errors, and `core/errors/app-error-handler.ts` catches what they don't. See `functional/shared/error-handling.md`.
 
 **Adding a new IPC call:**
 
@@ -527,11 +539,12 @@ Runs locally before every commit:
 ```sh
 npm --prefix angular run test:run
 npm --prefix electron run test
-npm version patch --no-git-tag-version
-git add package.json
+# only on develop:
+npm version patch --no-git-tag-version   # root, angular/ and electron/ get the same version
+git add package.json …                   # and the lock files
 ```
 
-This means **every commit** runs the unit tests and bumps the patch version. The bumped `package.json` is staged into the same commit, so there are no separate "chore: bump version" commits in history. The hook is installed automatically by Husky on `npm install` (root `package.json` has `"prepare": "husky"`).
+**Every commit** runs the unit tests; only commits on `develop` bump the patch version, so a feature branch squash-merged into it counts as one patch. The bumped `package.json` is staged into the same commit, so there are no separate "chore: bump version" commits in history. The hook is installed automatically by Husky on `npm install` (root `package.json` has `"prepare": "husky"`).
 
 When a hook step fails, the commit is aborted — fix the failing tests and try again.
 
@@ -577,11 +590,11 @@ Builds and releases:
 
 ### Versioning model summary
 
-| Trigger        | Action           | By          |
-| -------------- | ---------------- | ----------- |
-| Local commit   | Bump **patch**   | Husky       |
-| PR to `main`   | Bump **minor**   | CI bot      |
-| Push to `main` | Tag + GH Release | CI workflow |
+| Trigger             | Action           | By          |
+| ------------------- | ---------------- | ----------- |
+| Commit on `develop` | Bump **patch**   | Husky       |
+| PR to `main`        | Bump **minor**   | CI bot      |
+| Push to `main`      | Tag + GH Release | CI workflow |
 
 Major bumps are intentional and manual.
 
@@ -662,10 +675,17 @@ The app currently creates a single `BrowserWindow` inline in `main.ts`. If a sec
 
 `DatabaseService.migrate()` is called once on app start. It creates all tables idempotently (`CREATE TABLE IF NOT EXISTS`), reads `schema_version` from the `meta` table, and runs only the migration blocks whose number is higher than the stored version.
 
-**`SCHEMA_VERSION` stays at 1 and must not be changed for now.** Until the app is in real use, no data is kept from one version to the next, so schema changes are made directly in `schema.ts`, `database.service.ts` and the repositories' SQL. Once the app holds real data, later schema changes will bump `SCHEMA_VERSION`, add an `if (current < N)` block with the DDL, and write the new version to `meta`; existing migration blocks are then never modified, since they have already run on live databases.
+**`SCHEMA_VERSION` stays at 1 and must not be changed for now** (`DEC-26`)**.** Until the app is in
+real use, no data is kept from one version to the next, so schema changes are made directly in
+`schema.ts`, `database.service.ts` and the repositories' SQL. Once the app holds real data, later
+schema changes will bump `SCHEMA_VERSION`, add an `if (current < N)` block with the DDL, and write
+the new version to `meta`; existing migration blocks are then never modified, since they have
+already run on live databases.
 
 ---
 
 ## Known issues
 
-Tracked in [tracking/known-issues.md](tracking/known-issues.md), including closed ones that explain a decision (e.g. why CI uses `npm install` rather than `npm ci` for `angular/`).
+Tracked in [tracking/known-issues.md](tracking/known-issues.md). Why things are the way they are
+(e.g. why CI uses `npm install` rather than `npm ci` for `angular/`, `DEC-1`) is in
+[decisions.md](decisions.md).

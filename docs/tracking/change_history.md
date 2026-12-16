@@ -1,13 +1,19 @@
-IMPORTANT NOTES:
-
-- this file holds an informal change history for the project, and as such, it should NOT to be deleted, under any circumstances
-- Additionally, the change history itself must be append only. New entries can be added freely, but existing entries MUST NOT be changed.
-- Next steps and known issues used to live in a section at the end of this file. Since 2026-11-15 they are in `next-steps.md` and `known-issues.md` (this folder).
-
-Less important notes:
-
-- The dates are orientative. Originally, the date specified was the date when the changes were implemented, however, updating the history every day changes are made was never gonna happen. Instead, the date on an entry describes the changes and decisions that have been made since the last entry. It might include multiple disconnected functionalities/decisions/components, since there's no guarantee changes will be recorded as soon as they happen.
-- The goal of the document is to provide a sort of overview on how exactly the project has been developed, so that it may be more easily accessed later to write documentation.
+> **Purpose:** a more detailed history than the commits: what was done, when and how it came about,
+> the decisions included. In the long run, a diary for writing the report: it gives the timeline.
+>
+> - **Never delete this file. Append-only:** new entries are added at the end; existing entries are
+>   never modified.
+> - **In Spanish**, since the report is (this header is in English, like the other docs).
+> - **One entry per unit of work or task**, more or less (ideally one per day of work, which isn't
+>   viable). Not one per commit. An entry's date covers what was done since the previous entry.
+> - **Anything that took back and forth or decisions is recorded:** how it came about and what was
+>   decided, citing its id. The full reasons and alternatives are in `decisions.md` (`DEC-n`). Minor
+>   work gets a line or nothing ("fixed a few small issues to reduce the backlog before the next
+>   step").
+> - Next steps and known issues used to live at the end of this file; since 2026-11-15 they are in
+>   `next-steps.md` and `known-issues.md`.
+>
+> Full definitions: `docs-guide.md`.
 
 # Historial de cambios
 
@@ -873,152 +879,51 @@ Primeros pasos del plan de [implementation-plan.md](implementation-plan.md) (1.1
 
 ## 07/12/2026
 
-### Reglas: valores por defecto en la base de datos
+### Reglas: implementación del plan
 
-Paso 1.4 de [implementation-plan.md](implementation-plan.md).
+Las dos fases de `implementation-plan.md`, una entidad cada vez. Qué reglas hay está en [rules.md](../functional/backend/rules.md); cómo se comprueba cada una, en [rules-enforcement.md](../functional/backend/rules-enforcement.md).
 
-- **Cuenta y categoría por defecto en la tabla `defaults`** (una sola fila), que sustituye las columnas `is_default` de ambas. Los repositorios leen `isDefault` de ella y `setDefault` es una sola escritura. La base de datos impide borrar la fila, dejarla vacía o apuntarla a algo que no existe.
-- **Sobre por defecto garantizado:** una columna calculada (`default_for`) con el id de la cuenta solo en el sobre por defecto, única, y una clave foránea diferida desde la cuenta hacia ella. Toda cuenta tiene exactamente un sobre por defecto, comprobado al confirmar la transacción.
-- **Triggers** que dan su código a los borrados prohibidos (`DEFAULT_DELETE`, `DEFAULT_MISSING`); las claves foráneas quedan detrás. Los servicios usan los códigos nuevos y comprueban que el id de `setDefault` existe (`NOT_FOUND`).
-- Las filas iniciales (cuenta, sobre, categoría y `defaults`) se crean en una transacción. `dropAllTables` también va en una, y `restore` quita los triggers de borrado mientras sustituye las filas.
-- **Base de datos antigua:** si una tabla no coincide con el esquema, la app no arranca y pide borrar la base de datos (no hay migraciones mientras la versión sea 1).
-- Tests nuevos: cada garantía de las dos tablas de _Defaults_ en `rules-enforcement.md`, con una escritura directa que intenta romperla.
+- **Patrón común:** cada regla se comprueba en el servicio antes de escribir (comprobaciones comunes en `checks.ts`) y en la base de datos (`CHECK`s con nombre `CODIGO:Entidad.campo` y triggers); las dos vías llegan al usuario con el mismo código. Los códigos por entidad y campo (`ACCOUNT_NAME_REQUIRED`, `TAG_NOT_FOUND`, la mayoría de `MOVEMENT_*`, `PERIODIC_*` y `COMPOUND_*`…) se sustituyen por los genéricos (`FIELD_REQUIRED`, `NOT_FOUND`, `DUPLICATE`, `FIELD_FINAL`, `REFERENCE_INVALID`, `REFERENCE_CROSS_ACCOUNT`…) con sus detalles; los que quedan tienen plantilla de mensaje en el frontend. Índices nuevos donde una comprobación o un borrado los necesitaba.
+- **Valores por defecto:** la cuenta y la categoría por defecto pasan a una tabla `defaults` de una fila (en lugar de columnas `is_default`); el sobre por defecto de cada cuenta queda garantizado con una columna calculada única y una clave foránea diferida. Una base de datos con otro esquema no arranca y pide borrarla (sin migraciones mientras la versión sea 1).
+- **Decisiones por entidad:**
+  - Sobres: nombre único por cuenta (antes, en toda la app); el sobre por defecto no se desborda; nada se desborda hacia sí mismo ni hacia otra cuenta.
+  - Transferencias: nunca se editan.
+  - Movimientos: la cuenta la da la petición (decisión 2; antes, la cuenta por defecto). Los provisionales, siempre al final (`MOVEMENT_TENTATIVE_NOT_LAST`; el caso contrario queda como problema conocido). Reglas de conjunto: el servicio comprueba la entrada y el repositorio vuelve a sumar lo que escribe (decisión 7).
+  - Compuestos y periódicos: la cuenta es final; una plantilla con instancias no se puede borrar; `PERIODIC_DATE_FUTURE` admite cualquier día del mes actual (decisión 5).
+- **Fechas de creación** en cuentas y sobres, con `DATE_BEFORE_START`: nada se fecha antes de la creación de lo que lo contiene. La importación la adelanta si hace falta.
+- **Saldos iniciales fijos:** la cuenta se crea con sus sobres, cuyos saldos iniciales deben sumar el de la cuenta (sin lista, recibe un sobre `Unassigned` con todo); un sobre creado después empieza en 0; ningún saldo inicial cambia después.
+- **Fusión de sobres** (`envelope:merge`): A se fusiona en B, de la misma cuenta, que recibe sus saldos, asignaciones, transferencias y desbordamientos; una marca en `write_flags` permite a los triggers hacer las excepciones. Borrar un sobre ya no reasigna nada: se rechaza si algo lo usa (`ENVELOPE_IN_USE`). Cierra el problema de que borrar un sobre borraba sus transferencias.
+- **Categorías sin sobre** (decidido el 25/11): desaparece `Category.envelopeId`.
+- **Tipo `YearMonth`** (decidido el 28/11): un mes como un solo campo en compuestos y periódicos. Se descarta que las entidades nuevas lleven `id: null` (pensado el 24/11 para un único `save` por repositorio, idea abandonada).
+- **Cierre:** probado en la app real con una carpeta de datos aparte. Se borran `implementation-plan.md` y los pasos previos de `rules.md`, `invariants-v1.md` e `invariants-v2.md` (en git, `b7e2adc`): primero una lista de reglas, luego por entidad y campo, y ahora separando qué reglas hay de cómo se comprueban. Los problemas conocidos reciben identificador (`KI-n`). Lo que queda pasa a los siguientes pasos: los códigos y la superficie IPC de los resúmenes con su reforma, y la interfaz de cuentas y sobres.
 
-### Reglas: cuentas
+---
 
-Primer paso de 1.5 (una entidad cada vez).
+## 08/12/2026
 
-- **Comprobaciones comunes** en `electron/services/checks.ts`: texto obligatorio, enteros (céntimos y rangos), booleanos, campos finales, `NOT_FOUND`, `DUPLICATE` y `REFERENCE_INVALID`, cada una con su código genérico y la entidad y el campo como detalles. Las usarán las demás entidades.
-- **Cuenta:** el nombre no puede estar vacío ni repetido (el servicio lo comprueba antes, con el valor en los detalles), y el saldo inicial debe ser un número entero de céntimos. La base de datos lo comprueba también con `CHECK` con nombre (`FIELD_REQUIRED:Account.name`, `FIELD_INVALID:Account.startingBalance`).
-- `NOT_FOUND` al leer, actualizar, borrar o marcar como predeterminada una cuenta que no existe. Desaparecen `ACCOUNT_NAME_REQUIRED` y `ACCOUNT_NOT_FOUND`.
-- Índice nuevo `envelopes(account_id)`: los sobres de una cuenta y el borrado en cascada.
-- El saldo inicial pasará a ser final con los de los sobres (paso 2.2).
+### Reducir pendientes antes del siguiente paso
 
-### Reglas: categorías
+Arreglos pequeños para cerrar problemas conocidos y pendientes antes de redefinir la documentación y el flujo de trabajo:
 
-- El nombre no puede estar vacío (también un `CHECK` con nombre) ni repetido (`DUPLICATE` desde el servicio, con el valor). Mientras exista `envelopeId`, debe apuntar a un sobre (`REFERENCE_INVALID`).
-- `NOT_FOUND` al leer, actualizar o borrar una categoría que no existe. Desaparecen `CATEGORY_NAME_REQUIRED` y `CATEGORY_NOT_FOUND`.
-- Índice nuevo `movements(category_id)`: la comprobación de la clave foránea al borrar una categoría y el paso de sus movimientos a la predeterminada.
+- **Reactivar un periódico ya no se salta el mes actual** (`KI-13`): el cursor sube hasta el mes anterior y la generación normal se ocupa del actual. Se prefiere a generar el mes a mano porque reutiliza la generación existente.
+- **`ElectronService` reconstruye las clases de dominio**: el frontend recibe objetos con sus métodos. Queda la mitad del backend (que los repositorios devuelvan las clases).
+- **Abrir otra página cierra los diálogos**; si un modal tiene cambios sin guardar, pregunta antes.
+- Otros: la importación comprueba los provisionales antes de abrir el selector (`KI-15`), `getAvailableBudget` devuelve `null` sin presupuesto (`KI-9`), los campos usan el fondo del tema, y `npm run start:sandbox` arranca la app con una base de datos aparte.
 
-### Reglas: etiquetas
+---
 
-- Tipo, nombre y color no pueden estar vacíos (el color es nuevo), también con `CHECK` con nombre. El par tipo y nombre no puede repetirse (`DUPLICATE` desde el servicio, con los dos valores).
-- `NOT_FOUND` al leer, actualizar o borrar una etiqueta que no existe, y al enlazar o desenlazar una etiqueta o un movimiento que no existen. Desaparecen `TAG_TYPE_REQUIRED`, `TAG_NAME_REQUIRED` y `TAG_NOT_FOUND`.
-- Índices nuevos `movement_tags(tag_id)` y `periodic_movement_tags(tag_id)`: los borrados en cascada al borrar una etiqueta.
+## 08/12/2026 – 16/12/2026
 
-### Reglas: sobres
+### Redefinir la documentación, las skills y el flujo de trabajo
 
-- **Nombre único por cuenta** (antes, en toda la app): `UNIQUE(account_id, name)`. La importación busca los sobres por nombre solo en la cuenta de destino.
-- **El sobre por defecto no se desborda:** sin tope de ahorro ni destino de desbordamiento (`ENVELOPE_DEFAULT_CAN_OVERFLOW`, nuevo, también un `CHECK` con nombre). `setDefault` borra ambos antes de marcarlo. Su nombre ya se puede cambiar; desaparece `ENVELOPE_UPDATE_DEFAULT`.
-- **Desbordamiento:** no hacia sí mismo (servicio y trigger) ni hacia un sobre de otra cuenta (`REFERENCE_CROSS_ACCOUNT`, servicio y triggers). Cierra dos problemas conocidos: el desbordamiento entre cuentas y el sobre por defecto con tope.
-- **La cuenta de un sobre no cambia** (`FIELD_FINAL`, servicio y trigger), e `isDefault` solo cambia con `setDefault`.
-- Presupuesto, tope y saldo inicial: enteros de céntimos (los dos primeros, no negativos), con `CHECK` con nombre. `NOT_FOUND` al leer, actualizar, borrar o marcar como predeterminado un sobre que no existe. Desaparecen `ENVELOPE_NAME_REQUIRED`, `ENVELOPE_ACCOUNT_REQUIRED`, `ENVELOPE_BUDGET_NEGATIVE` y `ENVELOPE_MAXSAVINGS_NEGATIVE`.
-- Índice nuevo `envelopes(overflows_to)`. Plantillas de mensaje en el frontend para `ENVELOPE_OVERFLOWS_TO_SELF` y `ENVELOPE_DEFAULT_CAN_OVERFLOW`.
+La documentación había crecido sin un criterio claro: la misma información estaba en varios sitios y no siempre se sabía dónde apuntar algo nuevo. Antes de seguir con la app se define para qué sirve cada documento, cómo se trabaja y qué skills ayudan en cada paso. Solo cambia documentación y configuración; en el código de la app, solo las rutas a los documentos que menciona. Rama `feature/restructure-docs`.
 
-### Reglas: transferencias
-
-- **Una transferencia nunca se edita:** todos sus campos son finales, con un trigger por columna que rechaza cualquier `UPDATE` (`FIELD_FINAL`). La fusión de sobres, cuando se implemente, necesitará su marca para reasignar los sobres de origen y destino.
-- **Ambos sobres en su cuenta:** la cuenta de la transferencia es la del sobre de origen; un destino de otra cuenta da `REFERENCE_CROSS_ACCOUNT` (servicio y triggers). Un sobre que no existe da `REFERENCE_INVALID`.
-- `TRANSFER_SAME_ENVELOPE` pasa a ser también un `CHECK` con nombre. Importe (entero de céntimos, al menos 1), fecha (`date(x) IS x`, que también rechaza `2026-02-30`) e `isAuto` con `CHECK`s con nombre; en el servicio, el nuevo `checkDate` de `checks.ts`.
-- `NOT_FOUND` al borrar una transferencia que no existe. Desaparecen `ENVELOPE_NOT_FOUND`, `TRANSFER_AMOUNT_INVALID`, `TRANSFER_CROSS_ACCOUNT`, `TRANSFER_DATE_INVALID` y `TRANSFER_NOT_FOUND`.
-- Índices nuevos `transfers(from_envelope_id)` y `transfers(to_envelope_id)`, que SQLite usa juntos (MULTI-INDEX OR) en las transferencias de un sobre y en el neto de transferencias de los resúmenes. Plantilla de mensaje en el frontend para `TRANSFER_SAME_ENVELOPE`.
-
-### Reglas: movimientos
-
-- **La cuenta del movimiento la da la petición** (decisión 2): `create` recibe `accountId` como primer parámetro, obligatorio; antes todo movimiento manual iba a la cuenta por defecto. Los tests de `getStats` que dependían de ello apuntan ahora a la cuenta de su sobre.
-- **Asignaciones en su cuenta:** un sobre de otra cuenta da `REFERENCE_CROSS_ACCOUNT` (servicio y triggers en `movement_envelope`); uno que no existe, `REFERENCE_INVALID`.
-- **Movimientos provisionales al final:** `MOVEMENT_TENTATIVE_NOT_LAST` sustituye a `MOVEMENT_PREVIOUS_MONTH_TENTATIVE` y comprueba todos los meses anteriores, no solo el previo (servicio y triggers). Queda sin comprobar el otro lado: un provisional escrito antes de un mes confirmado (lo genera el alta de periódicos con retraso), anotado en problemas conocidos. `isTentative` no vuelve a 1 (`MOVEMENT_NOT_TENTATIVE`, también un trigger) y solo `confirm` lo pone a 0.
-- **La edición comprueba lo mismo que el alta:** que el movimiento exista (`NOT_FOUND`), la categoría, los sobres, y la regla de provisionales al cambiar la fecha; `templateId` es final (en el servicio; su trigger espera al paso de periódicos, porque `ON DELETE SET NULL` lo escribe).
-- **Reglas de conjunto** (decisión 7): el servicio comprueba la entrada y el repositorio vuelve a contar y sumar las asignaciones que ha escrito (`recheckAllocations`): al menos una y que sumen el importe (`SPLIT_SUM_MISMATCH`).
-- `CHECK`s con nombre en nombre, importe, fecha, booleanos e importes de las asignaciones. Índice nuevo `movements(account_id, date)`. Desaparecen los códigos `MOVEMENT_*` salvo `MOVEMENT_NOT_TENTATIVE` y `MOVEMENT_TENTATIVE_NOT_LAST`; los servicios de compuestos y periódicos usan ya los genéricos. Plantillas de mensaje en el frontend para los dos que quedan.
-
-### Reglas: compuestos
-
-- **Códigos genéricos:** `FIELD_REQUIRED` (nombre), `NOT_FOUND`, `REFERENCE_CROSS_ACCOUNT` (`Movement.parentId`) y `FIELDS_INCOMPLETE` (mes propietario a medias) sustituyen a `COMPOUND_NAME_REQUIRED`, `COMPOUND_NOT_FOUND`, `COMPOUND_CROSS_ACCOUNT` y `COMPOUND_OWNER_MONTH_INVALID`. El mes propietario ya no tiene que ser el de un hijo (no rompe nada); el año, nuevo, desde 1970. Los códigos `COMPOUND_*` que quedan llevan sus detalles y tienen plantilla de mensaje en el frontend.
-- **La cuenta es final:** antes `update` guardaba la cuenta almacenada sin avisar; ahora `FIELD_FINAL` (servicio y trigger). Si todos los hijos son nuevos, la cuenta es la del sobre del primero; antes iba a la cuenta por defecto y, con la comprobación de cuenta de los movimientos, fallaban.
-- **En la base de datos:** `CHECK`s con nombre en los campos del compuesto; `COMPOUND_CHILD_PERIODIC` y `COMPOUND_CHILD_TENTATIVE` como `CHECK`s en `movements`; triggers para `COMPOUND_CHILD_ALREADY_PARENTED`, `COMPOUND_CHILD_SPLIT`, `COMPOUND_CANCELABLE_MULTI_ENVELOPE`, `COMPOUND_ANOMALY_CHILD_CONFLICT` y la cuenta del compuesto en `parent_id`. Los de sobres no miran la actualización de una asignación: borrar un sobre las mueve fila a fila y un compuesto cancelable quedaría a medias por el camino.
-- **Orden de escritura:** los hijos se marcan anómalos antes de entrar en un compuesto anómalo y antes de que el compuesto lo sea. `COMPOUND_TOO_FEW_CHILDREN` se vuelve a contar sobre lo escrito al final de `create` (regla de conjunto).
-
-### Reglas: periódicos
-
-- **Códigos genéricos:** `FIELD_REQUIRED`, `DUPLICATE`, `FIELD_INVALID`, `REFERENCE_INVALID`, `REFERENCE_CROSS_ACCOUNT` y `NOT_FOUND` sustituyen a los ocho `PERIODIC_*` de campos y referencias. Quedan `PERIODIC_DELETE_HAS_INSTANCES` (con el número de instancias), `PERIODIC_ALREADY_INSTANTIATED` y `PERIODIC_DATE_FUTURE`, con sus detalles y plantillas en el frontend. El caso de prueba de `dev:fail` y los tests del frontend que usaban `PERIODIC_NAME_DUPLICATE` como ejemplo de aviso usan ahora `PERIODIC_DELETE_HAS_INSTANCES`.
-- **Sobres en su cuenta y cuenta final:** los sobres de una plantilla tienen que ser de su cuenta (servicio y triggers en `periodic_movement_envelopes`; antes solo se comprobaba que existieran) y la cuenta no cambia (`FIELD_FINAL`, servicio y trigger). La validación de las asignaciones es la de los movimientos (`checkAllocations`, con la entidad como parámetro), y el repositorio vuelve a contar y sumar lo que escribe (decisión 7).
-- **`CHECK`s con nombre** en todos los campos; nuevo: el año de inicio y el del cursor desde 1970. `update` comprueba también los campos que gestiona el backend (activo, inicio, cursor).
-- **Plantillas con instancias:** `movements.template_id` pasa de `ON DELETE SET NULL` a `NO ACTION`, así que la base de datos rechaza borrar una plantilla con instancias (con el código, por el trigger `guard_delete_periodic_with_instances`). Como ya nada lo escribe, `Movement.templateId` es final también en la base de datos. Índice nuevo `movements(template_id)`, que usan el recuento, la lista de instancias y la comprobación de la clave foránea al borrar.
-- **`PERIODIC_DATE_FUTURE`** (decisión 5): una instancia creada a mano puede tener cualquier día del mes actual, no de uno posterior; antes se rechazaba cualquier fecha posterior a ahora. También un trigger al insertar una instancia.
-- **Limpieza:** desaparece `found()` de `ipc-utils.ts`; los `getById` de periódicos y compuestos usan `existing()`. Con esto termina la fase 1 del plan; los códigos `PERIODSUMMARY_*` esperan a la reforma de los resúmenes.
-
-### Reglas: fechas de creación
-
-- **Cuentas y sobres tienen fecha de creación** (`creation_date`, obligatoria y una fecha válida). El alta de una cuenta y la de un sobre la piden; la edición también, y se puede adelantar siempre. El sobre por defecto de una cuenta nueva toma la de la cuenta. Un sobre no puede ser anterior a su cuenta.
-- **`DATE_BEFORE_START`** (código nuevo): nada se fecha antes de la creación de lo que lo contiene. Un movimiento, no antes de su cuenta ni de sus sobres; una transferencia, no antes de ninguno de sus dos sobres; la fecha de creación de un sobre no se retrasa más allá de lo primero fechado en él (movimiento, transferencia o primera instancia de un periódico), y la de una cuenta, no más allá de la de sus sobres (que acotan todo lo demás). En el servicio y con triggers en todas las tablas implicadas.
-- **Regla nueva para los periódicos:** su primera instancia (el mes de inicio en su día, ajustado al último día del mes) no puede ser anterior a la creación de su cuenta ni de sus sobres (`PeriodicMovement.startMonth`). Así la generación nunca crea una instancia que el trigger del movimiento rechazaría.
-- **Importación:** si la cuenta se creó después del movimiento importado más antiguo, su fecha de creación pasa a ser la de ese movimiento, y lo mismo con cada sobre que use la importación; en la misma transacción, antes de escribir los movimientos.
-- **Valores por defecto y datos de ejemplo:** la cuenta y el sobre que se crean al arrancar llevan la fecha de hoy; los datos de ejemplo los adelantan a su primer día (2026-04-01). Los tests los adelantan a 2000-01-01 y crean cuentas y sobres con esa fecha (`helpers/create.ts`).
-- **Otros cambios:** al editar un movimiento o un periódico, las asignaciones se borran antes de escribir la fila, para que el trigger compare con los sobres nuevos. La transferencia automática del desbordamiento se fecha como pronto en la creación de ambos sobres; si el destino se creó después de ese mes, no se redirige nada (anotado en problemas conocidos). Plantilla de mensaje en el frontend para `DATE_BEFORE_START`. No hace falta ningún índice nuevo.
-
-### Reglas: saldos iniciales de los sobres
-
-- **Una cuenta se crea con sus sobres:** el alta recibe la lista de sobres (nombre y saldo inicial); el primero es el sobre por defecto. Los saldos iniciales de los sobres deben sumar el de la cuenta (`SPLIT_SUM_MISMATCH`, regla de conjunto: el servicio comprueba la entrada y el repositorio vuelve a sumar lo escrito, en la misma transacción).
-- **`ENVELOPE_STARTING_BALANCE_NOT_ZERO`** (código nuevo): un sobre creado después de su cuenta empieza en 0.
-- **Saldos iniciales FINAL:** ni el de la cuenta ni el de un sobre se pueden cambiar (`FIELD_FINAL`, en el servicio y con triggers). La fusión de sobres tendrá su excepción.
-- **Otros cambios:** API, preload y tipos compartidos (`NewEnvelopeT`); plantilla de mensaje en el frontend para el código nuevo; los tests crean las cuentas con un sobre que lleva su saldo inicial.
-
-### Fusión de sobres
-
-- **`merge(fromId, intoId)`** (nuevo, `envelope:merge`): el sobre A se fusiona en el B de la misma cuenta y A desaparece. B suma el saldo inicial, el presupuesto y el tope de ahorro de A (sin tope si alguno no lo tenía); recibe sus asignaciones (de movimientos y de periódicos, sumando importes donde ya había una de B), sus transferencias (las que había entre A y B se borran) y los desbordamientos que apuntaban a A. En una transacción, y el repositorio vuelve a sumar los repartos afectados (`SPLIT_SUM_MISMATCH`).
-- **Rechazos:** `NOT_FOUND`, `ENVELOPE_MERGE_INTO_SELF` (código nuevo), `DEFAULT_DELETE` (A es el sobre por defecto), `REFERENCE_CROSS_ACCOUNT` y `DATE_BEFORE_START` (B se creó después de A).
-- **Tabla `write_flags`:** la fusión escribe la marca `merge` y la borra en la misma transacción; mientras existe, los triggers dejan cambiar el saldo inicial (FINAL) de B y los sobres (FINAL) de las transferencias, y reasignar fila a fila las asignaciones de un compuesto cancelable.
-- **Resúmenes:** los de A se borran; B recibe uno por cada mes en que A tenía uno, y los suyos desde el mes de creación de A se marcan `MODIFIED` para recalcularse al leerlos.
-- **Borrar un sobre:** ya no reasigna nada; se rechaza si algún movimiento, periódico o transferencia lo usa (`ENVELOPE_IN_USE`, código nuevo, con los recuentos). Las claves foráneas desde asignaciones y transferencias pasan a `NO ACTION`, y un trigger da el código (salvo cuando se borra la cuenta entera). Cierra el problema conocido de que borrar un sobre borraba sus transferencias.
-- **Compuestos:** triggers nuevos al actualizar una asignación (`COMPOUND_CHILD_SPLIT`, `COMPOUND_CANCELABLE_MULTI_ENVELOPE`), que cierran el hueco que la fase 1 dejó a propósito.
-- **Otros cambios:** IPC, preload e interfaces; plantillas de mensaje en el frontend para los dos códigos nuevos; ningún índice nuevo.
-
-### Categorías sin sobre
-
-- **`Category.envelopeId` eliminado** (decidido el 25/11/2026: las categorías son de toda la app; el enlace solo lo usaba `angular_old`): fuera del esquema, los tipos, el dominio, el repositorio, el servicio (con su comprobación `REFERENCE_INVALID`), el IPC, el preload, las interfaces, los tests y los datos de prueba de `angular/`. `angular_old/` queda como estaba.
-- **Pendiente:** el tipo `YearMonth` se deja para más adelante (anotado en los siguientes pasos).
-
-### Fin del plan de reglas
-
-- **Plan terminado:** las dos fases de `implementation-plan.md` están hechas y el archivo se borra, como estaba previsto. Lo que queda (los códigos `PERIODSUMMARY_*` con la reforma de los resúmenes, el tipo `YearMonth`, `id: null` en las entidades nuevas, revisar las transacciones propias de servicios y repositorios) pasa a los siguientes pasos; cómo se comprueba cada regla sigue en [rules-enforcement.md](../functional/rules-enforcement.md).
-- **Prueba en la app** (con una carpeta de datos aparte): arranca con la base de datos nueva, los datos de ejemplo se cargan, y se comprueban en la app real la suma de saldos iniciales al crear una cuenta, `DATE_BEFORE_START`, la importación que adelanta la fecha de creación, `ENVELOPE_STARTING_BALANCE_NOT_ZERO`, la fusión de sobres y `ENVELOPE_IN_USE`.
-- **Documentos de reglas, de tres versiones a una:** se borran `invariants-v1.md` e `invariants-v2.md` (quedan en el historial de git, commit `b7e2adc`). Fueron los pasos previos de [rules.md](../functional/rules.md): la primera versión era una lista de reglas, cada una con su código, lo que exige, dónde y cómo puede romperse y dónde y cómo puede comprobarse; la segunda reorganizó las mismas reglas por entidad y campo, como la definición de una tabla, con un inventario de códigos debajo; la tercera, la actual, separa qué reglas hay (`rules.md`, por entidad más el inventario) de cómo se comprueba cada una (`rules-enforcement.md`).
-- **Documentación al día con lo implementado:** el esquema de `technical-reference.md` (fechas de creación, nombre de sobre único por cuenta, claves foráneas `NO ACTION`, tabla `write_flags`, base de datos antigua sin migraciones); `functional-overview.md` (crear una cuenta crea sus sobres; los pasos siguientes, en `next-steps.md`).
-- **Problemas conocidos con identificador** (`KI-n`), para que otros documentos los citen: `functional-overview.md` y `rules.md` apuntan a `KI-11` (una cuenta con movimientos no se puede borrar), donde lo descrito aún no se cumple.
-- **Resúmenes, superficie IPC revisada:** `upsert` no lo usa nadie desde que se añadió y `update` solo sirve para las notas; se anota quitar el primero y cambiar el segundo por un canal solo de notas, con la reforma.
-- **Pendientes anotados:** botones de desarrollo para cargar los datos de ejemplo y borrar todo en el frontend nuevo (solo los tenía `angular_old`), la interfaz de cuentas y sobres para lo nuevo del backend, y un texto mejor para `SPLIT_SUM_MISMATCH` al crear.
-
-### Cuenta sin lista de sobres
-
-- **Crear una cuenta sin sobres** (sin lista, `null` o una lista vacía) ya no se rechaza: la cuenta recibe un sobre por defecto, `Unassigned`, con todo su saldo inicial, como la cuenta que se crea al arrancar. Con lista, todo sigue igual (el primero es el sobre por defecto y los saldos deben sumar el de la cuenta). Una lista que no es una lista da `FIELD_INVALID`.
-- El nombre del sobre por defecto pasa a una constante compartida (`DEFAULT_ENVELOPE_NAME`), que usan también las filas iniciales.
-
-### Tipo `YearMonth`
-
-- **Un mes como un solo campo** (`YearMonth`, `{ year, month }`, el mes de 0 a 11), decidido el 28/11/2026: el mes propietario de un compuesto (`ownerMonth`), el mes de inicio de un periódico (`startMonth`) y su cursor (`lastCreatedMonth`) dejan de ser dos campos sueltos (`ownerYear`/`ownerMonth`, `startYear`/`startMonth`, `lastCreatedYear`/`lastCreatedMonth`). Ya no se puede mandar solo la mitad, así que `FIELDS_INCOMPLETE` deja de aplicarse a ellos; el código genérico se queda para los resúmenes.
-- **Comprobación nueva** `checkYearMonth` (año desde 1970, mes de 0 a 11), que sustituye a `checkTogether`. Funciones comunes en `shared/year-month.ts` (`yearMonthOf`, `nextYearMonth`, `compareYearMonth`, `sameYearMonth`), que reemplazan las copias locales de los servicios de periódicos, compuestos y resúmenes por filtro.
-- **Base de datos:** siguen dos columnas por campo; sus `CHECK` con nombre pasan a citar el campo único (`FIELD_INVALID:CompoundMovement.ownerMonth`, `PeriodicMovement.startMonth`, `PeriodicMovement.lastCreatedMonth`), también el de nulos a la vez. Una base de datos existente hay que borrarla una vez.
-- **Descartado:** que las entidades nuevas lleven `id: null`. Se decidió el 24/11 para un único `save` por repositorio, idea que se abandonó; las inserciones siguen recibiendo `Omit<T, 'id'>`.
-
-### Problemas conocidos pequeños
-
-- **Reactivar un periódico ya no se salta el mes actual** (`KI-13`, decidido el 08/12/2026): el cursor sube hasta el mes anterior (nunca baja), así que el hueco en que estuvo pausado sigue sin rellenarse, pero el mes actual se genera como en cualquier otra pasada: en el momento si ya toca, o en una pasada posterior si no. Un periódico cuyo mes de inicio aún no ha pasado conserva su cursor. Se elige esto antes que poner el cursor en el mes actual y generar a mano, porque reutiliza la generación normal.
-- **El selector de archivo de la importación** ya no se abre antes de comprobar los movimientos provisionales de la cuenta (`KI-15`): el manejador hace la comprobación antes de abrir el diálogo, como ya hacía la exportación.
-- **`getAvailableBudget`** devuelve `null` para un sobre sin presupuesto (antes, 0; `KI-9`).
-- **Notas:** los botones de desarrollo para cargar y borrar datos esperan a la reforma del panel (mientras, desde la consola de DevTools); el texto de `SPLIT_SUM_MISMATCH` al crear se considera suficiente por ahora; la cuenta con movimientos que no se puede borrar (`KI-11`) se revisará con su interfaz.
-
-### Clases de dominio en el renderer
-
-- **`ElectronService` reconstruye las clases de dominio** (`Movement`, `Account`, `PeriodSummary`…) de todo lo que devuelve, así que el frontend recibe objetos con sus métodos en vez de los tipos `*T` planos. El panel ya trabaja con las clases.
-- **`Movement.date` llega como `Date`:** el clonado estructurado del IPC conserva las fechas (y los `Map`), así que el punto pendiente de que la fecha cruzaba como texto queda cerrado; las comprobaciones que lo sugerían eran de `angular_old`. Se quita la última que quedaba, en el backend (`filter-summary.service.ts`).
-- **Pendiente:** la mitad del backend (que los repositorios devuelvan las clases).
-
-### Abrir otra página cierra los diálogos
-
-- Una guarda en la ruta raíz (`closeOverlaysGuard`) cierra, al abrir otra página, la alerta, confirmación o petición de datos abierta (como si se cancelara) y el modal abierto. Si el modal tiene cambios sin guardar, pregunta antes, y quedarse con los cambios cancela la navegación. Los avisos (toasts y popups) se quedan.
-
-### Fondo de los campos y base de datos de pruebas
-
-- **Campos de texto:** el input de spartan usa el fondo de campo del tema (`--field`, blanco en Café) en vez de uno transparente; los de los diálogos siguen con el suyo (`--dlg-field`).
-- **`npm run start:sandbox`:** arranca la app como `npm start` pero con una carpeta de datos aparte, `sandbox/` en el proyecto (ignorada por git), para probar cosas sin tocar la base de datos real; `npm run sandbox:reset` la borra. La carpeta se fija en `electron/config/sandbox.ts`, que `main.ts` importa lo primero: los repositorios abren la base de datos al importarse, así que fijarla después no sirve (la primera prueba creó la base de datos en la carpeta de siempre).
+- **Documentos:** cada uno tiene un propósito, escrito al principio del propio documento y en [docs-guide.md](../docs-guide.md), que también dice dónde va cada cosa. La distinción que más costó fue la de `current-work.md` (la tarea en curso) y `next-steps.md` (lo que viene después): lo ligado a la tarea actual va al primero, y lo independiente, al segundo. `functional/` se divide en `backend/`, `frontend/` y `shared/`, según dónde esté la lógica.
+- **Sesiones** (`DEC-25`): hasta ahora, una misma conversación hacía de todo. Ahora una sesión orquestadora elige y revisa las tareas, y una sesión de trabajo distinta hace cada una. Se pasan el trabajo con archivos en `docs/temp/`.
+- **Flujo de trabajo** ([methodology.md](../methodology.md)): un procedimiento para cada tipo de tarea (pantalla nueva, funcionalidad nueva, reforma de algo existente, pendientes), con los puntos en los que el usuario tiene que dar el visto bueno. El método de las fases anteriores se conserva al final, como registro.
+- **Ramas** (`DEC-42`): cada tarea puede tener la suya, con commits pequeños, que se juntan en uno solo en `develop`. La versión ya solo sube en `develop`; si no, cada commit pequeño contaría como una versión.
+- **`CLAUDE.md`:** pasa a la raíz del proyecto, para que se cargue al abrir cada sesión, y se recorta a lo que hace falta siempre. Las reglas de cada lado pasan a `electron/CLAUDE.md` y `angular/CLAUDE.md`. Se añaden cómo escribe el usuario y cómo responderle, que la documentación tiene que estar al día con el código en el mismo commit, y que nunca se hace push sin confirmarlo antes.
+- **Memorias de Claude:** lo que seguía siendo válido se pasa a la documentación, porque ahí se puede revisar y queda en git. Entre otras cosas, las decisiones D1–D16 de los movimientos compuestos, que no estaban en ningún documento.
+- **Skills** ([skills.md](../skills.md)): 17, en `.claude/skills/`. Primero se acordó la lista y después se escribieron. Cubren abrir y cerrar una sesión, especificaciones, planes, pantallas, cambios en el backend, comprobaciones, notas y commits. `/docs-check` incluye un script que comprueba enlaces, identificadores y canales IPC; al probarlo encontró un canal mal escrito en `API_CONTRACT.md`. Falta probarlas en una sesión real: será con la reforma de los resúmenes de periodo.
+- **Decisiones** (`DEC-43`): se reúnen en [decisions.md](../decisions.md), con un identificador que citan los demás documentos. Hasta ahora los motivos se repetían en varios sitios o solo estaban en las conversaciones. Se revisan todas las anteriores: 25 se explican con sus alternativas, 18 quedan en una tabla de decisiones menores y las evidentes se dejan fuera. Este historial deja de repetir los motivos y cita el identificador.
+- **La cuenta es un reflejo de la del banco:** al revisar las decisiones queda por escrito una regla que se daba por supuesta. Cada cuenta de la app representa una real, y su saldo al final de cada mes tiene que coincidir con el del banco. La app no puede comprobarlo, pero explica varias decisiones (`DEC-4`, `DEC-5`, `DEC-23`).

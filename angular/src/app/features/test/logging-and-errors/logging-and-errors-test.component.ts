@@ -14,7 +14,7 @@ interface ErrorCase {
 
 /**
  * Dev-only page (route /test/logging-and-errors): a button for every path an error can take
- * (docs/functional/error-handling.md) and every way to use the logger (docs/functional/logging.md),
+ * (docs/functional/shared/error-handling.md) and every way to use the logger (docs/functional/shared/logging.md),
  * each with what should happen. Backend cases go through the dev-only `dev:fail` channel
  * (electron/ipc/dev.handler.ts), so they need the Electron app.
  *
@@ -34,7 +34,7 @@ interface ErrorCase {
         <p class="type-caption">
           Renderer logs: DevTools console (tick Verbose for debug). Main log: the terminal that
           launched the app, or the file with --log-file (entries sent from the renderer show as
-          [renderer]). Docs: functional/error-handling.md, functional/logging.md.
+          [renderer]). Docs: functional/shared/error-handling.md, functional/shared/logging.md.
         </p>
         @if (!api.available) {
           <p class="type-caption text-destructive">

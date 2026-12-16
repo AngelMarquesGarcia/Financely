@@ -1,6 +1,6 @@
 # Enforcing the rules
 
-How the rules in [rules.md](./rules.md) are checked, and what to pay attention to while working on
+How the rules in [rules.md](rules.md) are checked, and what to pay attention to while working on
 the code that writes. The rules themselves (what exists, which fields they bind) are in `rules.md`;
 this file is the how. Written 2026-12-03 from `invariants-v1.md` and `invariants-v2.md` (deleted
 2026-12-07) as the proposal; implemented 2026-12-06 to 2026-12-07, and kept as the reference.
@@ -11,9 +11,8 @@ _Write paths_ and is checked against the set rules below.
 ## Principle
 
 **Both check.** The database checks everything it can, since no write path can skip it. The
-services still check every rule they can, before writing (decided 2026-12-03): these are domain
-rules, the database is how they're stored today and could change, and a service's check gives the
-code and the field where the database's error often can't (a foreign key's names nothing). A service
+services still check every rule they can, before writing, so the error has its code and its field
+(why both: `DEC-24`). A service
 skips a check only for a reason, given in _Per code_: it's expensive, or the data isn't user input
 (the summary engine's rows). Set rules are the exception the other way: the database can't check
 them at all (below).
@@ -30,9 +29,8 @@ rule about a sum, or about "at least one", is only true once every row of the se
 These rules are checked by **the repository method that writes the set**: once the rows are in, it
 queries them (sums the allocations, counts them) and throws the rule's code, inside the same
 transaction, so the throw undoes the write. **Any new method that writes one of these sets must do
-the same.** Nothing else will catch it. (Decided 2026-11-24, confirmed 2026-12-06 over a check in
-the service alone: the service checks the input, the repository checks what was actually written,
-one cheap query. The cost: a change to the rule changes both.)
+the same.** Nothing else will catch it. The service checks the input and the repository what was
+actually written, so a change to the rule changes both (`DEC-18`).
 
 | Rule                                 | The set                                                                                                                             | Written by                                                                                                  |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -183,7 +181,7 @@ checks where the user should see which reference failed.
 
 ### Foreign keys: `NO ACTION`, not `RESTRICT`
 
-Decided 2026-12-03. The foreign keys that refuse a delete (allocations and transfers pointing at an
+`DEC-38`. The foreign keys that refuse a delete (allocations and transfers pointing at an
 envelope, instances pointing at their periodic movement) are `NO ACTION`. Deleting an account
 cascades to its envelopes and its movements, one table after the other, in an order SQLite picks.
 `RESTRICT` checks the moment an envelope row goes: if the envelopes go first, their allocations are
@@ -269,7 +267,7 @@ the creation date of what it belongs to (`DATE_BEFORE_START`). Triggers in `crea
 each with a raw write that bypasses the services). Before, partial unique indexes only kept **at most
 one** default per scope.
 
-**The default envelope is guaranteed by a deferred foreign key** (decided 2026-11-25). The envelope
+**The default envelope is guaranteed by a deferred foreign key** (`DEC-20`). The envelope
 has a computed column holding its account's id only while it's the default, and the account's id
 must point at one:
 
@@ -307,7 +305,7 @@ which one. So the service still checks first (account create, `setDefault`, enve
 its codes; the deletes also have triggers that give the code (`guard_delete_*`), and the foreign
 keys are the fallback. The same holds for the `defaults` table below.
 
-**The default account and category live in a `defaults` table** (decided 2026-11-25). They have no
+**The default account and category live in a `defaults` table** (`DEC-20`). They have no
 parent to point from, so the default is stored as a pointer in a table with one row and one column
 per default. It replaced the `is_default` columns of both; the repositories fill `isDefault` with a
 subquery in the same `SELECT` (`id = (SELECT account_id FROM defaults) AS isDefault`).
@@ -344,7 +342,7 @@ the old table, and there are no migrations while the schema version is 1.
 
 ## Transactions
 
-Decided 2026-11-25 (confirmed 2026-12-06), **implemented 2026-12-06**: each IPC request runs in one
+**Implemented 2026-12-06** (`DEC-19`): each IPC request runs in one
 transaction, so a refused write undoes the whole request. `DatabaseService.transaction(fn)` wraps
 better-sqlite3's, and the global wrapper (`handle`) runs every handler inside it. The repositories'
 and services' own transactions inside it become savepoints, so the request's still decides. A

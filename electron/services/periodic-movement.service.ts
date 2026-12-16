@@ -35,7 +35,7 @@ type NewPeriodicTemplate = Omit<
 const ENTITY = 'PeriodicMovement';
 
 /**
- * A template's field rules (docs/functional/rules.md, Periodic movement), on create and update: the
+ * A template's field rules (docs/functional/backend/rules.md, Periodic movement), on create and update: the
  * references exist, the envelopes are in its account, the shares add up. `id` is null on create.
  */
 function checkFields(t: NewPeriodicTemplate, id: number | null): void {
@@ -113,7 +113,7 @@ export class PeriodicMovementService {
 
   update(template: PeriodicMovementT, tagIds: number[] = []): boolean {
     const stored = this.getOrThrow(template.id);
-    // Nothing owned by an account moves to another (docs/functional/rules.md); the trigger is the
+    // Nothing owned by an account moves to another (docs/functional/backend/rules.md); the trigger is the
     // fallback.
     checkFinal(stored.accountId, template.accountId, ENTITY, 'accountId');
     checkFields(template, template.id);
