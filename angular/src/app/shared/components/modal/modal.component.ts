@@ -34,10 +34,11 @@ export type ModalSize = 'md' | 'lg' | 'xl' | 'full';
  */
 export type ModalColorScope = 'accents' | 'all';
 
-/** Modal frames currently open; at most one (a modal can't open another modal). */
-let openFrames = 0;
-/** The open frame, for closing it when another page opens. */
-let currentFrame: ModalComponent | null = null;
+/**
+ * Modal frames currently open; at most one (a modal can't open another modal). Kept to enforce that
+ * and to close the open one when another page opens.
+ */
+const openFrames = new Set<ModalComponent>();
 let descriptionSeq = 0;
 
 /**
@@ -341,17 +342,13 @@ export class ModalComponent {
   private asking = false;
 
   constructor() {
-    if (openFrames > 0) {
+    if (openFrames.size > 0) {
       // Close the overlay spartan has already created for this one, then refuse it.
       queueMicrotask(() => this.ref.forceClose());
       throw new Error('A modal is already open; a modal can’t open another modal.');
     }
-    openFrames++;
-    currentFrame = this;
-    inject(DestroyRef).onDestroy(() => {
-      openFrames--;
-      if (currentFrame === this) currentFrame = null;
-    });
+    openFrames.add(this);
+    inject(DestroyRef).onDestroy(() => openFrames.delete(this));
 
     // spartan calls this ref's dismiss(reason) on Esc ('escape'), a backdrop click ('backdrop') and
     // a click outside the dialog that isn't on the backdrop ('outside': toasts and popups, which
@@ -423,7 +420,7 @@ export class ModalComponent {
    * user kept editing). True at once when no modal is open.
    */
   static closeForNavigation(): Observable<boolean> {
-    const frame = currentFrame;
+    const [frame] = openFrames;
     if (!frame || !frame.ref.open) return of(true);
     if (!frame.dirty()) {
       frame.ref.close();
