@@ -28,6 +28,13 @@ already solved or built were removed.
   error; a `MODIFIED` or new summary anchoring on a stale `DIRTY` predecessor (saved `CLEAN` with a
   wrong balance); a predecessor deleted while cleaning making the next month anchor on the starting
   balance. (A fourth, `periodSummary:create` not checking its period, was fixed on 2026-11-19.)
+  **The second one needs no edits to happen** (reproduced 2026-12-16): it's enough for a month's first
+  movement to be created while the month before has changes nobody has read yet. An import does it
+  (two expenses of 100 in January and one in February leave February at −200 instead of −300), and so
+  does the periodic catch-up at startup when it generates two months at once. The wrong balance stays
+  until something touches that month again or the app is restarted (startup recalculates every
+  summary). The example data shows it right after seeding and reloading: December 2026 comes out €270
+  too high, until a restart.
 - `KI-2` **After the rework: the app left open past the end of a month gets no rows for the new month**
   until the next startup (`functional/backend/period-summaries.md`, _Rework ideas_). Low priority, low
   impact; accepted for now. If it's ever needed: a main-process timer for the 1st plus Electron's

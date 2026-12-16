@@ -22,41 +22,48 @@
 
 ## Order
 
-1. **Period summaries rework.**
-2. **Update the dashboard.**
+1. **Update the dashboard.**
+2. **Period summaries rework.**
 3. **Reduce the backlog.** Iterative.
 4. **Define and implement new pages.**
 
-### 1. Period summaries rework
+### 1. Update the dashboard
+
+Before the summaries rework (decided 2026-12-16): visible progress after weeks of technical work. The
+wrong balances (`KI-1`) can wait, since the app only has example data.
+
+In two parts, a session each.
+
+**The new look.** Component by component: each one moves to spartan and the theme's roles, and is also
+reviewed for whether it shows something useful, so some may be redesigned.
+
+- Replace its hand-built pieces (cards, buttons, selects) and raw hex values (~50: component SCSS,
+  `utils.ts` palette, `dashboard-data.ts`, stat card), old shapes (16px radius, shadows) and the
+  legacy tokens in `styles.scss`.
+- Replace its stand-ins: `window.confirm` (Cancel / Skip) with `NotificationService.confirm`, the
+  stat card's built-in modal with `<app-modal>` (`modals.md`), the movement list's hand-made
+  "Multiple" tooltip with a themed one (`tooltips-popovers.md`).
+- Café becomes the default theme (decided 2026-12-16) and `paper` is deleted.
+
+It's also the first task done with the new workflow (`methodology.md`, _Sessions_) and its skills,
+which haven't been tried in a real session yet: note what doesn't work as expected, to adjust them.
+
+**The rest.**
+
+- Navbar: replaces the temporary month stepper; account and filter selectors. Needs the navigation
+  layout decided (_Style guide open questions_ below).
+- Theme setting, to switch between Café and Neon. Needs _Where preferences live_ (below).
+- Dev-only data buttons (e.g. on a `/test` page): "seed example data" and "delete all data"
+  (`window.database.seedExampleData()` / `dropAllTables()`). Only `angular_old`'s settings page had
+  them, and it no longer works against the backend. Meanwhile, from the app's DevTools console, then
+  reload: `await database.seedExampleData()` to seed, `await database.dropAllTables()` to wipe (drops
+  and recreates the tables, empty).
+
+### 2. Period summaries rework
 
 Fix the engine's known bugs and maybe simplify it. The bugs, the ideas and what else goes with it
 (codes, IPC surface) are in `functional/backend/period-summaries.md`: _Known bugs_, _Rework ideas_,
 _Also part of the rework_.
-
-It's also the first task done with the new workflow (`methodology.md`, _Sessions_) and its skills, which
-haven't been tried in a real session yet: note what doesn't work as expected, to adjust them.
-
-### 2. Update the dashboard
-
-Bring the dashboard to the new style guide and the shared pieces:
-
-- Move its hand-built pieces (cards, buttons, selects) to spartan equivalents and the theme
-  variables. It still has ~60 raw hex values (component SCSS, `utils.ts` palette,
-  `dashboard-data.ts`, stat card) and old shapes (16px radius, shadows); the legacy tokens in
-  `styles.scss` already alias the palette.
-- Replace its stand-ins: `window.confirm` (Cancel / Skip) with `NotificationService.confirm`, the
-  stat card's built-in modal with `<app-modal>` (`modals.md`), the movement list's hand-made
-  "Multiple" tooltip with a themed one (`tooltips-popovers.md`).
-- Themes: `paper` (the current look) is the default in `index.html`; Café and Neon are in
-  `tailwind.css` and only the dev test pages switch to them. Make one of them the default, add a
-  theme setting, and delete `paper` (`style-guide.md` already describes Café and Neon).
-- Navbar: replaces the temporary month stepper; account and filter selectors.
-- Dev-only data buttons (e.g. on a `/test` page): "seed example data" and "delete all data"
-  (`window.database.seedExampleData()` / `dropAllTables()`). Only `angular_old`'s settings page had
-  them, and it no longer works against the backend. Postponed until the dashboard is refactored
-  (2026-12-08). Meanwhile, from the app's DevTools console, then reload:
-  `await database.seedExampleData()` to seed, `await database.dropAllTables()` to wipe (drops and
-  recreates the tables, empty).
 
 ### 3. Reduce the backlog
 
@@ -120,7 +127,7 @@ rework (`functional/backend/period-summaries.md`).
 
 ## Work queued
 
-Smaller tasks, not in _Order_ (step 4 takes them up).
+Smaller tasks, not in _Order_ (its backlog step takes them up).
 
 - **Transactions review.** Review the services' and repositories' own transactions (now savepoints
   inside the request's), and whether some belong in the service layer.
