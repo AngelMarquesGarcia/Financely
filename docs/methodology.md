@@ -187,7 +187,8 @@ history gets a line ("fixed a few small issues to reduce the backlog"). Skills: 
   to try every variant and behaviour, in every theme.
 - **Tests with the code.** Jest per backend service, Vitest in the renderer; the pre-commit hook runs
   them all, so nothing is committed with failing tests.
-- **Docs travel with the code.** Each shared area has a usage doc (how to write one, pitfalls); rules
+- **Docs travel with the code.** A change isn't finished until the docs that describe it match it, in
+  the same commit; `/commit` checks it first. Each shared area has a usage doc (how to write one, pitfalls); rules
   and decisions go to the area's doc; everything else where `docs-guide.md` says.
 - **Periodic audits.** Every few features, a review of the whole project: bugs, bad practices, dead
   code, inconsistencies, redundancy and gaps, by severity. `/audit`.

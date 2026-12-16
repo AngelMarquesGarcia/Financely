@@ -724,7 +724,7 @@ export class DatabaseService {
   /**
    * `CREATE TABLE IF NOT EXISTS` leaves an existing table as it is, so a database created before a
    * table changed keeps the old one (and would fail on the new indexes and triggers, or later on a
-   * write). There are no migrations while the schema version stays 1 (docs/CLAUDE.md): this stops
+   * write). There are no migrations while the schema version stays 1 (electron/CLAUDE.md): this stops
    * the start with a clear message instead. SQLite keeps each table's CREATE statement as written,
    * without the IF NOT EXISTS.
    */

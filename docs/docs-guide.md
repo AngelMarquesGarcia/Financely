@@ -24,6 +24,7 @@ The short version, in [README.md](README.md)'s documentation table.
 | How we work                                                   | `methodology.md`                              |
 | A skill, what it's for and when it runs                       | `skills.md`                                   |
 | A standing instruction for Claude                             | `CLAUDE.md`                                   |
+| A rule or pitfall for Claude, in one side of the app          | `electron/CLAUDE.md` or `angular/CLAUDE.md`   |
 | Project structure, stack, scripts, setup                      | `README.md`                                   |
 
 ### Current work or next steps?
@@ -59,10 +60,26 @@ approved.
 functionalities and entities, the technologies in use, setup, scripts, testing, quality, workflows,
 build and conventions. Holds the table of every doc.
 
-### `CLAUDE.md`
+### `CLAUDE.md` (project root)
 
-**Purpose:** instructions for Claude: project context, rules and the user's standing requests. What
-exactly it holds is being defined (2026-12-08).
+**Purpose:** instructions for Claude: project context, the session types, rules, the user's standing
+requests and how to talk with them. It's in the project root, not in `docs/`, so every session opened
+there loads it from the start.
+
+- **Short** (under 200 lines): the longer it is, the less it's followed. Nothing that can be found by
+  reading the code, no procedures (those are skills).
+- **Something that must never happen** is better as a permission rule or a hook than as a line here
+  (e.g. `.claude/settings.json` asks before every `git push`).
+
+### `electron/CLAUDE.md`, `angular/CLAUDE.md`
+
+**Purpose:** what to know before working on each side: its rules, its pitfalls, what to keep up to
+date, and which doc to read. Loaded only when a file in that folder is read or edited, so the root one
+stays short.
+
+- They point to the docs rather than repeat them.
+- Only these two for now. One is split into deeper folders only if it gets too long or a rule keeps
+  being missed.
 
 ### `methodology.md`
 

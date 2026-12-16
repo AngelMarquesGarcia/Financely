@@ -16,7 +16,8 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | Doc                          | What it has                                                                                                                                                   |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `README.md`                  | This file: project structure, stack, setup, scripts, IPC architecture, testing, quality, workflows, build, conventions                                        |
-| `CLAUDE.md`                  | Instructions for Claude: project context, rules and the user's standing requests                                                                              |
+| `CLAUDE.md`                  | (project root) Instructions for Claude: project context, session types, rules and the user's standing requests                                                |
+| `<side>/CLAUDE.md`           | (`electron/`, `angular/`) Each side's rules and pitfalls for Claude; loaded when working there                                                                |
 | `methodology.md`             | How we work: sessions, workflows per kind of task with their skills, rules of thumb                                                                           |
 | `docs-guide.md`              | What each doc is for, what it holds and what it doesn't; where something goes                                                                                 |
 | `skills.md`                  | The project's skills: what each is for, when it runs, who starts it                                                                                           |
@@ -60,6 +61,7 @@ financely/
 ├── electron/             # Main process (backend) — its own package.json
 ├── shared/               # Types and interfaces shared across both children
 ├── e2e/                  # Playwright end-to-end tests
+├── CLAUDE.md             # Instructions for Claude
 ├── docs/                 # Documentation (see the table above)
 ├── resources/            # Sample data; resources/personal/ is gitignored and never committed
 ├── dist/                 # All compilation and packaging output (gitignored)
