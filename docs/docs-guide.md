@@ -143,6 +143,12 @@ reasons behind them. In the long run, a diary for writing the report: it gives t
   step").
 - **Append-only.** Older entries are never modified.
 
+### `before_report/`
+
+**Purpose:** notes on how the project was set up, and other apps and resources to use as a reference
+for visual components. Useful for inspiration and for some sections of the report: check it before
+writing the report.
+
 ### `current-work.md`
 
 **Purpose:** an explicit, user-accessible memory of the task being worked on in the current session:

@@ -43,6 +43,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `logging.md`                 | How the app logs: outputs, flags, format, levels, error faults, which errors get recorded, the loggers                                                        |
 | **tracking/**                |                                                                                                                                                               |
 | `change_history.md`          | History of the work: decisions, options considered and why; one entry per unit of work, append-only (Spanish; the diary for the report)                       |
+| `before_report/`             | Setup sources, similar apps and visual references: for inspiration and for writing the report                                                                 |
 | `current-work.md`            | The current session's task and the issues to fix before it closes (ephemeral, gitignored)                                                                     |
 | `known-issues.md`            | Bugs, gaps and problems whose fix was postponed (`KI-n`), and closed issues that explain a decision                                                           |
 | `next-steps.md`              | What to do after the current task: _Order_, each step expanded, pending decisions, queued work                                                                |
