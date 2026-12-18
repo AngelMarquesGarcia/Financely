@@ -35,6 +35,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `overlays.md`                | Overlays: components, terminology, rules and implementation                                                                                                   |
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
+| `movements.md`               | How to show movements: the two lists, their marks, and the detail                                                                                             |
 | `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                                               |
 | `style-guide.md`             | Visual rules for the Café and Neon themes: tokens, every colour role per theme, type, spacing, shape, components, writing                                     |
 | `claude-design-style-guide/` | The design file (`.dc.html`, its standalone build and `support.js`): the visual source of truth                                                               |
@@ -101,7 +102,8 @@ angular/
 │   │   │   ├── components/                       # Our reusable components
 │   │   │   │   ├── modal/                        # <app-modal> frame (see functional/frontend/modals.md)
 │   │   │   │   ├── bar-chart/, pie-chart/
-│   │   │   │   ├── movement-list/, period-summary-card/, stat-card/
+│   │   │   │   ├── movement-list/, movement-compact-list/, movement-detail/
+│   │   │   │   ├── envelope-summary/, stat-card/, cut-text/, tag/
 │   │   │   │   ├── select-menu/
 │   │   │   │   └── tentative-upcoming-list/
 │   │   │   ├── ui/                               # spartan/ui helm files (ours, themed): button, dialog, popover, tooltip, sonner…

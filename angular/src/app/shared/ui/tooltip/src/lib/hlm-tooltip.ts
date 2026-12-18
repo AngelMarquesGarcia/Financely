@@ -1,4 +1,4 @@
-import { Directive } from '@angular/core';
+import { Directive, inject } from '@angular/core';
 import {
   BrnTooltip,
   BrnTooltipPosition,
@@ -29,8 +29,18 @@ export const tooltipPositionVariants = cva('absolute', {
   },
 });
 
+/**
+ * Financely: a dialog gives the focus back to the button that opened it, and spartan's tooltip opens
+ * on focus, so it would appear on closing the dialog and stay. A click mutes it until the pointer
+ * enters again or the focus moves elsewhere on the page.
+ */
 @Directive({
   selector: '[hlmTooltip]',
+  host: {
+    '(click)': 'mute()',
+    '(pointerenter)': 'unmute()',
+    '(blur)': 'onBlur($event)',
+  },
   providers: [
     provideBrnTooltipDefaultOptions({
       showDelay: TOOLTIP_SHOW_DELAY_MS,
@@ -46,4 +56,20 @@ export const tooltipPositionVariants = cva('absolute', {
     },
   ],
 })
-export class HlmTooltip {}
+export class HlmTooltip {
+  private readonly tooltip = inject(BrnTooltip);
+
+  protected mute(): void {
+    this.tooltip.mutableTooltipDisabled.set(true);
+  }
+
+  protected unmute(): void {
+    this.tooltip.mutableTooltipDisabled.set(this.tooltip.tooltipDisabled());
+  }
+
+  /** The focus going to an overlay, or out of the window, comes back later: not moving on. */
+  protected onBlur(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (next instanceof Element && !next.closest('.cdk-overlay-container')) this.unmute();
+  }
+}

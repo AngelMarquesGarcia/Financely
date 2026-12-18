@@ -21,6 +21,20 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/stat-card',
+          loadComponent: () =>
+            import('./features/test/stat-card/stat-card-test.component').then(
+              (m) => m.StatCardTestComponent,
+            ),
+        },
+        {
+          path: 'test/movement',
+          loadComponent: () =>
+            import('./features/test/movement/movement-test.component').then(
+              (m) => m.MovementTestComponent,
+            ),
+        },
+        {
           path: 'test/logging-and-errors',
           loadComponent: () =>
             import('./features/test/logging-and-errors/logging-and-errors-test.component').then(

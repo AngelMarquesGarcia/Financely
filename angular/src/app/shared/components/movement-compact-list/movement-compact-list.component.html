@@ -1,0 +1,37 @@
+<section hlmCard>
+  <div hlmCardHeader>
+    <h2 hlmCardTitle class="truncate">
+      {{ heading() }} <span class="type-caption ml-1 font-mono">{{ rows().length }}</span>
+    </h2>
+  </div>
+
+  <ul class="max-h-110 overflow-y-auto">
+    @for (r of rows(); track r.id) {
+      <li
+        class="border-(--divider) relative flex items-center gap-3 border-b px-4 last:border-b-0"
+        [class]="r.rowClass + (details() ? ' py-2' : ' py-2.5')"
+      >
+        @if (r.anomalous) {
+          <!-- In the padding, so the names stay aligned. -->
+          <span class="bg-info absolute top-1/2 left-1.5 size-1.5 -translate-y-1/2 rounded-full"></span>
+        }
+        <div class="min-w-0 flex-1">
+          <app-cut-text class="type-ui" [text]="r.name" [notes]="r.notes" />
+          @if (details()) {
+            <div class="type-caption flex gap-1">
+              <span class="truncate">{{
+                r.envelopes.length > 1 ? r.envelopes.length + ' envelopes' : r.envelopes[0].name
+              }}</span>
+              <span class="shrink-0">· {{ r.date }}</span>
+            </div>
+          }
+        </div>
+        <span class="type-amount shrink-0 whitespace-nowrap" [style.color]="amountColor(r)">{{
+          r.signedCents | money: true
+        }}</span>
+      </li>
+    } @empty {
+      <li class="text-muted-foreground px-4 py-2.5">No movements this month.</li>
+    }
+  </ul>
+</section>

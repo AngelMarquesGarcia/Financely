@@ -1,0 +1,164 @@
+<app-modal #modal [title]="movement().name" header="brand" [dirty]="changed()">
+  <!-- Banners: across the whole modal, right under the header. Danger ones above warning ones. -->
+  @if (upcoming()) {
+    <div class="text-destructive-foreground bg-destructive -mx-6 -mt-4 mb-4 flex gap-3 px-6 py-3">
+      <ng-icon name="lucideCircleAlert" class="mt-0.5 shrink-0" />
+      <p class="type-ui">
+        This movement hasn't happened yet: {{ due() }}. If you've already received it, click
+        <strong>Received</strong> below. If it came on another date or with another amount, click
+        <strong>Edit</strong> to change them, then <strong>Received with changes</strong>.
+      </p>
+    </div>
+  } @else if (movement().isTentative) {
+    <div class="text-on-warning -mx-6 -mt-4 mb-4 bg-(--color-warning) px-6 py-3">
+      <div class="flex gap-3">
+        <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+        <p class="type-ui">
+          This movement is tentative: the app created it. Check its details and, if it matches a real movement, click
+          <strong>Confirm tentative movement</strong>.
+        </p>
+      </div>
+      <div class="mt-3 flex justify-center">
+        <button
+          hlmBtn
+          size="sm"
+          type="button"
+          class="bg-on-warning hover:bg-on-warning/85 text-(--color-warning)"
+          [disabled]="busy()"
+          (click)="confirmed.emit()"
+        >
+          <ng-icon name="lucideCheck" /> Confirm tentative movement
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="divide-y divide-(--divider) *:py-4 *:first:pt-0 *:last:pb-0">
+    <dl class="grid grid-cols-[3.5rem_minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-3">
+      <dt class="type-caption">Concept</dt>
+      <dd class="type-ui wrap-break-word">{{ row().concept || '—' }}</dd>
+      <dt class="type-caption pl-3">Amount</dt>
+      <dd class="type-amount" [style.color]="moneyColor(row().signedCents)">{{ row().signedCents | money: true }}</dd>
+
+      <dt class="type-caption">Category</dt>
+      <dd class="type-ui wrap-break-word">
+        @if (row().category; as cat) {
+          <span class="mr-2 inline-block size-2" [style.background]="cat.color"></span>{{ cat.label }}
+        }
+      </dd>
+      <dt class="type-caption pl-3">Date</dt>
+      <dd class="type-ui font-mono">{{ date() }}</dd>
+    </dl>
+
+    <div>
+      <div class="flex items-baseline gap-3">
+        <span class="type-caption w-14 shrink-0">Envelope</span>
+        @if (row().envelopes.length > 1) {
+          <span class="type-ui">Split</span>
+        } @else {
+          @for (e of row().envelopes; track $index) {
+            <span class="type-ui min-w-0 wrap-break-word">
+              <span class="mr-2 inline-block size-2" [style.background]="e.color"></span>{{ e.name }}
+            </span>
+          }
+        }
+      </div>
+      @if (row().envelopes.length > 1) {
+        <ul class="mt-3 grid grid-cols-2 gap-x-8 gap-y-2 pl-4">
+          @for (e of row().envelopes; track $index) {
+            <li class="flex items-baseline gap-2">
+              <span class="size-2 shrink-0" [style.background]="e.color"></span>
+              <span class="type-ui min-w-0 flex-1 wrap-break-word">{{ e.name }}</span>
+              <span class="type-amount shrink-0">{{ e.signedCents | money }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (tags().length) {
+      <div class="flex gap-3">
+        <span class="type-caption w-14 shrink-0 leading-6">Tags</span>
+        <ul class="flex min-w-0 flex-wrap gap-1.5">
+          @for (t of tags(); track t.id) {
+            <li class="flex max-w-full"><app-tag [tag]="t" /></li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (periodic(); as p) {
+      <div>
+        <p class="type-caption">This movement is part of a periodic movement:</p>
+        <button
+          hlmBtn
+          variant="link"
+          type="button"
+          class="h-auto max-w-full border-0 px-0 py-0.5 text-left wrap-break-word whitespace-normal"
+          (click)="periodicOpened.emit(p)"
+        >
+          {{ p.name }}
+        </button>
+      </div>
+    }
+
+    @if (compound(); as c) {
+      <div>
+        <p class="type-caption">This movement is part of a group:</p>
+        <button
+          hlmBtn
+          variant="link"
+          type="button"
+          class="h-auto max-w-full border-0 px-0 py-0.5 text-left wrap-break-word whitespace-normal"
+          (click)="compoundOpened.emit(c)"
+        >
+          {{ c.name }}
+        </button>
+      </div>
+    }
+
+    @if (movement().isAnomalous) {
+      <p class="type-caption">
+        This movement is <strong class="text-foreground font-semibold">anomalous</strong>: it's left out of several
+        figures in any summary that contains it.
+        @if (compound()?.isAnomalous) {
+          So is its whole group.
+        }
+      </p>
+    }
+
+    @if (movement().additionalNotes; as notes) {
+      <div hlmCollapsible #c="brnCollapsible">
+        <button
+          hlmCollapsibleTrigger
+          type="button"
+          class="type-caption hover:text-foreground focus-visible:ring-ring flex w-full cursor-pointer items-center gap-1.5 rounded-sm outline-none focus-visible:ring-2"
+        >
+          Notes
+          <ng-icon name="lucideChevronRight" class="transition-transform" [class.rotate-90]="c.expanded()" />
+        </button>
+        <p hlmCollapsibleContent class="type-ui mt-2 wrap-break-word whitespace-pre-line">{{ notes }}</p>
+      </div>
+    }
+  </div>
+
+  <div appModalFooter>
+    @if (upcoming()) {
+      <button hlmBtn type="button" class="modal-btn-primary bg-clip-border" [disabled]="busy()" (click)="receive()">
+        <ng-icon name="lucideCheck" /> {{ changed() ? 'Received with changes' : 'Received' }}
+      </button>
+    }
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      class="border-border text-muted-foreground"
+      (click)="modal.dismiss()"
+    >
+      <ng-icon name="lucideX" /> Close
+    </button>
+    <button hlmBtn variant="outline" type="button" class="modal-btn" [disabled]="busy()" (click)="editRequested.emit()">
+      <ng-icon name="lucidePencil" /> Edit
+    </button>
+  </div>
+</app-modal>

@@ -1,8 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  effect,
   inject,
   signal,
   type TemplateRef,
@@ -18,7 +16,7 @@ import { HlmPopoverImports, type PopoverSide } from '@spartan-ng/helm/popover';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import type { Observable } from 'rxjs';
 import { NotificationService } from '../../../core/notifications/notification.service';
-import { isTheme, type Theme, THEMES } from '../../../core/theme';
+import { THEMES } from '../../../core/theme';
 import {
   ModalImports,
   type ModalColorScope,
@@ -31,20 +29,10 @@ import type {
   NotificationType,
 } from '../../../core/notifications/notification.types';
 import { equals, maxLength, min } from '../../../core/notifications/prompt-validators';
+import { devTheme } from '../dev-theme';
 
 /** Default of the size knob below; matches the toast component's fallback. */
 const DEFAULT_NOTIFICATION_FONT_PX = 15;
-
-const DEV_THEME_KEY = 'financely.devTheme';
-
-function readDevTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(DEV_THEME_KEY);
-    return isTheme(saved) ? saved : 'cafe';
-  } catch {
-    return 'cafe';
-  }
-}
 
 /** What the demo modal template receives (spartan adds `close`). */
 interface DemoModal {
@@ -628,7 +616,7 @@ export class OverlaysTestComponent {
   protected readonly fontPx = signal(DEFAULT_NOTIFICATION_FONT_PX);
   protected readonly themes = THEMES;
   /** Applied to <html> while this page is open (overlays render outside the page). */
-  protected readonly theme = signal<Theme>(readDevTheme());
+  protected readonly theme = devTheme();
 
   private readonly dialog = inject(BrnDialogService);
   private readonly demo = viewChild.required<TemplateRef<unknown>>('demo');
@@ -684,24 +672,6 @@ export class OverlaysTestComponent {
   protected readonly sort = signal('Date');
   protected readonly fieldClass =
     'h-9 rounded-md border-dlg-input bg-dlg-field text-dlg-field-fg focus-visible:ring-0 focus-visible:border-dlg-focus-border';
-
-  constructor() {
-    const root = document.documentElement;
-    const appTheme = root.dataset['theme'];
-    effect(() => {
-      const theme = this.theme();
-      root.dataset['theme'] = theme;
-      try {
-        localStorage.setItem(DEV_THEME_KEY, theme);
-      } catch {
-        // Storage unavailable: the choice lasts for this visit only.
-      }
-    });
-    // Leaving the page restores the app's theme.
-    inject(DestroyRef).onDestroy(() => {
-      if (appTheme) root.dataset['theme'] = appTheme;
-    });
-  }
 
   protected openDemo(options: DemoModal): void {
     this.show(this.dialog.open(this.demo(), undefined, options).closed$);

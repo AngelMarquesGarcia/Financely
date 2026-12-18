@@ -1,20 +1,41 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  type TemplateRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, forkJoin, map, switchMap } from 'rxjs';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
+import { type BrnDialogRef, BrnDialogService } from '@spartan-ng/brain/dialog';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmSpinnerImports } from '@spartan-ng/helm/spinner';
+import { Observable, filter, forkJoin, map, switchMap } from 'rxjs';
 import type {
   Account,
   Category,
+  CompoundMovement,
   Envelope,
   Movement,
   PeriodSummary,
   PeriodicMovement,
   Tag,
 } from '@shared/domain';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { ElectronService } from '../../core/services/electron.service';
 import { ErrorTextService } from '../../core/services/error-text.service';
+import type { Theme } from '../../core/theme';
 import { BarChartComponent } from '../../shared/components/bar-chart/bar-chart.component';
+import { EnvelopeSummaryComponent } from '../../shared/components/envelope-summary/envelope-summary.component';
+import { MovementDetailComponent } from '../../shared/components/movement-detail/movement-detail.component';
+import { upcomingMovement } from '../../shared/components/movement-detail/upcoming-movement';
 import { MovementListComponent } from '../../shared/components/movement-list/movement-list.component';
-import { PeriodSummaryCardComponent } from '../../shared/components/period-summary-card/period-summary-card.component';
 import { PieChartComponent } from '../../shared/components/pie-chart/pie-chart.component';
 import { StatCardComponent } from '../../shared/components/stat-card/stat-card.component';
 import {
@@ -22,17 +43,18 @@ import {
   TentativeUpcomingListComponent,
 } from '../../shared/components/tentative-upcoming-list/tentative-upcoming-list.component';
 import {
-  MONTHS,
   MonthRef,
   currentMonth,
+  fmtMonthName,
   fmtMonthYear,
+  fmtMonthYearShort,
   isInMonth,
   monthIndex,
   monthsEndingAt,
   shiftMonth,
   signedCents,
 } from '../../shared/utils';
-import { buildMonthFigures, buildStatCards, byDateDesc, upcomingPeriodics } from './dashboard-data';
+import { buildEnvelopeFigures, buildStatCards, upcomingPeriodics } from './dashboard-data';
 
 interface DashboardData {
   account: Account;
@@ -43,36 +65,59 @@ interface DashboardData {
   /** Every movement of the account, all months. */
   movements: Movement[];
   periodics: PeriodicMovement[];
+  /** The account's groups. */
+  compounds: CompoundMovement[];
   tags: Record<number, Tag[]>;
 }
 
+/** What the detail modal shows: a movement, or what an upcoming periodic movement will create. */
+type Opened = { movementId: number } | { templateId: number };
+
 const CHART_MONTHS = 6;
+
+/** Temporary theme selector, until there's a theme setting. It lasts until the page is reloaded. */
+const THEME_OPTIONS: { value: Theme; label: string }[] = [
+  { value: 'cafe', label: 'Café' },
+  { value: 'neon', label: 'Neon' },
+];
 
 @Component({
   selector: 'app-dashboard',
   imports: [
+    HlmButtonImports,
+    HlmCardImports,
+    HlmSpinnerImports,
+    NgIcon,
     StatCardComponent,
-    PeriodSummaryCardComponent,
+    EnvelopeSummaryComponent,
     PieChartComponent,
     TentativeUpcomingListComponent,
     MovementListComponent,
+    MovementDetailComponent,
     BarChartComponent,
   ],
+  providers: [provideIcons({ lucideChevronLeft, lucideChevronRight })],
   templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
   private readonly api = inject(ElectronService);
   private readonly errors = inject(ErrorTextService);
+  private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(BrnDialogService);
+  private readonly detailTemplate = viewChild.required<TemplateRef<unknown>>('detailModal');
+  private detailRef: BrnDialogRef | null = null;
 
+  protected readonly themeOptions = THEME_OPTIONS;
+  protected readonly theme = signal(document.documentElement.dataset['theme']);
   protected readonly available = this.api.available;
   protected readonly today = new Date();
   protected readonly month = signal<MonthRef>(currentMonth(this.today));
   protected readonly data = signal<DashboardData | null>(null);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly actionError = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** The tentative list's buttons as icons; it takes less width then, which the pie gets. */
+  protected readonly compactActions = signal(true);
 
   protected readonly isCurrentMonth = computed(
     () => monthIndex(this.month()) === monthIndex(currentMonth(this.today)),
@@ -96,10 +141,11 @@ export class DashboardComponent implements OnInit {
 
     return {
       d,
-      monthName: MONTHS[ref.month],
-      statCards: buildStatCards(d.account, d.envelopes, d.summaries, ref),
-      figures: buildMonthFigures(d.account, d.envelopes, d.summaries, ref),
-      monthMovements: d.movements.filter((m) => isInMonth(m.date, ref)).sort(byDateDesc),
+      statCards: buildStatCards(d.account, d.envelopes, d.summaries, d.movements, ref),
+      monthLabel: fmtMonthYearShort(ref.year, ref.month),
+      movementsTitle: `${fmtMonthName(ref.year, ref.month, this.today)}'s movements`,
+      envelopeFigures: buildEnvelopeFigures(d.account, d.envelopes, d.summaries, d.movements, ref),
+      monthMovements: d.movements.filter((m) => isInMonth(m.date, ref)),
       chartMonths,
       chartMovements: d.movements.filter((m) => {
         const i = monthIndex({ year: m.date.getFullYear(), month: m.date.getMonth() });
@@ -109,6 +155,40 @@ export class DashboardComponent implements OnInit {
       upcoming: upcomingPeriodics(d.periodics, d.account.id, ref, this.today),
     };
   });
+
+  private readonly opened = signal<Opened | null>(null);
+  /** The detail's movement, kept in step with the data; null once it's gone (received, deleted). */
+  protected readonly detail = computed(() => {
+    const v = this.view();
+    const o = this.opened();
+    if (!v || !o) return null;
+    const { d } = v;
+    const common = {
+      envelopes: d.envelopes,
+      categories: d.categories,
+      periodics: d.periodics,
+      compounds: d.compounds,
+    };
+    if ('movementId' in o) {
+      const movement = d.movements.find((m) => m.id === o.movementId);
+      return movement
+        ? { ...common, movement, upcoming: false, tags: d.tags[movement.id] ?? [] }
+        : null;
+    }
+    const item = v.upcoming.find((u) => u.templateId === o.templateId);
+    const template = d.periodics.find((p) => p.id === o.templateId);
+    return item && template
+      ? { ...common, movement: upcomingMovement(template, item.dueDate), upcoming: true, tags: [] }
+      : null;
+  });
+
+  constructor() {
+    effect(() => (document.documentElement.dataset['theme'] = this.theme()));
+    // What the modal showed no longer exists (an upcoming one was received): close it.
+    effect(() => {
+      if (!this.detail()) this.detailRef?.close();
+    });
+  }
 
   ngOnInit(): void {
     if (this.available) this.load();
@@ -127,6 +207,7 @@ export class DashboardComponent implements OnInit {
       summaries: this.api.getPeriodSummaries(),
       movements: this.api.getMovements(),
       periodics: this.api.getPeriodicMovements(),
+      compounds: this.api.getCompoundMovements(),
     })
       .pipe(
         switchMap((base) => {
@@ -145,6 +226,7 @@ export class DashboardComponent implements OnInit {
               summaries: base.summaries,
               movements,
               periodics: base.periodics,
+              compounds: base.compounds.filter((c) => c.accountId === account.id),
               tags,
             })),
           );
@@ -160,19 +242,37 @@ export class DashboardComponent implements OnInit {
       });
   }
 
+  protected openDetail(opened: Opened): void {
+    this.opened.set(opened);
+    const ref = this.dialog.open(this.detailTemplate());
+    this.detailRef = ref;
+    ref.closed$.subscribe(() => {
+      this.detailRef = null;
+      this.opened.set(null);
+    });
+  }
+
+  /** Edit, and the detail's links to its periodic movement and its group. */
+  protected notImplemented(): void {
+    this.notifications.toast('info', 'Not implemented yet');
+  }
+
   protected onConfirm(movementId: number): void {
     this.run(this.api.confirmMovement(movementId));
   }
 
   protected onCancel(movementId: number): void {
     const name = this.data()?.movements.find((m) => m.id === movementId)?.name ?? 'this movement';
-    if (
-      !window.confirm(
-        `Cancel “${name}”? The tentative movement is deleted and won't be generated again.`,
-      )
-    )
-      return;
-    this.run(this.api.deleteMovement(movementId));
+    this.notifications
+      .confirm({
+        title: `Cancel “${name}”?`,
+        text: "The tentative movement is deleted and won't be generated again.",
+        confirmText: 'Delete movement',
+        cancelText: 'Keep it',
+        destructive: true,
+      })
+      .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.run(this.api.deleteMovement(movementId)));
   }
 
   protected onReceive(templateId: number): void {
@@ -181,16 +281,18 @@ export class DashboardComponent implements OnInit {
 
   protected onSkip(templateId: number): void {
     const name = this.data()?.periodics.find((p) => p.id === templateId)?.name ?? 'this movement';
-    if (
-      !window.confirm(`Skip “${name}” for ${this.monthTitle()}? It won't be generated this month.`)
-    )
-      return;
-    this.run(this.api.skipPeriodicThisMonth(templateId));
+    this.notifications
+      .confirm({
+        title: `Skip “${name}” this month?`,
+        text: `It won't be generated in ${this.monthTitle()}.`,
+        confirmText: 'Skip',
+      })
+      .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.run(this.api.skipPeriodicThisMonth(templateId)));
   }
 
   private run(action: Observable<unknown>): void {
     this.busy.set(true);
-    this.actionError.set(null);
     action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.busy.set(false);
@@ -198,7 +300,7 @@ export class DashboardComponent implements OnInit {
       },
       error: (e: unknown) => {
         this.busy.set(false);
-        this.actionError.set(this.errorText(e));
+        this.notifications.notifyError(e);
       },
     });
   }

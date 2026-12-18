@@ -1,55 +1,61 @@
 <button
+  hlmCard
   type="button"
-  class="sc-card"
-  [style.background]="tint()"
-  [style.border-color]="borderColor()"
-  [style.border-left-color]="accent()"
-  (click)="open.set(true)"
+  class="focus-visible:ring-ring hover:border-(--emphasis-border) h-full w-full cursor-pointer text-left transition-[border-color] outline-none focus-visible:ring-2"
+  [class]="highlight() ? 'border-highlight-bg bg-highlight-bg text-highlight-fg' : ''"
+  [hlmTooltip]="warning() ?? ''"
+  [tooltipDisabled]="!warning()"
+  position="bottom"
+  (click)="open()"
 >
-  <div class="sc-text">
-    <div class="sc-title">{{ title() }}</div>
-    @if (sublabel()) {
-      <div class="sc-sub">{{ sublabel() }}</div>
-    }
-  </div>
-  <div class="sc-value fc-num" [style.color]="valueColor()">{{ valueText() }}</div>
-  <span class="sc-chev" aria-hidden="true">›</span>
+  <span class="flex flex-1 flex-col gap-3 p-5">
+    <span class="flex items-start justify-between gap-2">
+      <span class="flex min-w-0 flex-col gap-0.5">
+        <span class="type-label" [class]="highlight() ? 'text-highlight-label!' : ''">{{ title() }}</span>
+        <span class="type-caption truncate" [class]="highlight() ? 'text-highlight-label!' : ''">{{ subtitle() }}</span>
+      </span>
+      @if (warning()) {
+        <ng-icon
+          name="lucideTriangleAlert"
+          class="shrink-0 text-base"
+          [class]="highlight() ? 'text-highlight-fg' : 'text-warning'"
+        />
+      }
+    </span>
+    <span class="mt-auto flex min-w-0 flex-wrap items-baseline gap-x-2 whitespace-nowrap">
+      <span [class]="highlight() ? 'type-hero' : 'type-stat'" [style.color]="highlight() ? null : valueColor()">{{
+        valueText()
+      }}</span>
+      @if (valueNote()) {
+        <span class="type-caption font-mono">{{ valueNote() }}</span>
+      }
+    </span>
+  </span>
 </button>
 
-@if (open()) {
-  <div class="sc-backdrop" role="presentation" (click)="onBackdrop($event)">
-    <div class="sc-modal" role="dialog" aria-modal="true" [attr.aria-label]="modalTitle() ?? title()">
-      <div class="sc-mhead" [style.background]="tint()" [style.border-color]="borderColor()">
-        <div class="sc-mtitle">
-          <span class="sc-mbar" [style.background]="accent()"></span>
-          {{ modalTitle() ?? title() }}
-        </div>
-        <button
-          type="button"
-          class="sc-close"
-          [style.border-color]="borderColor()"
-          aria-label="Close"
-          (click)="close()"
-        >
-          ×
-        </button>
+<ng-template #breakdown>
+  <app-modal [title]="title()" [description]="subtitle()" header="band" footer="band">
+    @for (row of rows(); track $index) {
+      <div class="border-(--divider) flex items-baseline justify-between gap-4 border-t py-2.5 first:border-t-0">
+        <span class="min-w-0 truncate" [class.font-semibold]="row.bold">{{ row.label }}</span>
+        <span class="type-amount whitespace-nowrap" [style.color]="colorOf(row.cents)">{{
+          row.cents | money: signed()
+        }}</span>
       </div>
-      <div class="sc-mbody">
-        <div class="sc-mvalue fc-num" [style.color]="valueColor()">{{ valueText() }}</div>
-        @for (row of rows(); track row.label; let first = $first) {
-          <div class="sc-row" [class.first]="first">
-            <span class="sc-rlabel" [class.bold]="row.bold">{{ row.label }}</span>
-            <span class="sc-rvalue fc-num" [style.color]="rowColor(row)">{{
-              row.cents | money: row.sign ?? true
-            }}</span>
-          </div>
-        } @empty {
-          <div class="sc-empty">No envelopes to break down.</div>
-        }
+    } @empty {
+      <div class="text-muted-foreground py-2.5">No envelopes to break down.</div>
+    }
+    @if (total()) {
+      <div class="flex items-baseline justify-between gap-4 border-t border-(--emphasis-border) py-3">
+        <span class="type-card-title">Total</span>
+        <span class="type-total" [style.color]="valueColor()">{{ valueCents() | money: signed() }}</span>
       </div>
+    }
+    <!-- No Close button: the ×, Esc and the backdrop close it. With no footnote there's no footer. -->
+    <div appModalFooter>
       @if (footnote()) {
-        <div class="sc-mfoot" [style.background]="tint()" [style.border-color]="borderColor()">{{ footnote() }}</div>
+        <p class="type-caption min-w-0 flex-1">{{ footnote() }}</p>
       }
     </div>
-  </div>
-}
+  </app-modal>
+</ng-template>

@@ -15,7 +15,10 @@
       "@spartan-ng/helm/popover": ["./src/app/shared/ui/popover/src/index.ts"],
       "@spartan-ng/helm/input": ["./src/app/shared/ui/input/src/index.ts"],
       "@spartan-ng/helm/spinner": ["./src/app/shared/ui/spinner/src/index.ts"],
-      "@spartan-ng/helm/checkbox": ["./src/app/shared/ui/checkbox/src/index.ts"]
+      "@spartan-ng/helm/checkbox": ["./src/app/shared/ui/checkbox/src/index.ts"],
+      "@spartan-ng/helm/card": ["./src/app/shared/ui/card/src/index.ts"],
+      "@spartan-ng/helm/table": ["./src/app/shared/ui/table/src/index.ts"],
+      "@spartan-ng/helm/collapsible": ["./src/app/shared/ui/collapsible/src/index.ts"]
     },
     "strict": true,
     "noImplicitOverride": true,

@@ -126,9 +126,9 @@ look). Called `--brand` everywhere (app, design HTML, the modal's `header="brand
 uses `--accent` for hover backgrounds.
 
 **Theme** — Set with `<html data-theme="paper|cafe|neon">`, always explicit: `index.html`
-sets `paper` (the current look) and dev builds throw at startup if it's missing or unknown. Café and
-Neon only appear on the dev test pages until the dashboard moves to the new style guide; then one of
-them becomes the default and `paper` is deleted.
+sets `cafe`, the default, and dev builds throw at startup if it's missing or unknown. The dashboard
+has a temporary Café/Neon selector until there's a theme setting. `paper`, the old look, is deleted
+once the dashboard has moved to the new style guide.
 
 ---
 

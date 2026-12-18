@@ -5,7 +5,7 @@ How to build and open a modal. Rules and the reasons behind them are in `overlay
 look, size and behaviour on the dev-only `/test/overlays` page.
 
 Code: `angular/src/app/shared/components/modal/` (`modal.component.ts`, the `appModalFooter`
-directive, `contrast.ts`, and `modal.config.ts`, whose `provideModals()` sets the backdrop for every
+directive, `appModalPreview` for the test pages, `contrast.ts`, and `modal.config.ts`, whose `provideModals()` sets the backdrop for every
 dialog in `app.config.ts`).
 
 ## Two pieces
@@ -94,6 +94,12 @@ With no `header`, `footer` or `edge`, the modal is continuous (look 1).
 - `m.dismiss()` closes without a result and asks first when `dirty`; the ×, Esc and the backdrop do
   the same. Clicking a toast or popup while a modal is open does nothing to the modal. `m.close(result)` closes with a result and never asks. Don't use spartan's
   `hlmDialogClose` inside a frame: it skips the `dirty` check.
+
+## Showing one in a test page
+
+`appModalPreview` (`modal-preview.directive.ts`), on the component that contains the `<app-modal>`, draws
+it in the page instead of in a dialog, so several can be compared at once, as `/test/movement` does. It
+doesn't count as the open modal, and its × and Close do nothing. Only for test pages.
 
 ## Rules the frame enforces
 

@@ -1,0 +1,49 @@
+<section hlmCard class="h-full">
+  <div hlmCardHeader>
+    <h2 hlmCardTitle class="truncate">Envelopes</h2>
+    <span hlmCardAction class="type-caption">{{ monthLabel() }}</span>
+  </div>
+  <div class="max-h-80 overflow-y-auto">
+    <table hlmTable>
+      <thead hlmTHead class="bg-card sticky top-0">
+        <tr hlmTr>
+          <th hlmTh>Name</th>
+          <th hlmTh class="text-end">Cash flow</th>
+          <th hlmTh class="text-end">Balance</th>
+          <th hlmTh class="text-end">Budget left</th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (e of envelopes(); track e.envelopeId) {
+          <tr
+            hlmTr
+            class="focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
+            [attr.tabindex]="e.warning ? 0 : null"
+            [hlmTooltip]="e.warning ?? ''"
+            [tooltipDisabled]="!e.warning"
+            position="right"
+          >
+            <!-- max-w-0 lets the name shrink and truncate instead of widening the table. -->
+            <td hlmTd class="w-full max-w-0">
+              <span class="flex items-center gap-2">
+                <span class="truncate" [class.font-semibold]="e.isDefault">{{ e.name }}</span>
+                @if (e.warning) {
+                  <ng-icon name="lucideTriangleAlert" class="text-warning shrink-0 text-base" />
+                }
+              </span>
+            </td>
+            <td hlmTd class="type-amount text-end" [style.color]="moneyColor(e.cashFlowCents)">
+              {{ e.cashFlowCents | money: true : false }}
+            </td>
+            <td hlmTd class="type-amount text-end" [style.color]="levelColor(e.balanceCents)">
+              {{ e.balanceCents | money: false : false }}
+            </td>
+            <td hlmTd class="type-amount text-end" [style.color]="levelColor(e.budgetLeftCents)">
+              {{ e.budgetLeftCents | money: false : false }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
