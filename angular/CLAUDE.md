@@ -13,7 +13,7 @@
 - **Roles, never raw values.** Components use the role variables and utilities (`bg-dlg-bg`, `text-dlg-title`, `--brand`…) and the `type-*` utilities: no hex, and no palette colour directly, since it only exists in its own theme.
 - **Write Tailwind classes out in full.** `'bg-envelope-' + n` generates nothing; use `[style.background]` with the variable.
 - **Charts** are wrappers on TanStack Charts: `docs/functional/frontend/charts.md`.
-- **Every theme.** Check Café, the default, and Neon. `paper` is deleted once the dashboard has moved.
+- **Every theme.** Check Café, the default, and Neon.
 
 ## Components
 

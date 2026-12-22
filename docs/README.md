@@ -121,7 +121,6 @@ angular/
 │   │   └── fixtures.ts                           # Shared test fixtures
 │   ├── environments/
 │   ├── tailwind.css                              # Theme tokens (palettes, roles per theme): see functional/frontend/style-guide.md
-│   ├── styles.scss                               # Global styles and legacy tokens (aliased to the palette)
 │   └── vitest.setup.ts                           # Vitest environment bootstrap
 ├── angular.json                                  # Build outputs to ../dist/renderer
 ├── components.json                               # spartan CLI config

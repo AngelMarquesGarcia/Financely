@@ -1,10 +1,9 @@
 /**
  * The app's themes, chosen with `<html data-theme="…">`. The attribute is required: `index.html`
  * sets the default, and dev builds check it at startup (`assertThemeSet`).
- * - `cafe` (the default), `neon`: docs/functional/frontend/claude-design-style-guide, declared in tailwind.css.
- * - `paper`: the old look ("Paper, ink, lime"), until the dashboard has moved to the new style guide.
+ * They come from docs/functional/frontend/claude-design-style-guide and are declared in tailwind.css.
  */
-export const THEMES = ['paper', 'cafe', 'neon'] as const;
+export const THEMES = ['cafe', 'neon'] as const;
 export type Theme = (typeof THEMES)[number];
 
 export function isTheme(value: unknown): value is Theme {

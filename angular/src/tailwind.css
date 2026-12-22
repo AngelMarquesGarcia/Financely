@@ -6,13 +6,15 @@
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
 /*
- * Financely theme: "Paper, ink, lime". The values are documented in docs/functional/frontend/style-guide.md.
+ * Financely's themes: Café (light, the default) and Neon (dark). The values are documented in
+ * docs/functional/frontend/style-guide.md.
  *
  * Two layers:
- *  1. Palette (@theme below): every raw value, defined once. Each colour also becomes a Tailwind
- *     utility (bg-paper, text-ink, border-stone...). To try an alternative, change a value here.
- *  2. Roles (:root below): spartan's semantic names (background, primary, border...) pointing at
- *     the palette. To change what a role uses, re-point it here.
+ *  1. Palette: every raw value, defined once. What only one theme has is in its own block; what
+ *     both have (meaning colours, envelopes, corners) is in @theme below with Café's values, which
+ *     Neon overrides. Being in @theme also gives each one a Tailwind utility (text-positive...).
+ *  2. Roles, in each theme's block: spartan's semantic names (background, primary, border...) and
+ *     ours, pointing at the palette. To change what a role uses, re-point it there.
  * Components should use roles or the meaning colours (positive, negative...), never raw hex.
  * The fonts themselves are bundled by @fontsource (see "styles" in angular.json).
  */
@@ -22,39 +24,26 @@
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  /* Neutrals */
-  --color-paper: #f4f1e8;
-  --color-paper-light: #faf8f2;
   --color-white: #ffffff;
-  --color-ink: #17191c;
-  --color-ink-hover: #2c2f33;
-  --color-graphite: #5e5d57;
-  --color-stone: #d9d5ca;
-  --color-stone-light: #eae6db;
-  --color-stone-dark: #b8b4a8;
-
-  /* Brand */
-  --color-lime: #c6f04a;
-  --color-lime-hover: #b5e032;
 
   /* Meaning */
-  --color-positive: #16865b;
-  --color-negative: #d73e33;
-  --color-negative-hover: #c03c32;
-  --color-warning: #e5a321;
-  --color-info: #3977d5;
+  --color-positive: #2f7468;
+  --color-negative: #b14a30;
+  --color-negative-hover: #973d27;
+  --color-warning: #c08a2e;
+  --color-info: #52677d;
 
   /* Envelope / tag palette */
-  --color-envelope-1: #c6f04a;
-  --color-envelope-2: #3977d5;
-  --color-envelope-3: #16865b;
-  --color-envelope-4: #d73e33;
-  --color-envelope-5: #e5a321;
-  --color-envelope-6: #6b4fd8;
-  --color-envelope-7: #0e8c99;
-  --color-envelope-8: #c93c86;
-  --color-envelope-9: #5c6b1f;
-  --color-envelope-10: #17191c;
+  --color-envelope-1: #526b50;
+  --color-envelope-2: #80604a;
+  --color-envelope-3: #52677d;
+  --color-envelope-4: #876078;
+  --color-envelope-5: #a16b43;
+  --color-envelope-6: #657c78;
+  --color-envelope-7: #c08a2e;
+  --color-envelope-8: #b0646a;
+  --color-envelope-9: #7a7642;
+  --color-envelope-10: #2b221d;
 
   /* Type roles: size, line height, letter spacing, weight. Applied with the type-* utilities below. */
   --text-hero: 40px;
@@ -98,11 +87,11 @@
   --text-caption--letter-spacing: 0;
   --text-caption--font-weight: 400;
 
-  /* Corners. Set directly: spartan's multiplied scale can't produce 2/4/6/8. */
-  --radius-sm: 2px; /* tags, badges */
-  --radius-md: 4px; /* inputs, buttons, tooltips, toasts, nav items */
-  --radius-lg: 6px; /* cards, popovers */
-  --radius-xl: 8px; /* modals */
+  /* Corners. Set directly: spartan's multiplied scale can't produce these. */
+  --radius-sm: 4px; /* tags, badges */
+  --radius-md: 8px; /* inputs, buttons, tooltips, toasts, nav items */
+  --radius-lg: 12px; /* cards, popovers */
+  --radius-xl: 16px; /* modals */
 
   /* Motion */
   --duration-fast: 150ms; /* hover, small changes */
@@ -110,110 +99,21 @@
   --ease-standard: ease-out;
 }
 
+/* Roles that are the same in every theme. */
 :root {
-  color-scheme: light;
-
-  --radius: 6px;
-
-  --background: var(--color-paper);
-  --foreground: var(--color-ink);
-  --card: var(--color-paper-light);
-  --card-foreground: var(--color-ink);
-  --card-shadow: none;
-  --popover: var(--color-paper-light);
-  --popover-foreground: var(--color-ink);
-  --primary: var(--color-ink);
-  --primary-foreground: var(--color-lime);
-  --primary-hover: var(--color-ink-hover);
-  --secondary: var(--color-lime);
-  --secondary-foreground: var(--color-ink);
-  --secondary-border: var(--color-lime);
-  --secondary-hover: var(--color-lime-hover);
-  --muted: var(--color-paper);
-  --muted-foreground: var(--color-graphite);
-  --accent: var(--color-paper);
-  --accent-foreground: var(--color-ink);
-  --destructive: var(--color-negative);
   --destructive-foreground: var(--color-white);
-  --border: var(--color-stone);
-  --input: var(--color-stone-dark);
-  --ring: var(--color-lime);
-
-  /* Financely additions */
-  --field: var(--color-white); /* input backgrounds: the only white surface */
-  --divider: var(--color-stone-light); /* lines between rows inside a card */
-  --emphasis-border: var(--color-ink);
-  --hover: var(--color-paper); /* hover background for rows and nav items */
-  --tentative-tint: 12%; /* how much warning a tentative movement's row has */
-  --label-foreground: var(--color-ink); /* form labels */
-  --on-semantic: var(--color-ink); /* text on a meaning colour (positive, negative...) */
-  --on-warning: var(--color-ink); /* text on the warning colour, which white doesn't read on */
-  /* Highlight surfaces (e.g. the hero balance card). */
-  --highlight-bg: var(--color-ink);
-  --highlight-fg: var(--color-lime);
-  --highlight-label: var(--color-stone-dark);
-
   --chart-1: var(--color-positive); /* income */
   --chart-2: var(--color-negative); /* spending */
   --chart-3: var(--brand-2); /* saved */
   --chart-4: var(--color-info);
   --chart-5: var(--color-warning);
-
-  --sidebar: var(--color-paper-light);
-  --sidebar-foreground: var(--color-ink);
-  --sidebar-primary: var(--color-lime);
-  --sidebar-primary-foreground: var(--color-ink);
-  --sidebar-accent: var(--color-paper);
-  --sidebar-accent-foreground: var(--color-ink);
-  --sidebar-border: var(--color-stone);
-  --sidebar-ring: var(--color-lime);
-
-  /*
-   * Overlay roles (blocking presets, toasts, popups, the modal frame, popovers, tooltips). Here they keep the current
-   * look (ink dialogs, lime accents); the Café and Neon themes below re-point them.
-   */
-  --brand: var(--color-lime); /* the theme's main colour (the design file's "accent") */
-  --brand-foreground: var(--color-ink);
-  --brand-hover: var(--color-lime-hover);
-  --brand-soft: var(--color-ink-hover);
-  --brand-softer: var(--color-ink);
-  --brand-on: var(--color-stone-dark); /* muted text on a brand-coloured surface */
-  --brand-2: var(--color-lime); /* second brand colour (charts: saved) */
-  --on-light: var(--color-ink); /* dark text for light backgrounds of any colour */
-  --success: var(--color-lime); /* success notifications */
-  --backdrop: color-mix(in oklab, var(--color-ink) 45%, transparent);
-  --dlg-bg: var(--color-ink);
-  --dlg-fg: var(--color-paper);
-  --dlg-border: var(--color-ink);
-  --overlay-muted: var(--color-stone-dark);
-  --dlg-band: var(--color-ink-hover);
-  --dlg-field: var(--color-ink);
-  --dlg-field-fg: var(--color-white);
-  --dlg-input: var(--color-lime);
-  --dlg-cancel-bg: var(--color-ink);
-  --dlg-cancel-hover: var(--color-ink-hover);
-  --dlg-shadow: none;
-  --toast-bg: var(--color-ink);
-  --toast-fg: var(--color-paper);
-  --toast-border: var(--color-ink);
   --toast-count-foreground: var(--on-semantic); /* ×N text on the type colour */
-  --toast-count-foreground-warning: var(--color-ink);
-  --toast-shadow: none;
-  --scrollbar-thumb: var(--color-stone-dark);
-  /* Popovers and hover cards: spartan's --popover / --popover-foreground plus these two. */
-  --popover-border: var(--color-ink);
-  --popover-shadow: none;
-  /* Raised surfaces: tooltips and the dark tag. */
-  --raised: var(--color-ink);
-  --raised-foreground: var(--color-paper);
-  --raised-border: var(--color-ink);
 }
 
 /*
- * Themes: <html data-theme="paper|cafe|neon"> is required (src/app/core/theme.ts). Café (light, the
- * default, set in index.html) and Neon (dark) come from
- * docs/functional/frontend/claude-design-style-guide. `paper` is the old look above (the defaults on
- * :root), deleted once the dashboard has moved to the new style guide.
+ * Themes: <html data-theme="cafe|neon"> is required (src/app/core/theme.ts); index.html sets Café.
+ * They come from docs/functional/frontend/claude-design-style-guide. Each block gives every role a
+ * value: one missing in a theme has no value there. The comments are on Café's.
  * The design's main colour is `--brand` here: spartan already uses `--accent` for hover backgrounds.
  */
 [data-theme='cafe'] {
@@ -231,25 +131,6 @@
   --color-sage-softer: #d6dfd3;
   --color-sage-on: #e8eee5;
   --color-clay: #80604a;
-  --color-positive: #2f7468;
-  --color-negative: #b14a30;
-  --color-negative-hover: #973d27;
-  --color-warning: #c08a2e;
-  --color-info: #52677d;
-  --color-envelope-1: #526b50;
-  --color-envelope-2: #80604a;
-  --color-envelope-3: #52677d;
-  --color-envelope-4: #876078;
-  --color-envelope-5: #a16b43;
-  --color-envelope-6: #657c78;
-  --color-envelope-7: #c08a2e;
-  --color-envelope-8: #b0646a;
-  --color-envelope-9: #7a7642;
-  --color-envelope-10: #2b221d;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
   --radius: 12px;
   --shadow-soft-sm: 0 1px 2px rgba(43, 34, 29, 0.05);
   --shadow-soft-md: 0 8px 20px -8px rgba(43, 34, 29, 0.18);
@@ -277,21 +158,18 @@
   --border: var(--color-latte);
   --input: var(--color-taupe);
   --ring: var(--color-sage);
-  --field: var(--color-white);
-  --divider: var(--color-latte-light);
+  --field: var(--color-white); /* input backgrounds: the only white surface */
+  --divider: var(--color-latte-light); /* lines between rows inside a card */
   --emphasis-border: var(--color-taupe);
-  --hover: var(--color-cream);
-  --tentative-tint: 25%;
-  --label-foreground: var(--color-sage);
-  --on-semantic: var(--color-white);
-  --on-warning: var(--color-espresso);
+  --hover: var(--color-cream); /* hover background for rows and nav items */
+  --tentative-tint: 25%; /* how much warning a tentative movement's row has */
+  --label-foreground: var(--color-sage); /* form labels */
+  --on-semantic: var(--color-white); /* text on a meaning colour (positive, negative...) */
+  --on-warning: var(--color-espresso); /* text on the warning colour, which white doesn't read on */
+  /* Highlight surfaces (e.g. the hero balance card). */
   --highlight-bg: var(--color-sage);
   --highlight-fg: var(--color-white);
   --highlight-label: var(--color-sage-on);
-  --chart-1: var(--color-positive);
-  --chart-2: var(--color-negative);
-  --chart-4: var(--color-info);
-  --chart-5: var(--color-warning);
   --sidebar: var(--color-cream-light);
   --sidebar-foreground: var(--color-espresso);
   --sidebar-primary: var(--color-sage);
@@ -301,15 +179,16 @@
   --sidebar-border: var(--color-latte);
   --sidebar-ring: var(--color-sage);
 
+  /* The theme's main colour (the design file's "accent"). */
   --brand: var(--color-sage);
   --brand-foreground: var(--color-white);
   --brand-hover: var(--color-sage-hover);
   --brand-soft: var(--color-sage-soft);
   --brand-softer: var(--color-sage-softer);
-  --brand-on: var(--color-sage-on);
-  --brand-2: var(--color-clay);
-  --on-light: var(--color-espresso);
-  --success: var(--color-positive);
+  --brand-on: var(--color-sage-on); /* muted text on a brand-coloured surface */
+  --brand-2: var(--color-clay); /* second brand colour (charts: saved) */
+  --on-light: var(--color-espresso); /* dark text for light backgrounds of any colour */
+  --success: var(--color-positive); /* success notifications */
   --backdrop: color-mix(in oklab, var(--color-espresso) 35%, transparent);
   --dlg-bg: var(--color-cream-light);
   --dlg-fg: var(--color-espresso);
@@ -327,8 +206,10 @@
   --toast-count-foreground-warning: var(--color-espresso);
   --toast-shadow: var(--shadow-soft-md);
   --scrollbar-thumb: var(--color-taupe);
+  /* Popovers and hover cards: spartan's --popover / --popover-foreground plus these two. */
   --popover-border: var(--color-latte);
   --popover-shadow: var(--shadow-soft-md);
+  /* Raised surfaces: tooltips and the dark tag. */
   --raised: var(--color-espresso);
   --raised-foreground: var(--color-cream);
   --raised-border: var(--color-espresso);
@@ -337,9 +218,15 @@
 [data-theme='neon'] {
   color-scheme: dark;
   --color-night: #0e0f11;
+  --color-ink: #17191c;
+  --color-ink-hover: #2c2f33;
   --color-ink-raised: #23262a;
   --color-charcoal: #34383e;
   --color-charcoal-light: #25282c;
+  --color-paper: #f4f1e8;
+  --color-stone-dark: #b8b4a8;
+  --color-lime: #c6f04a;
+  --color-lime-hover: #b5e032;
   --color-positive: #3dbb82;
   --color-negative: #f0675b;
   --color-negative-hover: #c03c32;
@@ -356,11 +243,17 @@
   --color-envelope-8: #c93c86;
   --color-envelope-9: #5c6b1f;
   --color-envelope-10: #f4f1e8; /* paper: ink would vanish on Neon's ink cards */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius: 6px;
 
   --background: var(--color-night);
   --foreground: var(--color-paper);
   --card: var(--color-ink);
   --card-foreground: var(--color-paper);
+  --card-shadow: none;
   --popover: var(--color-ink);
   --popover-foreground: var(--color-paper);
   --primary: var(--color-lime);
@@ -385,6 +278,7 @@
   --tentative-tint: 20%;
   --label-foreground: var(--color-lime);
   --on-semantic: var(--color-ink);
+  --on-warning: var(--color-ink);
   --highlight-bg: var(--color-ink-raised);
   --highlight-fg: var(--color-lime);
   --highlight-label: var(--color-stone-dark);
@@ -404,16 +298,28 @@
   --brand-softer: var(--color-ink-hover);
   --brand-on: var(--color-stone-dark);
   --brand-2: var(--color-lime);
+  --on-light: var(--color-ink);
   --success: var(--color-lime);
   --backdrop: color-mix(in oklab, #000 45%, transparent);
   --dlg-bg: var(--color-ink);
   --dlg-fg: var(--color-paper);
   --dlg-border: var(--color-charcoal);
+  --overlay-muted: var(--color-stone-dark);
   --dlg-band: var(--color-ink-raised);
+  --dlg-field: var(--color-ink);
+  --dlg-field-fg: var(--color-white);
+  --dlg-input: var(--color-lime);
+  --dlg-cancel-bg: var(--color-ink);
+  --dlg-cancel-hover: var(--color-ink-hover);
+  --dlg-shadow: none;
   --toast-bg: var(--color-ink-raised);
+  --toast-fg: var(--color-paper);
   --toast-border: var(--color-charcoal);
+  --toast-count-foreground-warning: var(--color-ink);
+  --toast-shadow: none;
   --scrollbar-thumb: var(--color-charcoal);
   --popover-border: var(--color-paper);
+  --popover-shadow: none;
   --raised: var(--color-ink-raised);
   --raised-foreground: var(--color-paper);
   --raised-border: var(--color-charcoal);
@@ -440,12 +346,9 @@
   --dlg-cancel-fg: var(--brand-text);
   --dlg-cancel-border: var(--brand);
 }
-/* Paper and Neon outline inputs in the brand colour; Café keeps taupe. */
-[data-brand] {
+/* Neon outlines inputs in the brand colour; Café keeps taupe. */
+[data-theme='neon'] [data-brand] {
   --dlg-input: var(--brand);
-}
-[data-theme='cafe'] [data-brand] {
-  --dlg-input: var(--color-taupe);
 }
 [data-theme='cafe'],
 [data-theme='cafe'] [data-brand] {

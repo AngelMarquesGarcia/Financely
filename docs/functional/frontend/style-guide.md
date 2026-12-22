@@ -9,22 +9,21 @@ and rebuild the standalone file from it; its theme switch shows either theme). T
 same thing. Its job is to give each value a name and a role, list what every theme uses for each role
 (so the same thing never gets two different colours), and write down the rules a mockup can't show.
 
-**Café is the default** (`index.html`), and the dashboard is moving to it component by component.
-**`paper`**, the old look, is deleted once the last one has moved, so it isn't documented here; its
-values are the defaults on `:root` in `tailwind.css`, and its contrast issues are in `known-issues.md`.
+**Café is the default** (`index.html`).
 
 ## Tokens: where the values live
 
 Every colour, font and type style is a variable defined once. Nothing else repeats a raw value.
 
 - **App:** `angular/src/tailwind.css`.
-  - _Palette_: raw values such as `--color-cream`. The shared ones (fonts, type roles, motion, the
-    neutrals Neon borrows) are in `@theme`; each theme block (`[data-theme='cafe']`,
-    `[data-theme='neon']`) adds its own palette and overrides the meaning colours, corners and
-    shadows. Each palette colour in `@theme` also becomes a Tailwind utility (`bg-paper`, `text-ink`…).
+  - _Palette_: raw values such as `--color-cream`. What only one theme has is in its block
+    (`[data-theme='cafe']`, `[data-theme='neon']`). What both have is in `@theme`: fonts, type roles and
+    motion, the same in both, and the meaning colours, envelopes and corners, with Café's values, which
+    Neon's block overrides. Each colour in `@theme` also becomes a Tailwind utility (`text-positive`…).
   - _Roles_: spartan's semantic names (`--background`, `--primary`, `--border`…) plus ours (`--brand`,
-    `--field`, `--dlg-*`…), pointing at the palette. Each theme block re-points them. Overlay roles are
-    also Tailwind utilities through `@theme inline` (`bg-dlg-bg`, `text-dlg-title`…).
+    `--field`, `--dlg-*`…), pointing at the palette. Each theme block gives every one a
+    value; the few that are the same in both (charts…) are on `:root`. Overlay roles are also
+    Tailwind utilities through `@theme inline` (`bg-dlg-bg`, `text-dlg-title`…).
   - _Type roles_: `--text-<role>` variables plus one `type-<role>` utility each, which sets family,
     size, line height, letter spacing and weight together. Same in both themes.
   - Components use roles, meaning colours and `type-*` utilities, never hex and never a palette
@@ -103,7 +102,7 @@ Each theme's raw colours. Use them only through the roles below.
 The design also has a **brown** alternative for Café (`data-accent="brown"`: clay as the brand, sage
 as the second colour, moss `#3F7A4C` as positive). Not in the app.
 
-**Neon** (borrows paper's neutrals from `@theme`: ink, ink hover, paper, stone dark, lime)
+**Neon**
 
 | Name           | Hex       | Token                    | Use                                                       |
 | -------------- | --------- | ------------------------ | --------------------------------------------------------- |
@@ -279,7 +278,7 @@ that the tint can be told from a greyed out row.
 | Cream on espresso (tooltip)        | 13.4:1 |     | Ink on negative (×N count) | 5.7:1  |
 | Taupe on white (input border, 3:1) | 3.1:1  |     | Ink on info (×N count)     | 6.5:1  |
 
-Everything passes in both themes. (The contrast issues in `known-issues.md` are paper's.)
+Everything passes in both themes.
 
 ### Envelope and tag palette
 
@@ -431,4 +430,4 @@ The design HTML is the source of truth; `tailwind.css` follows its role names an
 
 1. **Navigation layout.** Sidebar (as in the mockup) or top navbar: decided together with the pages.
 2. **Theme setting.** Café is the default (user, 2026-12-16). A setting to choose Neon comes later;
-   until then the dashboard has a temporary selector (`next-steps.md`).
+   until then the dashboard has a selector, and whether it stays is decided with the navbar.
