@@ -9,22 +9,21 @@ and rebuild the standalone file from it; its theme switch shows either theme). T
 same thing. Its job is to give each value a name and a role, list what every theme uses for each role
 (so the same thing never gets two different colours), and write down the rules a mockup can't show.
 
-**`paper`**, the app's current look, is still the default in `index.html` and is what the dashboard
-uses. It's deleted when the dashboard moves to the new themes, so it isn't documented here; its values
-are the defaults on `:root` in `tailwind.css`, and its contrast issues are in `known-issues.md`.
+**Café is the default** (`index.html`).
 
 ## Tokens: where the values live
 
 Every colour, font and type style is a variable defined once. Nothing else repeats a raw value.
 
 - **App:** `angular/src/tailwind.css`.
-  - _Palette_: raw values such as `--color-cream`. The shared ones (fonts, type roles, motion, the
-    neutrals Neon borrows) are in `@theme`; each theme block (`[data-theme='cafe']`,
-    `[data-theme='neon']`) adds its own palette and overrides the meaning colours, corners and
-    shadows. Each palette colour in `@theme` also becomes a Tailwind utility (`bg-paper`, `text-ink`…).
+  - _Palette_: raw values such as `--color-cream`. What only one theme has is in its block
+    (`[data-theme='cafe']`, `[data-theme='neon']`). What both have is in `@theme`: fonts, type roles and
+    motion, the same in both, and the meaning colours, envelopes and corners, with Café's values, which
+    Neon's block overrides. Each colour in `@theme` also becomes a Tailwind utility (`text-positive`…).
   - _Roles_: spartan's semantic names (`--background`, `--primary`, `--border`…) plus ours (`--brand`,
-    `--field`, `--dlg-*`…), pointing at the palette. Each theme block re-points them. Overlay roles are
-    also Tailwind utilities through `@theme inline` (`bg-dlg-bg`, `text-dlg-title`…).
+    `--field`, `--dlg-*`…), pointing at the palette. Each theme block gives every one a
+    value; the few that are the same in both (charts…) are on `:root`. Overlay roles are also
+    Tailwind utilities through `@theme inline` (`bg-dlg-bg`, `text-dlg-title`…).
   - _Type roles_: `--text-<role>` variables plus one `type-<role>` utility each, which sets family,
     size, line height, letter spacing and weight together. Same in both themes.
   - Components use roles, meaning colours and `type-*` utilities, never hex and never a palette
@@ -58,7 +57,8 @@ labels. Base text is 14px with a line height of 1.45.
 | ----------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
 | `type-hero`       | Mono 40/700            | Letter-spacing −0.02em, line height 1.05. Main balance; may shrink to 28px in narrow spots |
 | `type-title`      | Sans 32/700            | Letter-spacing −0.01em. Page titles                                                        |
-| `type-stat`       | Mono 24/700            | Stat values; coloured by sign                                                              |
+| `type-stat`       | Mono 32/700            | Stat values; coloured by sign. Shrinks to 26px in windows under ~1490px wide               |
+| `type-total`      | Mono 24/700            | The total at the end of a breakdown; coloured by sign                                      |
 | `type-card-title` | Sans 16/600            | Card and section titles                                                                    |
 | `type-body`       | Sans 16/400            | Long text                                                                                  |
 | `type-ui`         | Sans 14/500            | Buttons, nav, filters. Buttons with a fill use 600                                         |
@@ -102,7 +102,7 @@ Each theme's raw colours. Use them only through the roles below.
 The design also has a **brown** alternative for Café (`data-accent="brown"`: clay as the brand, sage
 as the second colour, moss `#3F7A4C` as positive). Not in the app.
 
-**Neon** (borrows paper's neutrals from `@theme`: ink, ink hover, paper, stone dark, lime)
+**Neon**
 
 | Name           | Hex       | Token                    | Use                                                       |
 | -------------- | --------- | ------------------------ | --------------------------------------------------------- |
@@ -131,22 +131,23 @@ first; add a role only when nothing here means the same thing.
 
 **Surfaces and text**
 
-| Role                                 | Used for                               | Café                   | Neon              |
-| ------------------------------------ | -------------------------------------- | ---------------------- | ----------------- |
-| `--background`                       | Page background                        | cream                  | night             |
-| `--foreground`                       | Main text                              | espresso               | paper             |
-| `--card` / `--card-foreground`       | Cards                                  | light cream / espresso | ink / paper       |
-| `--popover` / `--popover-foreground` | Popovers, hover cards                  | light cream / espresso | ink / paper       |
-| `--field`                            | Input backgrounds                      | white                  | ink               |
-| `--muted`                            | Muted backgrounds (spartan)            | cream                  | ink               |
-| `--muted-foreground`                 | Secondary text, labels, hints          | mocha                  | stone dark        |
-| `--accent` / `--accent-foreground`   | Hover backgrounds (spartan's name)     | cream / espresso       | ink hover / paper |
-| `--hover`                            | Hover background (rows, nav items)     | cream                  | ink hover         |
-| `--label-foreground`                 | Form labels                            | sage                   | lime              |
-| `--highlight-bg` / `--highlight-fg`  | Highlight surfaces (hero balance card) | sage / white           | raised ink / lime |
-| `--highlight-label`                  | Labels on a highlight surface          | sage on                | stone dark        |
-| `--on-light`                         | Dark text on light fills of any colour | espresso               | ink               |
-| `--on-semantic`                      | Text on a meaning-colour fill          | white                  | ink               |
+| Role                                 | Used for                                               | Café                                                     | Neon              |
+| ------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------- | ----------------- | ---- |
+| `--background`                       | Page background                                        | cream                                                    | night             |
+| `--foreground`                       | Main text                                              | espresso                                                 | paper             |
+| $1                                   | `--card-shadow`                                        | Card shadow                                              | soft small        | none |
+| `--popover` / `--popover-foreground` | Popovers, hover cards                                  | light cream / espresso                                   | ink / paper       |
+| `--field`                            | Input backgrounds                                      | white                                                    | ink               |
+| `--muted`                            | Muted backgrounds (spartan)                            | cream                                                    | ink               |
+| `--muted-foreground`                 | Secondary text, labels, hints                          | mocha                                                    | stone dark        |
+| `--accent` / `--accent-foreground`   | Hover backgrounds (spartan's name)                     | cream / espresso                                         | ink hover / paper |
+| `--hover`                            | Hover background (rows, nav items)                     | cream                                                    | ink hover         |
+| `--label-foreground`                 | Form labels                                            | sage                                                     | lime              |
+| `--highlight-bg` / `--highlight-fg`  | Highlight surfaces (hero balance card)                 | sage / white                                             | raised ink / lime |
+| `--highlight-label`                  | Labels on a highlight surface                          | sage on                                                  | stone dark        |
+| `--tentative-tint`                   | How much warning colour a tentative movement's row has | 25%                                                      | 20%               |
+| `--on-light`                         | Dark text on light fills of any colour                 | espresso                                                 | ink               |
+| $1                                   | `--on-warning`                                         | Text on a warning-colour fill (white doesn't read on it) | espresso          | ink  |
 
 **Brand and actions**
 
@@ -259,6 +260,8 @@ modal with `colorScope="all"` recolours them all (see `modals.md`).
 
 Computed from the values above (the design page computes them live). Minimum for normal text is
 4.5:1; large text (24px, or 18.7px bold) can go down to 3:1; borders that identify a control, 3:1.
+Accepted exception: the amounts on a tentative row (the red: 4.0:1 in Café, 3.9:1 in Neon), so
+that the tint can be told from a greyed out row.
 
 | Café pair                          | Ratio  |     | Neon pair                  | Ratio  |
 | ---------------------------------- | ------ | --- | -------------------------- | ------ |
@@ -275,7 +278,7 @@ Computed from the values above (the design page computes them live). Minimum for
 | Cream on espresso (tooltip)        | 13.4:1 |     | Ink on negative (×N count) | 5.7:1  |
 | Taupe on white (input border, 3:1) | 3.1:1  |     | Ink on info (×N count)     | 6.5:1  |
 
-Everything passes in both themes. (The contrast issues in `known-issues.md` are paper's.)
+Everything passes in both themes.
 
 ### Envelope and tag palette
 
@@ -289,7 +292,7 @@ Ten colours, `--color-envelope-1` … `-10`, redefined per theme.
 Some overlap the meaning colours; kept on purpose, revisit if it turns out confusing. Neon's 10th is
 paper, not ink: ink would vanish on Neon's ink cards.
 
-**Charts:** income is `--chart-1`, spending `--chart-2`, saved `--chart-3`. Legend: 8px squares.
+**Charts:** income is `--chart-1`, spending `--chart-2`, saved `--chart-3`. Legend: 8px squares. How to draw one: `charts.md`.
 
 ## 3. Spacing and layout
 
@@ -361,7 +364,7 @@ Data is always mono. The sign and the colour agree. Dates are always day, month,
 | Balances, saved             | `1 358 €`, no "+"                                           | Foreground (hero balance: on a highlight surface) |
 | Summary / dense views       | `1 235 €` (no decimals)                                     | By sign                                           |
 | Trend                       | `▲ 12%` / `▼ 4%` badge                                      | Positive / negative background                    |
-| Date in list                | `28 Apr`; `3 Dec 2025` when not the current year            | Muted                                             |
+| Date in list                | `28 Apr`; `3 Dec '25` when not the current year             | Muted                                             |
 | Full date                   | `28 Apr 2026`                                               | Foreground                                        |
 | Interface language          | English                                                     |                                                   |
 
@@ -370,15 +373,18 @@ Data is always mono. The sign and the colour agree. Dates are always day, month,
 Specs by role, so they hold in both themes; where the themes differ, both are given.
 
 | Component                                | Spec                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Buttons: variants                        | **Primary**: `--primary` background and text, 600. **Secondary**: `--secondary` background and text (Neon adds a lime border). **Outline**: transparent, `--emphasis-border`, 500, `--accent` on hover. **Ghost**: transparent, no border, `--accent` on hover. **Destructive**: `--destructive` background, white text, 600. **Link**: foreground text, 2px brand underline offset by 4px                                                                                                                                                                                                         |
 | Links in text                            | Same as the Link button: foreground text with a 2px `--brand` underline. The only link style                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Buttons: sizes                           | Small 32px (12px side padding) · default 36px (16px) · large 40px (20px) · icon-only 36×36 (outline style, 20px icon). Icon-to-text gap 8px                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Segmented control                        | Joined options in an emphasis-border frame, `--radius-md`. The selected option is the brand fill; the others transparent with border dividers                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Input                                    | 36px high, `--field` background, 1px `--input` border (Café white with taupe; Neon ink with lime), 12px padding. Label above (14/500) with a 6px gap; hint below (`type-caption`). Numbers in mono, with the € suffix inside on the right                                                                                                                                                                                                                                                                                                                                                          |
+| Select                                   | spartan's, with the input's look (`--field`, 1px `--input` border) and `--hover` on hover; 36px high, 32px with `size="sm"`. Its list is a popover (`--popover`, `--popover-border`, `--popover-shadow`) with a check on the chosen option. `<app-select-menu>` is the short way for a fixed list of options                                                                                                                                                                                                                                                                                       |
 | Input: focus                             | Café: sage border plus ring. Neon: paper border plus lime ring                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Input: error                             | 2px negative border; message below in negative, 12/500, saying what to do ("Enter a number, like 250.")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Card                                     | `--card`, 1px `--border`, `--radius-lg`. Café adds the small soft shadow. Optional header with a title (`type-card-title`) and an action or 20px icon on the right                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Stat card                                | A card with 20px padding: title (`type-label`), what it covers (`type-caption`), then the figure in `type-stat`. The highlighted one (Balance) uses the highlight surface and `type-hero`. A 16px warning icon at the top right when tentative movements count in it, explained on hover. A click opens the breakdown in a modal (look 4): one row per envelope, the total, and the explanation in the footer, with no Close button                                                                                                                                                                |
+| $1                                       | Modal banners                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Across the whole modal, under the header; danger above warning. Danger: `--destructive` fill, `--destructive-foreground` text, `circle-alert`. Warning: `--color-warning` fill, `--on-warning` text, `triangle-alert`; its button filled with `--on-warning`, text in the warning colour. 16px icon, 14px text, 12px × 24px padding (`movements.md`) |
 | Tags                                     | 24px high, transparent, 1px `--border`, `--radius-sm`, 12/500 text, 8px colour square before the name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Tags: dark (draft)                       | Same shape. Café: espresso surface, cream text. Neon: raised ink, paper text, charcoal border                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Badges                                   | Mono 12/600, 2px × 6px padding, `--radius-sm`, solid fill: positive, negative, warning ("Tentative", dark text), info, or brand ("New")                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -423,5 +429,5 @@ The design HTML is the source of truth; `tailwind.css` follows its role names an
 ## Open questions
 
 1. **Navigation layout.** Sidebar (as in the mockup) or top navbar: decided together with the pages.
-2. **Default theme.** Café or Neon becomes the default when the dashboard migrates; then a theme
-   setting is added and `paper` deleted (`next-steps.md`).
+2. **Theme setting.** Café is the default (user, 2026-12-16). A setting to choose Neon comes later;
+   until then the dashboard has a selector, and whether it stays is decided with the navbar.

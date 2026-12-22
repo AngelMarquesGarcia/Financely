@@ -5,18 +5,28 @@ import type {
   PeriodSummaryT,
   PeriodicMovementT,
 } from '@shared/types';
+import type { EnvelopeFigures } from '../../shared/components/envelope-summary/envelope-summary.component';
 import type { StatRow } from '../../shared/components/stat-card/stat-card.component';
 import type { UpcomingItem } from '../../shared/components/tentative-upcoming-list/tentative-upcoming-list.component';
-import { MonthRef, fmtMoney, monthIndex } from '../../shared/utils';
+import {
+  MonthRef,
+  currentMonth,
+  fmtMoney,
+  fmtMonthYearShort,
+  isInMonth,
+  monthIndex,
+} from '../../shared/utils';
+
+export type StatCardKey = 'balance' | 'budget' | 'cashflow' | 'income' | 'expenses';
 
 export interface StatCardData {
-  key: string;
+  key: StatCardKey;
   title: string;
-  sublabel?: string;
-  accent: string;
+  subtitle: string;
   valueCents: number | null;
-  showSign: boolean;
-  modalTitle: string;
+  valueNote?: string;
+  signed: boolean;
+  warning: string | null;
   rows: StatRow[];
   footnote: string;
 }
@@ -59,10 +69,27 @@ function budgetLeft(envelope: EnvelopeT, summary: PeriodSummaryT | undefined): n
   return budget == null ? null : budget - (summary?.totalExpenseCents ?? 0);
 }
 
+/** The warning for figures that include tentative movements, or null when none of them does. */
+function tentativeWarning(movements: MovementT[], counts: (m: MovementT) => boolean) {
+  const n = movements.filter((m) => m.isTentative && counts(m)).length;
+  if (!n) return null;
+  return `Includes ${tentativeCount(n)}, so it may still change.`;
+}
+
+function tentativeCount(n: number): string {
+  return `${n} tentative ${n === 1 ? 'movement' : 'movements'}`;
+}
+
+function isUpTo(m: MovementT, ref: MonthRef): boolean {
+  return monthIndex(currentMonth(m.date)) <= monthIndex(ref);
+}
+
+/** `movements`: every movement of the account. */
 export function buildStatCards(
   account: AccountT,
   envelopes: EnvelopeT[],
   summaries: PeriodSummaryT[],
+  movements: MovementT[],
   ref: MonthRef,
 ): StatCardData[] {
   const acc = summaryFor(summaries, account.id, null, ref);
@@ -70,14 +97,18 @@ export function buildStatCards(
   const def = perEnv.find((x) => x.e.isDefault);
   const defBudget = def ? (def.s?.budgetCents ?? def.e.budgetCents) : null;
 
+  const month = fmtMonthYearShort(ref.year, ref.month);
+  const ofAccount = `Account · ${month}`;
+  const inMonth = (m: MovementT) => isInMonth(m.date, ref);
+
   return [
     {
       key: 'balance',
       title: 'Balance',
-      accent: '#2f6bf6',
+      subtitle: ofAccount,
       valueCents: endingBalanceAt(summaries, account.id, null, ref, account.startingBalance),
-      showSign: true,
-      modalTitle: 'Balance · all envelopes',
+      signed: false,
+      warning: tentativeWarning(movements, (m) => isUpTo(m, ref)),
       rows: perEnv.map(({ e }) => ({
         label: e.name,
         cents: endingBalanceAt(summaries, account.id, e.id, ref, e.startingBalance),
@@ -89,93 +120,88 @@ export function buildStatCards(
     {
       key: 'budget',
       title: 'Budget',
-      sublabel: !def
-        ? 'No default envelope'
-        : defBudget == null
-          ? 'Default envelope · no budget'
-          : `Default envelope · of ${fmtMoney(defBudget, { decimals: false })}`,
-      accent: '#e8a33d',
+      subtitle: `${def?.e.name ?? 'No default envelope'} · ${month}`,
       valueCents: def ? budgetLeft(def.e, def.s) : null,
-      showSign: false,
-      modalTitle: 'Budget left · all envelopes',
+      valueNote: defBudget == null ? 'no budget' : `of ${fmtMoney(defBudget, { decimals: false })}`,
+      signed: false,
+      warning: tentativeWarning(
+        movements,
+        (m) => inMonth(m) && !m.isPositive && defBudget != null && m.envelopeIdMap.has(def!.e.id),
+      ),
       rows: perEnv
         .filter(({ e, s }) => e.isDefault || budgetLeft(e, s) != null)
         .map(({ e, s }) => ({
           label: e.isDefault ? `${e.name} (default)` : e.name,
           cents: budgetLeft(e, s),
           bold: e.isDefault,
-          sign: false,
         })),
       footnote:
         'Budget minus this month’s expenses. There is no account-level budget, so the card shows the default envelope; this list shows every envelope with a budget.',
     },
     {
       key: 'cashflow',
-      title: 'Cash Flow',
-      accent: '#6b5cf5',
+      title: 'Cash flow',
+      subtitle: ofAccount,
       valueCents: acc?.cashFlowCents ?? 0,
-      showSign: true,
-      modalTitle: 'Cash flow · all envelopes',
+      signed: true,
+      warning: tentativeWarning(movements, inMonth),
       rows: perEnv.map(({ e, s }) => ({ label: e.name, cents: s?.cashFlowCents ?? 0 })),
       footnote: 'Income minus expenses per envelope for the month (internal transfers excluded).',
     },
     {
       key: 'income',
       title: 'Income',
-      accent: '#1c8a4d',
+      subtitle: ofAccount,
       valueCents: acc?.totalIncomeCents ?? 0,
-      showSign: true,
-      modalTitle: 'Income · all envelopes',
+      signed: true,
+      warning: tentativeWarning(movements, (m) => inMonth(m) && m.isPositive),
       rows: perEnv.map(({ e, s }) => ({ label: e.name, cents: s?.totalIncomeCents ?? 0 })),
       footnote: 'Money in, attributed to each envelope for the month.',
     },
     {
       key: 'expenses',
       title: 'Expenses',
-      accent: '#d23b2b',
+      subtitle: ofAccount,
       valueCents: -(acc?.totalExpenseCents ?? 0),
-      showSign: true,
-      modalTitle: 'Expenses · all envelopes',
+      signed: true,
+      warning: tentativeWarning(movements, (m) => inMonth(m) && !m.isPositive),
       rows: perEnv.map(({ e, s }) => ({ label: e.name, cents: -(s?.totalExpenseCents ?? 0) })),
       footnote: 'Money out, attributed to each envelope for the month.',
     },
   ];
 }
 
-export function buildMonthFigures(
+/** Each envelope's figures in `ref`, in the order given. `movements`: as in `buildStatCards`. */
+export function buildEnvelopeFigures(
   account: AccountT,
   envelopes: EnvelopeT[],
   summaries: PeriodSummaryT[],
+  movements: MovementT[],
   ref: MonthRef,
-) {
-  const acc = summaryFor(summaries, account.id, null, ref);
-  const def = envelopes.find((e) => e.isDefault);
-  return {
-    global: {
-      cashFlowCents: acc?.cashFlowCents ?? 0,
-      endingBalanceCents: endingBalanceAt(
-        summaries,
-        account.id,
-        null,
-        ref,
-        account.startingBalance,
-      ),
-    },
-    defaultEnvelope: def
-      ? {
-          name: def.name,
-          cashFlowCents: summaryFor(summaries, account.id, def.id, ref)?.cashFlowCents ?? 0,
-          endingBalanceCents: endingBalanceAt(
-            summaries,
-            account.id,
-            def.id,
-            ref,
-            def.startingBalance,
-          ),
-        }
-      : null,
-    tentative: acc?.tentative ?? false,
-  };
+): EnvelopeFigures[] {
+  return envelopes.map((e) => {
+    const summary = summaryFor(summaries, account.id, e.id, ref);
+    return {
+      envelopeId: e.id,
+      name: e.name,
+      isDefault: e.isDefault,
+      cashFlowCents: summary?.cashFlowCents ?? 0,
+      balanceCents: endingBalanceAt(summaries, account.id, e.id, ref, e.startingBalance),
+      budgetLeftCents: budgetLeft(e, summary),
+      warning: envelopeWarning(movements, e.id, ref),
+    };
+  });
+}
+
+/** Earlier months' tentative movements only count in the balance, so it says how many are this month's. */
+function envelopeWarning(movements: MovementT[], envelopeId: number, ref: MonthRef): string | null {
+  const counted = movements.filter(
+    (m) => m.isTentative && m.envelopeIdMap.has(envelopeId) && isUpTo(m, ref),
+  );
+  if (!counted.length) return null;
+  const inMonth = counted.filter((m) => isInMonth(m.date, ref)).length;
+  const split = inMonth === counted.length ? '' : ` (${inMonth || 'none'} from this month)`;
+  return `Includes ${tentativeCount(counted.length)}${split}, so these figures may still change.`;
 }
 
 /**
@@ -206,8 +232,4 @@ export function upcomingPeriodics(
       dueDate: new Date(ref.year, ref.month, Math.min(t.dayOfMonth, daysInMonth)),
       signedCents: t.isPositive ? t.quantityCents : -t.quantityCents,
     }));
-}
-
-export function byDateDesc(a: MovementT, b: MovementT): number {
-  return b.date.getTime() - a.date.getTime() || b.id - a.id;
 }

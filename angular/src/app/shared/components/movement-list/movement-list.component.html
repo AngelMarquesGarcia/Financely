@@ -1,116 +1,130 @@
-<div class="ml-card fc-card">
-  <div class="ml-head">
-    <span class="ml-heading">{{ heading() }}</span>
-    <span class="ml-count">{{ rows().length }}</span>
-    <div class="ml-config">
-      <button
-        type="button"
-        class="ml-gear"
-        [class.open]="configOpen()"
-        title="Choose columns"
-        aria-label="Choose columns"
-        [attr.aria-expanded]="configOpen()"
-        (click)="configOpen.set(!configOpen())"
-      >
-        ⚙
+<section hlmCard>
+  <div hlmCardHeader>
+    <h2 hlmCardTitle class="truncate">
+      {{ heading() }} <span class="type-caption ml-1 font-mono">{{ rows().length }}</span>
+    </h2>
+    <hlm-popover hlmCardAction class="-my-1" align="end">
+      <button hlmBtn variant="ghost" size="icon-sm" type="button" hlmPopoverTrigger aria-label="Choose columns">
+        <ng-icon name="lucideSlidersHorizontal" />
       </button>
-      @if (configOpen()) {
-        <div class="ml-panel">
-          <div class="ml-ptitle">Shown columns</div>
-          <label class="ml-opt locked"><input type="checkbox" checked disabled /> Name</label>
-          @for (c of optionalColumns; track c.key) {
-            <label class="ml-opt">
-              <input type="checkbox" [checked]="isVisible(c.key)" (change)="toggleColumn(c.key)" />
-              {{ c.label }}
-            </label>
-          }
-          <label class="ml-opt locked"><input type="checkbox" checked disabled /> Amount</label>
-        </div>
-      }
-    </div>
-  </div>
-
-  <div class="ml-grid ml-colheads" [style.grid-template-columns]="gridTemplate()">
-    <span>Name</span>
-    @for (c of optionalColumns; track c.key) {
-      @if (isVisible(c.key)) {
-        <span>{{ c.label }}</span>
-      }
-    }
-    <span class="right">Amount</span>
-  </div>
-
-  <div class="ml-body" (scroll)="split.set(null)">
-    @for (r of rows(); track r.id) {
-      <div class="ml-grid ml-row" [class.tentative]="r.tentative" [style.grid-template-columns]="gridTemplate()">
-        <span class="ml-name" [title]="r.name">
-          @if (r.tentative) {
-            <span class="ml-flag tentative" title="Tentative — awaiting review"></span>
-          }
-          @if (r.anomalous) {
-            <span class="ml-flag anomalous" title="Anomalous — excluded from the “without anomalies” statistics"></span>
-          }
-          {{ r.name }}
-        </span>
-        @if (isVisible('date')) {
-          <span class="ml-cell dim fc-num">{{ r.date }}</span>
+      <div hlmPopoverContent class="w-44 gap-1" *hlmPopoverPortal="let ctx">
+        <span class="type-label">Columns</span>
+        @for (c of optionalColumns; track c.key) {
+          <div class="flex items-center gap-2 py-1">
+            <hlm-checkbox
+              [inputId]="uid + c.key"
+              [checked]="visible().includes(c.key)"
+              (checkedChange)="toggleColumn(c.key)"
+            />
+            <label [attr.for]="uid + c.key" class="flex-1 cursor-pointer">{{ c.label }}</label>
+          </div>
         }
-        @if (isVisible('category')) {
-          <span class="ml-cell">
-            @if (r.category; as cat) {
-              <span class="ml-dot" [style.background]="cat.color"></span>{{ cat.label }}
-            }
-          </span>
-        }
-        @if (isVisible('envelope')) {
-          <span class="ml-cell">
-            @if (r.envelopes.length > 1) {
-              <button
-                type="button"
-                class="ml-multi"
-                (mouseenter)="showSplit($event, r.envelopes)"
-                (mouseleave)="split.set(null)"
-                (focus)="showSplit($event, r.envelopes)"
-                (blur)="split.set(null)"
-              >
-                <span class="ml-dot multi"></span>Multiple
-              </button>
-            } @else {
-              @for (e of r.envelopes; track e.name) {
-                <span class="ml-dot" [style.background]="e.color"></span>{{ e.name }}
-              }
-            }
-          </span>
-        }
-        @if (isVisible('tags')) {
-          <span class="ml-cell ml-tags">
-            @for (t of r.tags; track t.id) {
-              <span class="ml-tag" [style.background]="hexAlpha(t.color, 0.14)" [style.color]="t.color">{{
-                t.name
-              }}</span>
-            }
-          </span>
-        }
-        @if (isVisible('concept')) {
-          <span class="ml-cell dim" [title]="r.concept">{{ r.concept }}</span>
-        }
-        <span class="ml-amount fc-num" [style.color]="moneyColor(r.signedCents)">{{
-          r.signedCents | money: true
-        }}</span>
       </div>
-    } @empty {
-      <div class="ml-empty">No movements this month.</div>
-    }
+    </hlm-popover>
   </div>
 
-  @if (split(); as sp) {
-    <div class="ml-split" role="tooltip" [style.top.px]="sp.top" [style.left.px]="sp.left">
-      @for (e of sp.shares; track e.name) {
-        <div class="ml-split-row">
-          <span class="ml-split-name"><span class="ml-dot" [style.background]="e.color"></span>{{ e.name }}</span>
-          <span class="fc-num" [style.color]="moneyColor(e.signedCents)">{{ e.signedCents | money: true }}</span>
-        </div>
-      }
-    </div>
-  }
-</div>
+  <div class="max-h-110 overflow-auto">
+    <table hlmTable class="table-fixed" [style.min-width.px]="minWidth()">
+      <thead hlmTHead class="bg-card sticky top-0 z-10">
+        <tr hlmTr>
+          <th hlmTh>Name</th>
+          @for (c of shownColumns(); track c.key) {
+            <th hlmTh [style.width.px]="c.fixed ? c.min : null">{{ c.label }}</th>
+          }
+          <th hlmTh class="text-end" [style.width.px]="amountWidth">Amount</th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (r of rows(); track r.id) {
+          <tr
+            hlmTr
+            tabindex="0"
+            aria-haspopup="dialog"
+            class="cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ring)"
+            [class]="r.rowClass"
+            (click)="open(r.id)"
+            (keydown.enter)="$event.preventDefault(); open(r.id)"
+            (keydown.space)="$event.preventDefault()"
+            (keyup.space)="open(r.id)"
+          >
+            <td hlmTd class="relative">
+              @if (r.anomalous) {
+                <!-- In the padding, so the names stay aligned. -->
+                <span class="bg-info absolute top-1/2 left-1.5 size-1.5 -translate-y-1/2 rounded-full"></span>
+              }
+              <app-cut-text class="font-medium" [text]="r.name" [notes]="r.notes" />
+            </td>
+            @for (c of shownColumns(); track c.key) {
+              <td hlmTd class="truncate">
+                @switch (c.key) {
+                  @case ('date') {
+                    <span class="text-muted-foreground font-mono text-xs">{{ r.date }}</span>
+                  }
+                  @case ('category') {
+                    @if (r.category; as cat) {
+                      <span class="flex items-center gap-2"
+                        ><span
+                          class="size-2 shrink-0"
+                          [class.opacity-50]="r.muted"
+                          [style.background]="cat.color"
+                        ></span
+                        ><app-cut-text [text]="cat.label"
+                      /></span>
+                    }
+                  }
+                  @case ('envelope') {
+                    @if (r.envelopes.length > 1) {
+                      <span
+                        tabindex="0"
+                        class="cursor-default underline decoration-dotted underline-offset-4"
+                        [hlmTooltip]="split"
+                        >{{ r.envelopes.length }} envelopes</span
+                      >
+                      <ng-template #split>
+                        @for (e of r.envelopes; track e.name) {
+                          <span class="flex justify-between gap-4"
+                            >{{ e.name }} <span class="font-mono">{{ e.signedCents | money: true }}</span></span
+                          >
+                        }
+                      </ng-template>
+                    } @else {
+                      @for (e of r.envelopes; track e.name) {
+                        <span class="flex items-center gap-2"
+                          ><span
+                            class="size-2 shrink-0"
+                            [class.opacity-50]="r.muted"
+                            [style.background]="e.color"
+                          ></span
+                          ><app-cut-text [text]="e.name"
+                        /></span>
+                      }
+                    }
+                  }
+                  @case ('tags') {
+                    <span class="-my-0.5 flex gap-1 overflow-hidden">
+                      @for (t of r.tags; track t.id) {
+                        <app-tag class="shrink-0" [tag]="t" [muted]="r.muted" />
+                      }
+                    </span>
+                  }
+                  @case ('concept') {
+                    <app-cut-text class="text-muted-foreground" [text]="r.concept" />
+                  }
+                }
+              </td>
+            }
+            <td hlmTd class="type-amount text-end" [style.color]="amountColor(r)">
+              {{ r.signedCents | money: true }}
+            </td>
+          </tr>
+        } @empty {
+          <tr hlmTr class="hover:bg-transparent">
+            <td hlmTd class="text-muted-foreground" [attr.colspan]="shownColumns().length + 2">
+              No movements this month.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

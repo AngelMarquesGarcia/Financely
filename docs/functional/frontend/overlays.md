@@ -121,14 +121,13 @@ side).
 **Modal frame** — `<app-modal>`: the shared wrapper of every modal, carrying its look and behaviour as
 inputs.
 
-**Brand colour** — The theme's main colour: sage in Café, lime in Neon (and in the current
-look). Called `--brand` everywhere (app, design HTML, the modal's `header="brand"`); spartan already
-uses `--accent` for hover backgrounds.
+**Brand colour** — The theme's main colour: sage in Café, lime in Neon. Called `--brand`
+everywhere (app, design HTML, the modal's `header="brand"`); spartan already uses `--accent` for hover
+backgrounds.
 
-**Theme** — Set with `<html data-theme="paper|cafe|neon">`, always explicit: `index.html`
-sets `paper` (the current look) and dev builds throw at startup if it's missing or unknown. Café and
-Neon only appear on the dev test pages until the dashboard moves to the new style guide; then one of
-them becomes the default and `paper` is deleted.
+**Theme** — Set with `<html data-theme="cafe|neon">`, always explicit: `index.html`
+sets `cafe`, the default, and dev builds throw at startup if it's missing or unknown. The dashboard
+has a temporary Café/Neon selector until there's a theme setting.
 
 ---
 

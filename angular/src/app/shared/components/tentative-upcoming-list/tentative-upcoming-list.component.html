@@ -1,60 +1,147 @@
-<div class="tu-card fc-card">
-  <div class="tu-title">Tentative &amp; upcoming</div>
-
-  <div class="tu-scroll">
-    <div class="tu-section pending">Pending confirmation</div>
-    @for (t of tentatives(); track t.movementId) {
-      <div class="tu-row">
-        <span class="tu-dot pending"></span>
-        <div class="tu-main">
-          <div class="tu-name">{{ t.name }}</div>
-          <div class="tu-date">{{ fmtShortDate(t.date) }} {{ t.date.getFullYear() }}</div>
-        </div>
-        <span class="tu-amount fc-num" [style.color]="moneyColor(t.signedCents)">{{
-          t.signedCents | money: true
-        }}</span>
-        <div class="tu-actions">
-          <button
-            type="button"
-            class="tu-btn primary"
-            [disabled]="busy()"
-            (click)="confirmTentative.emit(t.movementId)"
-          >
-            Confirm
-          </button>
-          <button type="button" class="tu-btn" [disabled]="busy()" (click)="cancelTentative.emit(t.movementId)">
-            Cancel
-          </button>
-        </div>
-      </div>
-    } @empty {
-      <div class="tu-empty">Nothing to review.</div>
-    }
-
-    <div class="tu-section upcoming">Upcoming</div>
-    @for (u of upcoming(); track u.templateId) {
-      <div class="tu-row">
-        <span class="tu-dot"></span>
-        <div class="tu-main">
-          <div class="tu-name soft">{{ u.name }}</div>
-          <div class="tu-date">{{ dueLabel(u.dueDate) }}</div>
-        </div>
-        <span class="tu-amount fc-num soft">{{ u.signedCents | money: true }}</span>
-        <div class="tu-actions">
-          <button type="button" class="tu-btn primary" [disabled]="busy()" (click)="receiveUpcoming.emit(u.templateId)">
-            Received
-          </button>
-          <button type="button" class="tu-btn" [disabled]="busy()" (click)="skipUpcoming.emit(u.templateId)">
-            Skip
-          </button>
-        </div>
-      </div>
-    } @empty {
-      <div class="tu-empty">Nothing else expected this month.</div>
-    }
+<section hlmCard class="h-full">
+  <div hlmCardHeader>
+    <h2 hlmCardTitle class="truncate">Tentative &amp; upcoming</h2>
   </div>
 
-  @if (error()) {
-    <div class="tu-error" role="alert">{{ error() }}</div>
-  }
-</div>
+  <div class="max-h-80 overflow-y-auto">
+    <section>
+      <h3 class="type-label bg-card border-border sticky top-0 border-b px-4 py-2">Pending confirmation</h3>
+      @for (t of tentatives(); track t.movementId) {
+        <div class="hover:bg-hover border-(--divider) flex items-center gap-3 border-b px-4 py-2">
+          <span class="bg-warning size-2 shrink-0 rounded-full"></span>
+          <div class="min-w-0 flex-1">
+            <div class="type-ui truncate">{{ t.name }}</div>
+            <div class="type-caption">{{ fmtShortDate(t.date) }}</div>
+          </div>
+          <span class="type-amount shrink-0 whitespace-nowrap" [style.color]="moneyColor(t.signedCents)">{{
+            t.signedCents | money: true
+          }}</span>
+          <ng-container
+            [ngTemplateOutlet]="actions"
+            [ngTemplateOutletContext]="{
+              name: t.name,
+              yes: 'Confirm',
+              no: 'Cancel',
+              id: t.movementId,
+              onView: viewTentative,
+              onYes: confirmTentative,
+              onNo: cancelTentative,
+            }"
+          />
+        </div>
+      } @empty {
+        <p class="type-caption px-4 py-3">Nothing to review.</p>
+      }
+    </section>
+
+    <section>
+      <h3 class="type-label bg-card border-border sticky top-0 border-b px-4 py-2">Upcoming</h3>
+      @for (u of upcoming(); track u.templateId) {
+        <div class="hover:bg-hover border-(--divider) flex items-center gap-3 border-b px-4 py-2 last:border-b-0">
+          <span class="bg-muted-foreground size-2 shrink-0 rounded-full"></span>
+          <div class="min-w-0 flex-1">
+            <div class="type-ui truncate">{{ u.name }}</div>
+            <div class="type-caption truncate">{{ dueLabel(u.dueDate) }}</div>
+          </div>
+          <span class="type-amount text-muted-foreground shrink-0 whitespace-nowrap">{{
+            u.signedCents | money: true
+          }}</span>
+          <ng-container
+            [ngTemplateOutlet]="actions"
+            [ngTemplateOutletContext]="{
+              name: u.name,
+              yes: 'Received',
+              no: 'Skip',
+              id: u.templateId,
+              onView: viewUpcoming,
+              onYes: receiveUpcoming,
+              onNo: skipUpcoming,
+            }"
+          />
+        </div>
+      } @empty {
+        <p class="type-caption px-4 py-3">Nothing else expected this month.</p>
+      }
+    </section>
+  </div>
+</section>
+
+<ng-template
+  #actions
+  let-name="name"
+  let-yes="yes"
+  let-no="no"
+  let-id="id"
+  let-onView="onView"
+  let-onYes="onYes"
+  let-onNo="onNo"
+>
+  <div class="flex shrink-0 gap-1">
+    @if (compact()) {
+      <button
+        hlmBtn
+        class="bg-clip-border"
+        size="icon-sm"
+        type="button"
+        [attr.aria-label]="yes + ': ' + name"
+        [hlmTooltip]="yes"
+        [disabled]="busy()"
+        (click)="onYes.emit(id)"
+      >
+        <ng-icon name="lucideCheck" />
+      </button>
+      <button
+        hlmBtn
+        variant="outline"
+        class="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+        size="icon-sm"
+        type="button"
+        [attr.aria-label]="no + ': ' + name"
+        [hlmTooltip]="no"
+        [disabled]="busy()"
+        (click)="onNo.emit(id)"
+      >
+        <ng-icon name="lucideX" />
+      </button>
+      <button
+        hlmBtn
+        variant="outline"
+        class="border-border text-muted-foreground"
+        size="icon-sm"
+        type="button"
+        aria-haspopup="dialog"
+        [attr.aria-label]="'View: ' + name"
+        hlmTooltip="View"
+        (click)="onView.emit(id)"
+      >
+        <ng-icon name="lucideSearch" />
+      </button>
+    } @else {
+      <button hlmBtn class="bg-clip-border" size="sm" type="button" [disabled]="busy()" (click)="onYes.emit(id)">
+        {{ yes }}
+      </button>
+      <button
+        hlmBtn
+        variant="outline"
+        class="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+        size="sm"
+        type="button"
+        [disabled]="busy()"
+        (click)="onNo.emit(id)"
+      >
+        {{ no }}
+      </button>
+      <button
+        hlmBtn
+        variant="outline"
+        class="border-border text-muted-foreground"
+        size="sm"
+        type="button"
+        aria-haspopup="dialog"
+        (click)="onView.emit(id)"
+      >
+        View
+      </button>
+    }
+  </div>
+</ng-template>

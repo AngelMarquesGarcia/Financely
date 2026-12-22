@@ -1,6 +1,11 @@
 import type { AccountT, PeriodSummaryT, PeriodicMovementT } from '@shared/types';
-import { ENVELOPES } from '../../../testing/fixtures';
-import { buildStatCards, endingBalanceAt, upcomingPeriodics } from './dashboard-data';
+import { ENVELOPES, movement } from '../../../testing/fixtures';
+import {
+  buildEnvelopeFigures,
+  buildStatCards,
+  endingBalanceAt,
+  upcomingPeriodics,
+} from './dashboard-data';
 
 const ACCOUNT: AccountT = {
   id: 1,
@@ -63,9 +68,11 @@ describe('buildStatCards', () => {
     }),
     summary({ envelopeId: 2, totalExpenseCents: 3000, budgetCents: 30000, cashFlowCents: -3000 }),
   ];
-  const cards = Object.fromEntries(
-    buildStatCards(ACCOUNT, ENVELOPES, summaries, ref).map((c) => [c.key, c]),
-  );
+  const build = (movements = [movement({})]) =>
+    Object.fromEntries(
+      buildStatCards(ACCOUNT, ENVELOPES, summaries, movements, ref).map((c) => [c.key, c]),
+    );
+  const cards = build();
 
   it('uses the account-level summary for the totals', () => {
     expect(cards['balance'].valueCents).toBe(8000);
@@ -80,6 +87,84 @@ describe('buildStatCards', () => {
       ['Main (default)', null],
       ['Food', 27000],
     ]);
+  });
+
+  it('says what each figure covers', () => {
+    expect(cards['balance'].subtitle).toBe('Account · Apr 2026');
+    expect(cards['budget'].subtitle).toBe('Main · Apr 2026');
+  });
+
+  it('warns only on the figures a tentative movement counts in', () => {
+    const warned = (movements: ReturnType<typeof movement>[]) =>
+      Object.values(build(movements))
+        .filter((c) => c.warning)
+        .map((c) => c.key);
+
+    expect(warned([movement({})])).toEqual([]);
+    expect(warned([movement({ isTentative: true })])).toEqual(['balance', 'cashflow', 'expenses']);
+    expect(warned([movement({ isTentative: true, isPositive: true })])).toEqual([
+      'balance',
+      'cashflow',
+      'income',
+    ]);
+    // an earlier month's is carried in the balance; a later one isn't
+    expect(warned([movement({ isTentative: true, date: new Date(2026, 2, 5) })])).toEqual([
+      'balance',
+    ]);
+    expect(warned([movement({ isTentative: true, date: new Date(2026, 4, 5) })])).toEqual([]);
+  });
+});
+
+describe('buildEnvelopeFigures', () => {
+  const ref = { year: 2026, month: 3 };
+  const build = (movements: ReturnType<typeof movement>[]) =>
+    buildEnvelopeFigures(
+      ACCOUNT,
+      ENVELOPES,
+      [
+        summary({ envelopeId: 1, month: 2, endingBalanceCents: 9000 }),
+        summary({
+          envelopeId: 2,
+          cashFlowCents: -3000,
+          totalExpenseCents: 32000,
+          endingBalanceCents: -500,
+        }),
+      ],
+      movements,
+      ref,
+    );
+
+  it('gives cash flow, balance and budget left, carrying the balance over a month without activity', () => {
+    const figures = build([]).map((e) => [
+      e.name,
+      e.cashFlowCents,
+      e.balanceCents,
+      e.budgetLeftCents,
+    ]);
+    expect(figures).toEqual([
+      ['Main', 0, 9000, null],
+      ['Food', -3000, -500, -2000],
+    ]);
+  });
+
+  it('warns about the tentative movements up to the month, saying how many are its own', () => {
+    const tentative = (month: number, envelopeId = 2) =>
+      movement({
+        isTentative: true,
+        split: [[envelopeId, 1000]],
+        date: new Date(2026, month, 5),
+      });
+    const warnings = (movements: ReturnType<typeof movement>[]) =>
+      build(movements).map((e) => e.warning);
+
+    expect(warnings([movement({}), tentative(4)])).toEqual([null, null]);
+    expect(warnings([tentative(3), tentative(2), tentative(2, 1)])).toEqual([
+      'Includes 1 tentative movement (none from this month), so these figures may still change.',
+      'Includes 2 tentative movements (1 from this month), so these figures may still change.',
+    ]);
+    expect(warnings([tentative(3)])[1]).toBe(
+      'Includes 1 tentative movement, so these figures may still change.',
+    );
   });
 });
 

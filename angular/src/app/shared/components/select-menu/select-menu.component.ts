@@ -1,51 +1,32 @@
-import {
-  Component,
-  ElementRef,
-  HostListener,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
 
-export interface SelectOption {
-  value: string;
+export interface SelectOption<T extends string = string> {
+  value: T;
   label: string;
 }
 
-/** Pill-shaped dropdown used by the chart selectors ("Spending ▾ per Envelope ▾"). */
+/** A small select over a fixed list of options, on spartan's ("Spending ▾ per Envelope ▾"). */
 @Component({
   selector: 'app-select-menu',
+  imports: [HlmSelectImports],
   templateUrl: './select-menu.component.html',
-  styleUrl: './select-menu.component.scss',
 })
-export class SelectMenuComponent {
-  readonly options = input.required<SelectOption[]>();
-  readonly value = input.required<string>();
-  readonly accent = input('var(--ink)');
-  readonly alignRight = input(false);
-  readonly valueChange = output<string>();
+export class SelectMenuComponent<T extends string = string> {
+  readonly options = input.required<SelectOption<T>[]>();
+  readonly value = input.required<T>();
+  /** Its name for screen readers. Not needed when a `<label for>` points to `buttonId`. */
+  readonly ariaLabel = input<string | null>(null);
+  readonly buttonId = input(`select-menu-${nextId++}`);
+  readonly disabled = input(false);
+  readonly valueChange = output<T>();
 
-  protected readonly open = signal(false);
-  protected readonly currentLabel = computed(
-    () => this.options().find((o) => o.value === this.value())?.label ?? '',
-  );
+  protected readonly labelOf = (value: T): string =>
+    this.options().find((o) => o.value === value)?.label ?? '';
 
-  private readonly host = inject(ElementRef<HTMLElement>);
-
-  @HostListener('document:click', ['$event.target'])
-  protected onDocumentClick(target: EventTarget | null): void {
-    if (!this.host.nativeElement.contains(target as Node)) this.open.set(false);
-  }
-
-  @HostListener('document:keydown.escape')
-  protected onEscape(): void {
-    this.open.set(false);
-  }
-
-  protected pick(value: string): void {
-    this.open.set(false);
-    if (value !== this.value()) this.valueChange.emit(value);
+  protected pick(value: T | null | undefined): void {
+    if (value && value !== this.value()) this.valueChange.emit(value);
   }
 }
+
+let nextId = 0;

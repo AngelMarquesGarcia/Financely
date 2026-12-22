@@ -1,4 +1,10 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck, lucideSearch, lucideX } from '@ng-icons/lucide';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { MoneyPipe } from '../../pipes/money.pipe';
 import { fmtShortDate, moneyColor } from '../../utils';
 
@@ -20,20 +26,34 @@ export interface UpcomingItem {
 
 const DAY_MS = 86_400_000;
 
+/** Periodic movements that need an answer: the generated ones to confirm, and the ones still to come. */
 @Component({
   selector: 'app-tentative-upcoming-list',
-  imports: [MoneyPipe],
+  imports: [
+    HlmButtonImports,
+    HlmCardImports,
+    HlmTooltipImports,
+    MoneyPipe,
+    NgIcon,
+    NgTemplateOutlet,
+  ],
+  providers: [provideIcons({ lucideCheck, lucideSearch, lucideX })],
   templateUrl: './tentative-upcoming-list.component.html',
-  styleUrl: './tentative-upcoming-list.component.scss',
+  host: { class: 'block min-w-0' },
 })
 export class TentativeUpcomingListComponent {
   readonly tentatives = input.required<TentativeItem[]>();
   readonly upcoming = input.required<UpcomingItem[]>();
   /** Disables every action while one is in flight. */
   readonly busy = input(false);
-  readonly error = input<string | null>(null);
+  /** The actions as icons with tooltips; off, as text, which takes about 100px more. */
+  readonly compact = input(true);
   readonly today = input(new Date());
 
+  /** Movement id — opens its detail. */
+  readonly viewTentative = output<number>();
+  /** Template id — opens the detail of the movement it will create. */
+  readonly viewUpcoming = output<number>();
   /** Movement id. */
   readonly confirmTentative = output<number>();
   /** Movement id — deletes the tentative instance. */

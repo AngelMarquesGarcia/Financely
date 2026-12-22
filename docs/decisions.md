@@ -553,25 +553,53 @@ work session can't see. With one writer, and taking turns, they don't overwrite 
 
 ---
 
+### DEC-44 · Charts · TanStack Charts, behind wrapper components of our own
+
+**Date:** 2026-12-18 · **Status:** active
+
+**Decision:** charts are drawn with TanStack Charts (`@tanstack/charts`), used directly. Every chart the app shows is
+one of our components, which takes Financely's data, holds its selectors and builds the chart.
+
+**Why:** it covers the charts planned and the ones wanted later (sankey and treemap are built in; candlestick and
+waterfall have examples), and it lets us write our own marks for what it lacks, inside the same library. It reads
+CSS variables, so the themes work as they are. An established library is easier to defend in the report than charts
+of our own.
+
+**Alternatives:**
+
+- spartan's chart: a thin layer over TanStack (its theme variables and a tooltip style) with only one generic
+  component. Using TanStack directly costs the same and adds nothing to keep up with; the tooltip variables are set in
+  `tailwind.css`.
+- Our own SVG charts (as the old ones): no dependency and full control, but every new type, the scales, the axes and
+  the tooltips would be ours to write and keep, and the data format ours to design.
+- ECharts, ApexCharts, Chart.js, ngx-charts: canvas or colours given as literal values, so the themes need extra
+  work; ApexCharts is under a dual licence, and ngx-charts didn't work out in ATRA. ECharts has every type wanted.
+- TanStack is young (1.0 in October 2026): if its API keeps changing, ECharts is the fallback.
+
+**Details:** `functional/frontend/charts.md`.
+
+---
+
 ## Minor
 
-| Id     | Date       | Area       | Decision                                                                        | Why                                                                                                                  |
-| ------ | ---------- | ---------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| DEC-26 | 2026-06    | Backend    | `SCHEMA_VERSION` stays at 1, with no migrations                                 | There's no real data to keep yet. They start once the app is in real use.                                            |
-| DEC-27 | 2026-06-27 | Summaries  | Past months keep the budget and savings cap they had                            | Changing an envelope's budget today shouldn't change how a past month turned out.                                    |
-| DEC-28 | 2026-06-27 | Transfer   | Only income triggers the overflow, not transfers                                | Otherwise one overflow could set off another, in a chain.                                                            |
-| DEC-29 | 2026-07-04 | Statistics | An anomalous expense doesn't use up the month's budget                          | It's paid from savings, not from what's set aside for the month.                                                     |
-| DEC-30 | 2026-07-09 | Backend    | Restoring a backup copies its data in, instead of replacing the file            | The repositories keep the open connection from the start; with another file it would be stale.                       |
-| DEC-31 | 2026-11-13 | Overlays   | Toasts and popups only inform: no buttons                                       | They never run code. The cost is that they can't offer "Undo"; open to change if a real use comes up.                |
-| DEC-32 | 2026-11-14 | Overlays   | A component's own modal is an `<ng-template>` at the end of its HTML            | Wrapped around its button, as spartan does it, the page is harder to read.                                           |
-| DEC-33 | 2026-11-15 | Overlays   | The popover extends spartan's, instead of wrapping it                           | It only lacked opening to the sides, which is one method. A test warns if spartan removes it.                        |
-| DEC-34 | 2026-11-19 | Errors     | An id that isn't found means out-of-date data, and whose it is decides the code | Nobody types an id, so it's never a typo. From the caller, `NOT_FOUND`; from a stored row, `INTEGRITY_CHECK_FAILED`. |
-| DEC-35 | 2026-11-19 | Account    | The user picks the creation date of accounts and envelopes                      | They can be entered long after they started. Nothing in them is dated before it.                                     |
-| DEC-36 | 2026-11-24 | Movement   | A movement's tags are written separately                                        | A movement doesn't hold its tags, so saving it doesn't touch them.                                                   |
-| DEC-37 | 2026-11-25 | Category   | Categories don't belong to an envelope                                          | Only the old frontend used the link, to group them. They're for the whole app.                                       |
-| DEC-38 | 2026-12-03 | Rules      | Foreign keys that prevent a delete are `NO ACTION`, not `RESTRICT`              | With `RESTRICT`, deleting an account worked or failed depending on the order its tables were created in (tried).     |
-| DEC-39 | 2026-12-06 | Rules      | Ids are checked when they arrive (`ID_INVALID`)                                 | No current call sends a bad one, but a future one could, and it takes a few lines.                                   |
-| DEC-40 | 2026-12-06 | Periodic   | An instance created by hand can have any date this month, but not a later month | In a later month, the app would take the months in between as already generated.                                     |
-| DEC-41 | 2026-12-07 | Backend    | New entities are passed without an id, not with `id: null`                      | `id: null` was meant for a single `save` method per repository, and that idea was dropped.                           |
-| DEC-42 | 2026-12-15 | Workflow   | A task's branch is squashed into `develop`, and kept                            | `develop` stays clean and the small commits aren't lost.                                                             |
-| DEC-43 | 2026-12-16 | Docs       | Decisions are in this file, in markdown                                         | Spread over the docs, the reasons were repeated or lost. As JSON lines they'd be hard to read and edit by hand.      |
+| Id     | Date       | Area       | Decision                                                                        | Why                                                                                                                                     |
+| ------ | ---------- | ---------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| DEC-26 | 2026-06    | Backend    | `SCHEMA_VERSION` stays at 1, with no migrations                                 | There's no real data to keep yet. They start once the app is in real use.                                                               |
+| DEC-27 | 2026-06-27 | Summaries  | Past months keep the budget and savings cap they had                            | Changing an envelope's budget today shouldn't change how a past month turned out.                                                       |
+| DEC-28 | 2026-06-27 | Transfer   | Only income triggers the overflow, not transfers                                | Otherwise one overflow could set off another, in a chain.                                                                               |
+| DEC-29 | 2026-07-04 | Statistics | An anomalous expense doesn't use up the month's budget                          | It's paid from savings, not from what's set aside for the month.                                                                        |
+| DEC-30 | 2026-07-09 | Backend    | Restoring a backup copies its data in, instead of replacing the file            | The repositories keep the open connection from the start; with another file it would be stale.                                          |
+| DEC-31 | 2026-11-13 | Overlays   | Toasts and popups only inform: no buttons                                       | They never run code. The cost is that they can't offer "Undo"; open to change if a real use comes up.                                   |
+| DEC-32 | 2026-11-14 | Overlays   | A component's own modal is an `<ng-template>` at the end of its HTML            | Wrapped around its button, as spartan does it, the page is harder to read.                                                              |
+| DEC-33 | 2026-11-15 | Overlays   | The popover extends spartan's, instead of wrapping it                           | It only lacked opening to the sides, which is one method. A test warns if spartan removes it.                                           |
+| DEC-34 | 2026-11-19 | Errors     | An id that isn't found means out-of-date data, and whose it is decides the code | Nobody types an id, so it's never a typo. From the caller, `NOT_FOUND`; from a stored row, `INTEGRITY_CHECK_FAILED`.                    |
+| DEC-35 | 2026-11-19 | Account    | The user picks the creation date of accounts and envelopes                      | They can be entered long after they started. Nothing in them is dated before it.                                                        |
+| DEC-36 | 2026-11-24 | Movement   | A movement's tags are written separately                                        | A movement doesn't hold its tags, so saving it doesn't touch them.                                                                      |
+| DEC-37 | 2026-11-25 | Category   | Categories don't belong to an envelope                                          | Only the old frontend used the link, to group them. They're for the whole app.                                                          |
+| DEC-38 | 2026-12-03 | Rules      | Foreign keys that prevent a delete are `NO ACTION`, not `RESTRICT`              | With `RESTRICT`, deleting an account worked or failed depending on the order its tables were created in (tried).                        |
+| DEC-39 | 2026-12-06 | Rules      | Ids are checked when they arrive (`ID_INVALID`)                                 | No current call sends a bad one, but a future one could, and it takes a few lines.                                                      |
+| DEC-40 | 2026-12-06 | Periodic   | An instance created by hand can have any date this month, but not a later month | In a later month, the app would take the months in between as already generated.                                                        |
+| DEC-41 | 2026-12-07 | Backend    | New entities are passed without an id, not with `id: null`                      | `id: null` was meant for a single `save` method per repository, and that idea was dropped.                                              |
+| DEC-42 | 2026-12-15 | Workflow   | A task's branch is squashed into `develop`, and kept                            | `develop` stays clean and the small commits aren't lost.                                                                                |
+| DEC-43 | 2026-12-16 | Docs       | Decisions are in this file, in markdown                                         | Spread over the docs, the reasons were repeated or lost. As JSON lines they'd be hard to read and edit by hand.                         |
+| DEC-45 | 2026-12-22 | Charts     | A split movement counts once in each of its envelopes, also in the bar's total  | It's one real movement, but splitting it is how the user says it was several, one per envelope. And the total matches the bar's height. |

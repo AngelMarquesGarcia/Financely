@@ -22,6 +22,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { contrastRatio, contrastText } from './contrast';
 import { ModalFooter } from './modal-footer.directive';
+import { ModalPreview } from './modal-preview.directive';
 
 /** How the header or footer is set apart from the body (design HTML, section 06). */
 export type ModalSection = 'none' | 'band' | 'line' | 'hairline';
@@ -342,12 +343,14 @@ export class ModalComponent {
   private asking = false;
 
   constructor() {
-    if (openFrames.size > 0) {
+    // One shown in a test page isn't open: it doesn't count as the one modal.
+    const preview = inject(ModalPreview, { optional: true }) !== null;
+    if (!preview && openFrames.size > 0) {
       // Close the overlay spartan has already created for this one, then refuse it.
       queueMicrotask(() => this.ref.forceClose());
       throw new Error('A modal is already open; a modal can’t open another modal.');
     }
-    openFrames.add(this);
+    if (!preview) openFrames.add(this);
     inject(DestroyRef).onDestroy(() => openFrames.delete(this));
 
     // spartan calls this ref's dismiss(reason) on Esc ('escape'), a backdrop click ('backdrop') and

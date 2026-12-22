@@ -1,0 +1,49 @@
+<section hlmCard class="h-full">
+  <div hlmCardHeader>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="type-ui">Currently showing:</span>
+      <app-select-menu
+        ariaLabel="What to show"
+        [options]="varOptions"
+        [value]="variable()"
+        (valueChange)="variable.set($event)"
+      />
+      <span class="type-ui">per</span>
+      <app-select-menu
+        ariaLabel="Grouped by"
+        [options]="groupOptions"
+        [value]="group()"
+        (valueChange)="group.set($event)"
+      />
+      <span class="type-ui">over the last {{ months().length }} months</span>
+    </div>
+    <app-chart-settings
+      hlmCardAction
+      thicknessLabel="Bars"
+      [toggles]="toggles"
+      [look]="look()"
+      (lookChange)="setLook($event)"
+    />
+  </div>
+
+  <div hlmCardContent>
+    @if (isEmpty()) {
+      <p class="type-caption">No movements in this range.</p>
+    } @else {
+      @let side = look().legendPosition === 'side';
+      <div class="flex" [class]="side ? 'items-center gap-6' : 'flex-col gap-3'">
+        <tanstack-chart class="type-caption block min-w-0" [class.flex-1]="side" [options]="options()" />
+        @if (look().legend === 'ours' && legend().length) {
+          <ul class="flex" [class]="side ? 'max-w-44 shrink-0 flex-col gap-1.5' : 'flex-wrap gap-x-4 gap-y-1.5'">
+            @for (l of legend(); track l.key) {
+              <li class="flex min-w-0 items-center gap-2">
+                <span class="size-2 shrink-0" [style.background]="l.color"></span>
+                <app-cut-text class="type-ui" [text]="l.label" />
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </div>
+</section>

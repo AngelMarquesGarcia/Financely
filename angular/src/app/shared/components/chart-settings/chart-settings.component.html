@@ -1,0 +1,39 @@
+<hlm-popover align="end">
+  <button hlmBtn variant="ghost" size="icon-sm" type="button" hlmPopoverTrigger aria-label="Chart settings">
+    <ng-icon name="lucideSettings" />
+  </button>
+  <div hlmPopoverContent class="w-64 gap-1" *hlmPopoverPortal="let ctx">
+    <span class="type-label">Chart settings</span>
+    @for (t of toggles(); track t.key) {
+      <div class="flex items-center gap-2 py-1">
+        <hlm-checkbox [inputId]="uid + t.key" [checked]="!!look()[t.key]" (checkedChange)="set(t.key, $event)" />
+        <label [attr.for]="uid + t.key" class="flex-1 cursor-pointer">{{ t.label }}</label>
+      </div>
+    }
+    <div class="border-border mt-1 grid grid-cols-[1fr_auto] items-center gap-2 border-t pt-3">
+      <label [attr.for]="uid + 'thickness'">{{ thicknessLabel() }}</label>
+      <app-select-menu
+        [buttonId]="uid + 'thickness'"
+        [options]="thicknesses"
+        [value]="look().thickness"
+        (valueChange)="set('thickness', $event)"
+      />
+      <label [attr.for]="uid + 'legend'">Legend</label>
+      <app-select-menu
+        [buttonId]="uid + 'legend'"
+        [options]="legends"
+        [value]="look().legend"
+        (valueChange)="set('legend', $event)"
+      />
+      @if (look().legend === 'ours') {
+        <label [attr.for]="uid + 'position'">Legend position</label>
+        <app-select-menu
+          [buttonId]="uid + 'position'"
+          [options]="positions"
+          [value]="look().legendPosition"
+          (valueChange)="set('legendPosition', $event)"
+        />
+      }
+    </div>
+  </div>
+</hlm-popover>

@@ -35,6 +35,9 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `overlays.md`                | Overlays: components, terminology, rules and implementation                                                                                                   |
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
+| `charts.md`                  | How to show a chart: the wrappers, TanStack's data contract, theme and pitfalls                                                                               |
+| `movements.md`               | How to show movements: the two lists, their marks, and the detail                                                                                             |
+| `dashboard-cards.md`         | How to use the stat card, the envelope table and the tentative and upcoming list                                                                              |
 | `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                                               |
 | `style-guide.md`             | Visual rules for the Café and Neon themes: tokens, every colour role per theme, type, spacing, shape, components, writing                                     |
 | `claude-design-style-guide/` | The design file (`.dc.html`, its standalone build and `support.js`): the visual source of truth                                                               |
@@ -100,14 +103,17 @@ angular/
 │   │   ├── shared/
 │   │   │   ├── components/                       # Our reusable components
 │   │   │   │   ├── modal/                        # <app-modal> frame (see functional/frontend/modals.md)
-│   │   │   │   ├── bar-chart/, pie-chart/
-│   │   │   │   ├── movement-list/, period-summary-card/, stat-card/
-│   │   │   │   ├── select-menu/
+│   │   │   │   ├── donut-chart/, stacked-bar-chart/      # Charts, on TanStack Charts (see functional/frontend/charts.md)
+│   │   │   │   ├── movement-list/, movement-compact-list/, movement-detail/
+│   │   │   │   ├── envelope-summary/, stat-card/, cut-text/, tag/
+│   │   │   │   ├── chart-settings/                       # The gear in a chart's header: its look options
+│   │   │   │   ├── select-menu/                          # A select over a fixed list, on spartan's
 │   │   │   │   └── tentative-upcoming-list/
 │   │   │   ├── ui/                               # spartan/ui helm files (ours, themed): button, dialog, popover, tooltip, sonner…
 │   │   │   ├── pipes/
 │   │   │   │   └── money.pipe.ts                 # Formats cents → "22.50 €"
-│   │   │   ├── chart-data.ts
+│   │   │   ├── chart-data.ts                     # Movements → totals for the charts
+│   │   │   ├── chart-look.ts                     # What the charts share: look options, theme, legends
 │   │   │   └── utils.ts
 │   │   ├── types/
 │   │   │   └── global.d.ts                       # Window augmentation typing the contextBridge surface
@@ -116,7 +122,6 @@ angular/
 │   │   └── fixtures.ts                           # Shared test fixtures
 │   ├── environments/
 │   ├── tailwind.css                              # Theme tokens (palettes, roles per theme): see functional/frontend/style-guide.md
-│   ├── styles.scss                               # Global styles and legacy tokens (aliased to the palette)
 │   └── vitest.setup.ts                           # Vitest environment bootstrap
 ├── angular.json                                  # Build outputs to ../dist/renderer
 ├── components.json                               # spartan CLI config
@@ -446,7 +451,7 @@ Three distinct test runners cover three layers. Each lives where its code lives.
 - **Setup**: `angular/src/vitest.setup.ts` initializes Angular's `TestBed` with the dynamic browser platform and pulls in `@testing-library/jest-dom` matchers.
 - **Convention**: tests are **co-located** alongside their source file, e.g. `app.component.spec.ts` next to `app.component.ts`.
 - **Shared fixtures / mocks**: `angular/src/testing/` (`fixtures.ts`).
-- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
+- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the charts' settings and how they're saved, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
 
 Run them with:
 

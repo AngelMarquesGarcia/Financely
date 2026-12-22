@@ -26,6 +26,22 @@ look; edit those, not each use.
 something focusable (a button, or `tabindex="0"`) so keyboard users get it too. Nothing clickable
 inside.
 
+A click on the trigger mutes its tooltip until the pointer enters again or the focus moves elsewhere on
+the page (ours, `hlm-tooltip.ts`): when the click opens a dialog, closing it gives the focus back to the
+trigger, and the tooltip would open and stay.
+
+### Text that may not fit
+
+```html
+<app-cut-text [text]="movement.name" [notes]="['Tentative: waiting to be confirmed.']" />
+```
+
+`CutTextComponent` (`angular/src/app/shared/components/cut-text/`): one line of text, cut with "…". Its
+tooltip has the whole text, only if it was cut, and then any `notes`, each on its own line. Nothing to
+say, no tooltip. It can be focused only when it has notes. Use it instead of `truncate` with a `title`.
+It's measured on hover or focus, so it needs a parent that limits its width (`min-w-0` in a flex row).
+On `/test/movement`.
+
 ## Popover
 
 ```html
@@ -82,6 +98,8 @@ Same look and 288px width as a popover. What it shows must be reachable without 
 - **`side` relies on a spartan method.** `HlmPopover` extends spartan's `BrnPopover` and overrides
   `getAttachPositions()`, which spartan's typings mark protected and don't document. If a spartan
   upgrade renames it, `side` silently stops working; `popover/hlm-popover.spec.ts` checks it exists.
+- **The muted tooltip relies on a spartan signal** (`mutableTooltipDisabled`), not documented either;
+  `tooltip/hlm-tooltip.spec.ts` checks it.
 - **Template variable name.** Ours exports as `hlmPopover` (`#p="hlmPopover"`), not `brnPopover`.
 - **Colours built from strings.** Tailwind only generates classes it finds written out in full, so
   `[class]="'bg-envelope-' + n"` produces nothing; use `[style.background]="'var(--color-envelope-' + n + ')'"`.

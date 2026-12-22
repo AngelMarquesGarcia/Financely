@@ -17,18 +17,7 @@ export const MONTHS = [
 export const MONTHS_SHORT = MONTHS.map((m) => m.slice(0, 3));
 
 /** Entity palette (envelopes have no stored color, so they cycle through this by id order). */
-export const PALETTE = [
-  '#2f6bf6',
-  '#1c8a4d',
-  '#d23b2b',
-  '#6b5cf5',
-  '#e8a33d',
-  '#0f9aa8',
-  '#d1478c',
-  '#7a8b3a',
-  '#b4632a',
-  '#3b5b8c',
-];
+export const PALETTE = Array.from({ length: 10 }, (_, i) => `var(--color-envelope-${i + 1})`);
 
 /** A calendar month. `month` is 0-indexed, like everywhere else in the app. */
 export interface MonthRef {
@@ -83,24 +72,40 @@ export function fmtMoney(
 }
 
 export function moneyColor(cents: number): string {
-  return cents > 0 ? 'var(--pos)' : cents < 0 ? 'var(--neg)' : 'var(--ink)';
+  return cents > 0
+    ? 'var(--color-positive)'
+    : cents < 0
+      ? 'var(--color-negative)'
+      : 'var(--foreground)';
 }
 
 export function signedCents(m: MovementT): number {
   return m.isPositive ? m.quantityCents : -m.quantityCents;
 }
 
-export function fmtShortDate(d: Date): string {
-  return `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}`;
+/** "28 Apr", or "3 Dec '25" when it isn't the current year. */
+export function fmtShortDate(d: Date, now = new Date()): string {
+  const date = `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+  return d.getFullYear() === now.getFullYear()
+    ? date
+    : `${date} '${String(d.getFullYear()).slice(-2)}`;
+}
+
+/** "28 Apr 2026" */
+export function fmtFullDate(d: Date): string {
+  return `${d.getDate()} ${fmtMonthYearShort(d.getFullYear(), d.getMonth())}`;
+}
+
+/** "Dec 2026" */
+export function fmtMonthYearShort(year: number, month: number): string {
+  return `${MONTHS_SHORT[month]} ${year}`;
+}
+
+/** "December", or "December 2025" when it isn't this year's. */
+export function fmtMonthName(year: number, month: number, now = new Date()): string {
+  return year === now.getFullYear() ? MONTHS[month] : fmtMonthYear(year, month);
 }
 
 export function fmtMonthYear(year: number, month: number): string {
   return `${MONTHS[month]} ${year}`;
-}
-
-/** "#2f6bf6" → "rgba(47,107,246,.07)" */
-export function hexAlpha(hex: string, alpha: number): string {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  if (!m) return hex;
-  return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`;
 }

@@ -16,7 +16,15 @@ In the orchestrator there's no report to write: check that everything that matte
 
 Read `docs/tracking/current-work.md` (or the one this session uses), `git status` and the brief's _Done when_. List everything open and, for each, recommend one: fix it now, pass it to known-issues, pass it to next-steps, or drop it. **The user decides each one; nothing is moved without asking.**
 
-Include what was said in the conversation and never written down, and check that each entry under _Decisions_ is in the doc it belongs to: what's true now, in the functional doc; why, in `docs/decisions.md` if someone might later question it. Propose those entries to the user, main or minor, and leave the trivial ones out. If the task had a spec, its status too (_Implemented_, if it's all built).
+**Read back every message of the user,** so nothing they asked for or said is dropped. Don't trust memory: a long conversation gets summarised, but its saved transcript is whole.
+
+```bash
+node .claude/skills/close/scripts/user-messages.mjs
+```
+
+Check that the first message is this session's; if it isn't, pass the right file. If the output is cut, save it to the scratchpad and read it in parts. For each request, idea, "for now" or "later" in them, make sure it's done, or written where the orchestrator will find it (`current-work.md`, _For next-steps_ or _For known-issues_; a decision or a usage doc isn't enough). List the ones that weren't. It doesn't cover what only Claude said: add what you remember.
+
+Check also that each entry under _Decisions_ is in the doc it belongs to: what's true now, in the functional doc; why, in `docs/decisions.md` if someone might later question it. Propose those entries to the user, main or minor, and leave the trivial ones out. If the task had a spec, its status too (_Implemented_, if it's all built).
 
 ## 2. Check
 

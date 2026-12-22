@@ -1,4 +1,4 @@
-import { fmtMoney, monthsEndingAt, shiftMonth } from './utils';
+import { fmtMoney, fmtMonthName, fmtShortDate, monthsEndingAt, shiftMonth } from './utils';
 
 /** Normalise the thin/no-break spaces and the real minus sign so expectations stay readable. */
 const plain = (s: string) => s.replace(/\s/g, ' ').replace(String.fromCharCode(0x2212), '-');
@@ -32,5 +32,21 @@ describe('month helpers', () => {
       { year: 2026, month: 0 },
       { year: 2026, month: 1 },
     ]);
+  });
+});
+
+describe('fmtShortDate', () => {
+  it('leaves the year out only when it is the current one', () => {
+    const now = new Date(2026, 11, 16);
+    expect(fmtShortDate(new Date(2026, 3, 28), now)).toBe('28 Apr');
+    expect(fmtShortDate(new Date(2025, 11, 3), now)).toBe("3 Dec '25");
+  });
+});
+
+describe('fmtMonthName', () => {
+  it('has the year only when it is not the current one', () => {
+    const now = new Date(2026, 11, 17);
+    expect(fmtMonthName(2026, 3, now)).toBe('April');
+    expect(fmtMonthName(2025, 3, now)).toBe('April 2025');
   });
 });

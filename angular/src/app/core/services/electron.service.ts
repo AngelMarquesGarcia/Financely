@@ -3,6 +3,7 @@ import { from, type Observable } from 'rxjs';
 import {
   Account,
   Category,
+  CompoundMovement,
   Envelope,
   Movement,
   PeriodicMovement,
@@ -83,8 +84,20 @@ export class ElectronService {
   }
 
   /** Creates this month's instance now, born confirmed ("received"). */
-  receivePeriodicEarly(id: number) {
-    return this.call(window.periodicMovements.instantiateCurrentMonthEarly(id));
+  getCompoundMovements() {
+    return this.call(window.compoundMovements.getAll(), (list) => list.map(CompoundMovement.from));
+  }
+
+  /** Without overrides: dated today, with the template's amount and envelopes. */
+  receivePeriodicEarly(
+    id: number,
+    date?: Date,
+    amountCents?: number,
+    envelopeIdMap?: Map<number, number>,
+  ) {
+    return this.call(
+      window.periodicMovements.instantiateCurrentMonthEarly(id, date, amountCents, envelopeIdMap),
+    );
   }
 
   skipPeriodicThisMonth(id: number) {

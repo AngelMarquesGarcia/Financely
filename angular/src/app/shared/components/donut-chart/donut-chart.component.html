@@ -1,0 +1,72 @@
+<section hlmCard class="h-full">
+  <div hlmCardHeader>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="type-ui">Currently showing:</span>
+      <app-select-menu
+        ariaLabel="What to show"
+        [options]="varOptions"
+        [value]="variable()"
+        (valueChange)="variable.set($event)"
+      />
+      <span class="type-ui">per</span>
+      <app-select-menu
+        ariaLabel="Grouped by"
+        [options]="groupOptions"
+        [value]="group()"
+        (valueChange)="group.set($event)"
+      />
+    </div>
+    <app-chart-settings
+      hlmCardAction
+      thicknessLabel="Ring"
+      [toggles]="toggles"
+      [look]="look()"
+      (lookChange)="setLook($event)"
+    />
+  </div>
+
+  <div hlmCardContent>
+    @if (slices().length) {
+      @let own = look().legend === 'ours';
+      @let side = own && look().legendPosition === 'side';
+      <div class="flex gap-6" [class]="side ? 'items-center' : 'flex-col'">
+        <!-- Only TanStack's legends need more width than the donut. -->
+        <div
+          class="relative shrink-0"
+          [class.w-42]="own || look().legend === 'none'"
+          [class.self-center]="own || look().legend === 'none'"
+        >
+          <tanstack-chart class="type-caption block" [options]="options()" />
+          @if (own || look().legend === 'none') {
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <span class="type-label">{{ centerLabel() }}</span>
+              <span class="type-amount" [style.color]="valueColor(total())">{{ fmt(total()) }}</span>
+            </div>
+          }
+        </div>
+        @if (own) {
+          <ul class="flex min-w-0 flex-col gap-1.5" [class.flex-1]="side">
+            @for (s of slices(); track s.key) {
+              <li class="grid grid-cols-[auto_minmax(0,1fr)_auto_2.5rem] items-center gap-2">
+                <span class="size-2" [style.background]="s.color"></span>
+                <app-cut-text class="type-ui" [text]="s.label" />
+                <span class="type-amount text-end" [style.color]="valueColor(s.signed)">{{ fmt(s.signed) }}</span>
+                <span class="type-caption text-end">{{ s.pct }}%</span>
+              </li>
+            }
+          </ul>
+        } @else if (look().legend !== 'none') {
+          <p class="type-ui text-center">
+            {{ centerLabel() }}:
+            <span class="type-amount" [style.color]="valueColor(total())">{{ fmt(total()) }}</span>
+          </p>
+        }
+      </div>
+      @if (isCashFlow()) {
+        <p class="type-caption mt-3">Slices are sized by magnitude; values keep their sign.</p>
+      }
+    } @else {
+      <p class="type-caption">Nothing to show for this month.</p>
+    }
+  </div>
+</section>

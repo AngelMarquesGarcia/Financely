@@ -21,6 +21,27 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/dashboard-cards',
+          loadComponent: () =>
+            import('./features/test/dashboard-cards/dashboard-cards-test.component').then(
+              (m) => m.DashboardCardsTestComponent,
+            ),
+        },
+        {
+          path: 'test/movement',
+          loadComponent: () =>
+            import('./features/test/movement/movement-test.component').then(
+              (m) => m.MovementTestComponent,
+            ),
+        },
+        {
+          path: 'test/charts',
+          loadComponent: () =>
+            import('./features/test/charts/charts-test.component').then(
+              (m) => m.ChartsTestComponent,
+            ),
+        },
+        {
           path: 'test/logging-and-errors',
           loadComponent: () =>
             import('./features/test/logging-and-errors/logging-and-errors-test.component').then(
