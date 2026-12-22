@@ -127,8 +127,8 @@ Sorted by where the logic lives:
 
 - `backend/`: the domain, the IPC API, the rules and their enforcement, period summaries, compound
   movements.
-- `frontend/`: overlays, notifications, modals, tooltips and popovers, the style guide and its design
-  file.
+- `frontend/`: overlays, notifications, modals, tooltips and popovers, the dashboard's cards, movements,
+  charts, the style guide and its design file.
 - `shared/`: what spans both sides: the request flow, error handling, logging.
 
 **When to add a doc:** when a spec is created, or when a shared area needs a usage doc. Otherwise,
