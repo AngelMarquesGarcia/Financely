@@ -110,7 +110,7 @@
             "
           >
             <app-envelope-summary [monthLabel]="v.monthLabel" [envelopes]="v.envelopeFigures" />
-            <app-pie-chart [movements]="v.monthMovements" [envelopes]="v.d.envelopes" [categories]="v.d.categories" />
+            <app-donut-chart [movements]="v.monthMovements" [envelopes]="v.d.envelopes" [categories]="v.d.categories" />
             <app-tentative-upcoming-list
               [tentatives]="v.tentatives"
               [upcoming]="v.upcoming"
@@ -136,7 +136,7 @@
               [compounds]="v.d.compounds"
               (movementOpened)="openDetail({ movementId: $event.id })"
             />
-            <app-bar-chart
+            <app-stacked-bar-chart
               [movements]="v.chartMovements"
               [months]="v.chartMonths"
               [envelopes]="v.d.envelopes"

@@ -1,27 +1,12 @@
-<button
-  type="button"
-  class="sm-trigger"
-  [class.open]="open()"
-  [style.color]="accent()"
-  aria-haspopup="listbox"
-  [attr.aria-expanded]="open()"
-  (click)="open.set(!open())"
->
-  {{ currentLabel() }}<span class="sm-caret" aria-hidden="true">▾</span>
-</button>
-@if (open()) {
-  <div class="sm-menu" [class.right]="alignRight()" role="listbox">
-    @for (o of options(); track o.value) {
-      <button
-        type="button"
-        role="option"
-        class="sm-opt"
-        [class.active]="o.value === value()"
-        [attr.aria-selected]="o.value === value()"
-        (click)="pick(o.value)"
-      >
-        {{ o.label }}
-      </button>
-    }
-  </div>
-}
+<hlm-select [value]="value()" [itemToString]="labelOf" [disabled]="disabled()" (valueChange)="pick($event)">
+  <hlm-select-trigger class="w-full" size="sm" [buttonId]="buttonId()" [ariaLabel]="ariaLabel()">
+    <hlm-select-value />
+  </hlm-select-trigger>
+  <hlm-select-content *hlmSelectPortal>
+    <hlm-select-group>
+      @for (o of options(); track o.value) {
+        <hlm-select-item [value]="o.value">{{ o.label }}</hlm-select-item>
+      }
+    </hlm-select-group>
+  </hlm-select-content>
+</hlm-select>

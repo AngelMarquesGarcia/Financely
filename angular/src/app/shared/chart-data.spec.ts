@@ -1,5 +1,5 @@
 import { CATEGORIES, ENVELOPES, movement } from '../../testing/fixtures';
-import { barData, donutSlices, groupTotals } from './chart-data';
+import { barData, groupTotals } from './chart-data';
 
 const lk = { envelopes: ENVELOPES, categories: CATEGORIES };
 
@@ -31,17 +31,6 @@ describe('groupTotals', () => {
       ['Food', -3600],
     ]);
     expect(groupTotals(movs, 'income', 'category', lk)).toHaveLength(1);
-  });
-});
-
-describe('donutSlices', () => {
-  it('sizes slices by magnitude and returns nothing for no data', () => {
-    const slices = donutSlices([
-      { key: 'a', label: 'A', color: '#000', value: 300 },
-      { key: 'b', label: 'B', color: '#000', value: -100 },
-    ]);
-    expect(slices.map((s) => s.pct)).toEqual([75, 25]);
-    expect(donutSlices([])).toEqual([]);
   });
 });
 

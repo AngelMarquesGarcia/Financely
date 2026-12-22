@@ -608,3 +608,15 @@
     }
   }
 }
+
+/*
+ * TanStack Charts' tooltip takes the popover roles. On the root, not on the chart, because the
+ * tooltip may be portaled to the body. Series colours are set per chart (`color.range`).
+ */
+:root {
+  --ts-chart-tooltip-background: var(--popover);
+  --ts-chart-tooltip-color: var(--popover-foreground);
+  --ts-chart-tooltip-border: 1px solid var(--popover-border);
+  --ts-chart-tooltip-border-radius: var(--radius-md);
+  --ts-chart-tooltip-shadow: var(--popover-shadow);
+}

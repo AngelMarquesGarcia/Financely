@@ -18,7 +18,8 @@
       "@spartan-ng/helm/checkbox": ["./src/app/shared/ui/checkbox/src/index.ts"],
       "@spartan-ng/helm/card": ["./src/app/shared/ui/card/src/index.ts"],
       "@spartan-ng/helm/table": ["./src/app/shared/ui/table/src/index.ts"],
-      "@spartan-ng/helm/collapsible": ["./src/app/shared/ui/collapsible/src/index.ts"]
+      "@spartan-ng/helm/collapsible": ["./src/app/shared/ui/collapsible/src/index.ts"],
+      "@spartan-ng/helm/select": ["./src/app/shared/ui/select/src/index.ts"]
     },
     "strict": true,
     "noImplicitOverride": true,

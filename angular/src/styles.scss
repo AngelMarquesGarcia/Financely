@@ -31,19 +31,6 @@
   --shadow-modal: 0 24px 70px rgba(15, 22, 38, 0.32);
 }
 
-// Shared card shell used by every dashboard block.
-.fc-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-}
-
-.fc-num {
-  font-variant-numeric: tabular-nums;
-}
-
 @keyframes fcFade {
   from {
     opacity: 0;

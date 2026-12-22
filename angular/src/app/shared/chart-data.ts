@@ -117,36 +117,6 @@ export function groupTotals(
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
 }
 
-export interface DonutSlice extends GroupTotal {
-  path: string;
-  pct: number;
-}
-
-/** Annular-sector paths, sized by |value| (so signed cash flow still renders). */
-export function donutSlices(data: GroupTotal[], cx = 100, cy = 100, R = 92, r = 54): DonutSlice[] {
-  const total = data.reduce((s, d) => s + Math.abs(d.value), 0);
-  if (!total) return [];
-  if (data.length === 1) {
-    const path =
-      `M ${cx} ${cy - R} A ${R} ${R} 0 1 1 ${cx - 0.01} ${cy - R} Z ` +
-      `M ${cx} ${cy - r} A ${r} ${r} 0 1 0 ${cx + 0.01} ${cy - r} Z`;
-    return [{ ...data[0], path, pct: 100 }];
-  }
-  const pt = (rad: number, a: number) =>
-    `${(cx + rad * Math.sin(a)).toFixed(2)} ${(cy - rad * Math.cos(a)).toFixed(2)}`;
-  let a = 0;
-  return data.map((d) => {
-    const frac = Math.abs(d.value) / total;
-    const a1 = a + frac * 2 * Math.PI;
-    const large = a1 - a > Math.PI ? 1 : 0;
-    const path =
-      `M ${pt(R, a)} A ${R} ${R} 0 ${large} 1 ${pt(R, a1)} ` +
-      `L ${pt(r, a1)} A ${r} ${r} 0 ${large} 0 ${pt(r, a)} Z`;
-    a = a1;
-    return { ...d, path, pct: Math.round(frac * 100) };
-  });
-}
-
 export interface BarData {
   periods: { label: string }[];
   /** One stack layer per group, largest overall first (drawn at the bottom). */

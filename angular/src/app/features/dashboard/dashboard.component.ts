@@ -31,12 +31,12 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { ElectronService } from '../../core/services/electron.service';
 import { ErrorTextService } from '../../core/services/error-text.service';
 import type { Theme } from '../../core/theme';
-import { BarChartComponent } from '../../shared/components/bar-chart/bar-chart.component';
+import { DonutChartComponent } from '../../shared/components/donut-chart/donut-chart.component';
 import { EnvelopeSummaryComponent } from '../../shared/components/envelope-summary/envelope-summary.component';
 import { MovementDetailComponent } from '../../shared/components/movement-detail/movement-detail.component';
 import { upcomingMovement } from '../../shared/components/movement-detail/upcoming-movement';
 import { MovementListComponent } from '../../shared/components/movement-list/movement-list.component';
-import { PieChartComponent } from '../../shared/components/pie-chart/pie-chart.component';
+import { StackedBarChartComponent } from '../../shared/components/stacked-bar-chart/stacked-bar-chart.component';
 import { StatCardComponent } from '../../shared/components/stat-card/stat-card.component';
 import {
   TentativeItem,
@@ -90,11 +90,11 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
     NgIcon,
     StatCardComponent,
     EnvelopeSummaryComponent,
-    PieChartComponent,
+    DonutChartComponent,
     TentativeUpcomingListComponent,
     MovementListComponent,
     MovementDetailComponent,
-    BarChartComponent,
+    StackedBarChartComponent,
   ],
   providers: [provideIcons({ lucideChevronLeft, lucideChevronRight })],
   templateUrl: './dashboard.component.html',

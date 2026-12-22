@@ -553,6 +553,33 @@ work session can't see. With one writer, and taking turns, they don't overwrite 
 
 ---
 
+### DEC-44 · Charts · TanStack Charts, behind wrapper components of our own
+
+**Date:** 2026-12-18 · **Status:** active
+
+**Decision:** charts are drawn with TanStack Charts (`@tanstack/charts`), used directly. Every chart the app shows is
+one of our components, which takes Financely's data, holds its selectors and builds the chart.
+
+**Why:** it covers the charts planned and the ones wanted later (sankey and treemap are built in; candlestick and
+waterfall have examples), and it lets us write our own marks for what it lacks, inside the same library. It reads
+CSS variables, so the themes work as they are. An established library is easier to defend in the report than charts
+of our own.
+
+**Alternatives:**
+
+- spartan's chart: a thin layer over TanStack (its theme variables and a tooltip style) with only one generic
+  component. Using TanStack directly costs the same and adds nothing to keep up with; the tooltip variables are set in
+  `tailwind.css`.
+- Our own SVG charts (as the old ones): no dependency and full control, but every new type, the scales, the axes and
+  the tooltips would be ours to write and keep, and the data format ours to design.
+- ECharts, ApexCharts, Chart.js, ngx-charts: canvas or colours given as literal values, so the themes need extra
+  work; ApexCharts is under a dual licence, and ngx-charts didn't work out in ATRA. ECharts has every type wanted.
+- TanStack is young (1.0 in October 2026): if its API keeps changing, ECharts is the fallback.
+
+**Details:** `functional/frontend/charts.md`.
+
+---
+
 ## Minor
 
 | Id     | Date       | Area       | Decision                                                                        | Why                                                                                                                  |
