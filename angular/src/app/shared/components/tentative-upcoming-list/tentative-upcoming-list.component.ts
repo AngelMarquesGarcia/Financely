@@ -1,10 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, input, model, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideSearch, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
-import { HlmCheckboxImports } from '@spartan-ng/helm/checkbox';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { MoneyPipe } from '../../pipes/money.pipe';
 import { fmtShortDate, moneyColor } from '../../utils';
@@ -33,7 +32,6 @@ const DAY_MS = 86_400_000;
   imports: [
     HlmButtonImports,
     HlmCardImports,
-    HlmCheckboxImports,
     HlmTooltipImports,
     MoneyPipe,
     NgIcon,
@@ -48,8 +46,8 @@ export class TentativeUpcomingListComponent {
   readonly upcoming = input.required<UpcomingItem[]>();
   /** Disables every action while one is in flight. */
   readonly busy = input(false);
-  /** The actions as icons (a tick and an ×, with tooltips) instead of text, for narrow places. */
-  readonly compact = model(false);
+  /** The actions as icons with tooltips; off, as text, which takes about 100px more. */
+  readonly compact = input(true);
   readonly today = input(new Date());
 
   /** Movement id — opens its detail. */

@@ -116,8 +116,6 @@ export class DashboardComponent implements OnInit {
   protected readonly data = signal<DashboardData | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);
-  /** The tentative list's buttons as icons; it takes less width then, which the pie gets. */
-  protected readonly compactActions = signal(true);
 
   protected readonly isCurrentMonth = computed(
     () => monthIndex(this.month()) === monthIndex(currentMonth(this.today)),
@@ -258,11 +256,11 @@ export class DashboardComponent implements OnInit {
   }
 
   protected onConfirm(movementId: number): void {
-    this.run(this.api.confirmMovement(movementId));
+    this.run(this.api.confirmMovement(movementId), `“${this.movementName(movementId)}” confirmed`);
   }
 
   protected onCancel(movementId: number): void {
-    const name = this.data()?.movements.find((m) => m.id === movementId)?.name ?? 'this movement';
+    const name = this.movementName(movementId);
     this.notifications
       .confirm({
         title: `Cancel “${name}”?`,
@@ -272,15 +270,18 @@ export class DashboardComponent implements OnInit {
         destructive: true,
       })
       .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.run(this.api.deleteMovement(movementId)));
+      .subscribe(() => this.run(this.api.deleteMovement(movementId), `“${name}” cancelled`));
   }
 
   protected onReceive(templateId: number): void {
-    this.run(this.api.receivePeriodicEarly(templateId));
+    this.run(
+      this.api.receivePeriodicEarly(templateId),
+      `“${this.periodicName(templateId)}” received`,
+    );
   }
 
   protected onSkip(templateId: number): void {
-    const name = this.data()?.periodics.find((p) => p.id === templateId)?.name ?? 'this movement';
+    const name = this.periodicName(templateId);
     this.notifications
       .confirm({
         title: `Skip “${name}” this month?`,
@@ -288,14 +289,26 @@ export class DashboardComponent implements OnInit {
         confirmText: 'Skip',
       })
       .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.run(this.api.skipPeriodicThisMonth(templateId)));
+      .subscribe(() =>
+        this.run(this.api.skipPeriodicThisMonth(templateId), `“${name}” skipped this month`),
+      );
   }
 
-  private run(action: Observable<unknown>): void {
+  private movementName(id: number): string {
+    return this.data()?.movements.find((m) => m.id === id)?.name ?? 'This movement';
+  }
+
+  private periodicName(id: number): string {
+    return this.data()?.periodics.find((p) => p.id === id)?.name ?? 'This movement';
+  }
+
+  /** `done`: the toast shown once it's saved. */
+  private run(action: Observable<unknown>, done: string): void {
     this.busy.set(true);
     action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.busy.set(false);
+        this.notifications.toastSuccess(done);
         this.load();
       },
       error: (e: unknown) => {

@@ -137,6 +137,8 @@ order. A colour can be a CSS variable (`var(--color-envelope-2)`), so it follows
 - **A polar scale nothing uses is an error.** The donut only gives the `angle` and `radius` scales when its labels are
   on, and the labels name them (`angleScale: 'angle'`). With the scales set and no labels, TanStack throws and the
   chart stays empty.
+- **Movements per envelope can add up to more than there are:** a split movement counts in each of its envelopes
+  (`DEC-45`). Per category or in total, it counts once.
 - **Text marks join the tooltip.** The bars give their marks an `id` and the tooltip keeps only the `bars` points.
 - **The clickable legend hides after the scales are worked out,** so hidden groups keep their colour. Whatever we
   compute ourselves (the donut's slices and total, the bar totals) is worked out from the visible keys, which the

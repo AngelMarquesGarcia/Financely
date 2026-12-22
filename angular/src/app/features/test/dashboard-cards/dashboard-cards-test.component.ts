@@ -2,9 +2,18 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { THEMES } from '../../../core/theme';
 import {
+  type EnvelopeFigures,
+  EnvelopeSummaryComponent,
+} from '../../../shared/components/envelope-summary/envelope-summary.component';
+import {
   StatCardComponent,
   type StatRow,
 } from '../../../shared/components/stat-card/stat-card.component';
+import {
+  type TentativeItem,
+  TentativeUpcomingListComponent,
+  type UpcomingItem,
+} from '../../../shared/components/tentative-upcoming-list/tentative-upcoming-list.component';
 import { devTheme } from '../dev-theme';
 
 interface DemoCard {
@@ -141,12 +150,58 @@ const EXTREMES: DemoCard[] = [
   },
 ];
 
+const envelope = (
+  envelopeId: number,
+  name: string,
+  cashFlowCents: number,
+  balanceCents: number,
+  budgetLeftCents: number | null,
+  warning: string | null = null,
+): EnvelopeFigures => ({
+  envelopeId,
+  name,
+  isDefault: envelopeId === 1,
+  cashFlowCents,
+  balanceCents,
+  budgetLeftCents,
+  warning,
+});
+/** The default one, one that may change, overspent, long, and enough to scroll. */
+const ENVELOPES: EnvelopeFigures[] = [
+  envelope(1, 'Unassigned', 0, 35_000, 30_000),
+  envelope(
+    2,
+    'Monthly Expenses',
+    45_500,
+    88_400,
+    -500,
+    'Includes 2 tentative movements (1 from this month), so these figures may still change.',
+  ),
+  envelope(3, 'Overdrawn', -12_000, -4_300, null),
+  envelope(4, 'An envelope with a very long name that doesn’t fit', 170_000, 123_456_789, null),
+  ...Array.from({ length: 6 }, (_, i) => envelope(5 + i, `Envelope ${5 + i}`, 0, 10_000, null)),
+];
+
+const TODAY = new Date(2026, 11, 22);
+const TENTATIVES: TentativeItem[] = [
+  { movementId: 1, name: 'Karate fee', date: new Date(2026, 10, 5), signedCents: -4_500 },
+  { movementId: 2, name: 'Monthly salary', date: new Date(2026, 11, 1), signedCents: 220_000 },
+];
+/** Overdue, today, tomorrow and later. */
+const UPCOMING: UpcomingItem[] = [
+  { templateId: 1, name: 'Gym', dueDate: new Date(2026, 11, 10), signedCents: -3_500 },
+  { templateId: 2, name: 'Streaming subscription', dueDate: TODAY, signedCents: -1_299 },
+  { templateId: 3, name: 'Rent', dueDate: new Date(2026, 11, 23), signedCents: -65_000 },
+  { templateId: 4, name: 'Bonus', dueDate: new Date(2026, 11, 30), signedCents: 50_000 },
+];
+
 /**
- * Dev-only page (route /test/stat-card): the stat cards with made-up data. Works in a plain browser, with no backend.
+ * Dev-only page (route /test/dashboard-cards): the stat cards, the envelope table and the tentative and
+ * upcoming list, with made-up data. Works in a plain browser, with no backend; the list's actions do nothing.
  */
 @Component({
-  selector: 'app-stat-card-test',
-  imports: [HlmButton, StatCardComponent],
+  selector: 'app-dashboard-cards-test',
+  imports: [HlmButton, EnvelopeSummaryComponent, StatCardComponent, TentativeUpcomingListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto flex max-w-[1488px] flex-col gap-6 p-6">
@@ -155,7 +210,7 @@ const EXTREMES: DemoCard[] = [
       >
         <div class="flex flex-col gap-1">
           <span class="type-label">Financely · dev only · test</span>
-          <h1 class="type-title">Stat cards</h1>
+          <h1 class="type-title">Dashboard cards</h1>
         </div>
         <div class="flex items-center gap-2">
           <span class="type-label">Theme</span>
@@ -193,14 +248,49 @@ const EXTREMES: DemoCard[] = [
           </div>
         </section>
       }
+
+      <section class="flex flex-col gap-3">
+        <span class="type-label">Envelope table</span>
+        <app-envelope-summary class="max-w-[560px]" monthLabel="Dec 2026" [envelopes]="envelopes" />
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <span class="type-label"
+          >Tentative and upcoming: icons, text, busy, and nothing to show</span
+        >
+        <div class="grid grid-cols-3 items-start gap-4">
+          <app-tentative-upcoming-list
+            [tentatives]="tentatives"
+            [upcoming]="upcoming"
+            [today]="today"
+          />
+          <app-tentative-upcoming-list
+            [tentatives]="tentatives"
+            [upcoming]="upcoming"
+            [today]="today"
+            [compact]="false"
+          />
+          <app-tentative-upcoming-list
+            [tentatives]="tentatives"
+            [upcoming]="upcoming"
+            [today]="today"
+            [busy]="true"
+          />
+          <app-tentative-upcoming-list [tentatives]="[]" [upcoming]="[]" [today]="today" />
+        </div>
+      </section>
     </main>
   `,
 })
-export class StatCardTestComponent {
+export class DashboardCardsTestComponent {
   protected readonly themes = THEMES;
   protected readonly theme = devTheme();
   protected readonly groups = [
-    { title: 'As in the dashboard', cards: USUAL },
-    { title: 'Extremes', cards: EXTREMES },
+    { title: 'Stat cards, as in the dashboard', cards: USUAL },
+    { title: 'Stat cards, extremes', cards: EXTREMES },
   ];
+  protected readonly envelopes = ENVELOPES;
+  protected readonly today = TODAY;
+  protected readonly tentatives = TENTATIVES;
+  protected readonly upcoming = UPCOMING;
 }

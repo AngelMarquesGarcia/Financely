@@ -21,10 +21,10 @@ const pages: Routes = [
             ),
         },
         {
-          path: 'test/stat-card',
+          path: 'test/dashboard-cards',
           loadComponent: () =>
-            import('./features/test/stat-card/stat-card-test.component').then(
-              (m) => m.StatCardTestComponent,
+            import('./features/test/dashboard-cards/dashboard-cards-test.component').then(
+              (m) => m.DashboardCardsTestComponent,
             ),
         },
         {

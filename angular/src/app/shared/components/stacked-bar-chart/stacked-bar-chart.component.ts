@@ -147,6 +147,9 @@ export class StackedBarChartComponent {
       })),
     );
     const fmt = (value: number) => this.fmt(value);
+    // About 4 steps on the axis, fewer when they'd be under one movement or one euro.
+    const step = this.variable() === 'count' ? 1 : 100;
+    const ticks = Math.max(1, Math.min(4, Math.floor(max / step)));
 
     // Labels are placed by hand: totals over the visible stack, amounts in the middle of their segment.
     const shownRows = rows.filter((r) => visible.has(r.key));
@@ -216,7 +219,7 @@ export class StackedBarChartComponent {
           scale: scaleLinear().domain([0, look.totals ? max * 1.1 : max]),
           nice: !look.totals,
           grid: look.grid && GRID,
-          axis: { ticks: { count: 4, format: (v: number) => fmt(v) }, tickLabels: TICK_LABELS },
+          axis: { ticks: { count: ticks, format: (v: number) => fmt(v) }, tickLabels: TICK_LABELS },
         },
       },
       color: {
