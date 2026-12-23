@@ -24,8 +24,9 @@ They take turns; they don't work at the same time.
 3. Closing, the work session writes its report, `docs/temp/report-<task>.md`: what was done, the
    decisions taken, how it was tested, doubts, and what it found for next-steps and known-issues.
    `/close`.
-4. The orchestrator reviews the work, updates the tracking docs and deletes the brief and the
-   report. `/review-session`. Then back to 1.
+4. The orchestrator reviews the work, updates the tracking docs, deletes the brief and the report,
+   and empties `current-work.md`. It also goes through what the report says about the workflow, and
+   the user decides what changes here or in the skills. `/review-session`. Then back to 1.
 
 |             | Orchestrator                                                 | Work session                                                          |
 | ----------- | ------------------------------------------------------------ | --------------------------------------------------------------------- |
@@ -51,9 +52,14 @@ They take turns; they don't work at the same time.
 - **One task per work session.** It starts from its brief (or a task the user picks from
   `tracking/next-steps.md`, _Order_) and ends when the task is done or handed off. `/start`,
   `/close`.
+- **A big task is split into parts** (for the dashboard: stat cards, charts, lists), listed in its
+  brief and ticked there as they're done. The user chooses whether each part gets its own session or
+  they're done one after the other in the same one. With a good split the brief rarely changes later;
+  if something unforeseen comes in, it's added as a part.
 - **`tracking/current-work.md`** is the session's memory: the task, its notes, the tasks linked to
   it and the issues to fix before closing. It starts empty each session. At the close, whatever is
-  still open is listed to the user, who decides what happens to each.
+  still open is listed to the user, who decides what happens to each. In _Decisions_, an option that
+  was tried and discarded is replaced by what was chosen.
 - **Coming back after a break,** `/catch-up` sums up the task, why it's being done, the problems
   found, where it was left and what comes next. It's only as good as current-work, so that's kept up
   to date as the work goes.
@@ -117,8 +123,8 @@ with it or run it (`skills.md`).
 
 3. **Review and test** the screen and its functionality, running: console, behaviour, every theme,
    and the 1080p screen as well as the 4K one. Skills: `/check`.
-4. **Docs.** Usage docs and pitfalls for any new shared component; internal logic documented if it
-   needs it; the progress documented. Screen decisions with no doc of their own go to the change
+4. **Docs.** Each new shared component already has its usage doc and test page, written when it was
+   finished; check they're still true. Internal logic documented if it needs it; the progress documented. Screen decisions with no doc of their own go to the change
    history, or to `decisions.md` if someone might later question them. Skills: `/docs-check`,
    `/close`.
 5. **Commit.** Skills: `/commit`.

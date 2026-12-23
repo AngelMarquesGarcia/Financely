@@ -31,7 +31,7 @@ If the brief names a branch and it isn't the current one, say so and ask before 
 
 ## 3. Read
 
-What the brief points to; the task's workflow in `docs/methodology.md`; and `electron/CLAUDE.md` or `angular/CLAUDE.md` for the side it touches. If the task has a plan (`docs/temp/*-plan.md`), it continues at the first unticked step.
+What the brief points to; the task's workflow in `docs/methodology.md`; and `electron/CLAUDE.md` or `angular/CLAUDE.md` for the side it touches. If the task has a plan (`docs/temp/*-plan.md`), it continues at the first unticked step; if the brief has _Parts_, at the first unticked one, and it says whether this session does only that one.
 
 Check the brief against the code as you go. It may have been written a while ago.
 
@@ -52,11 +52,11 @@ What and why, in two or three lines. Brief: `docs/temp/…`. Branch: `…`.
 
 ## Decisions
 
-What's decided along the way, with the reason and the alternatives, until it's in its doc (`docs-guide.md`).
+What's decided along the way, with the reason and the alternatives, until it's in its doc (`docs-guide.md`). When a trial ends, replace it with the outcome.
 
 ## Notes
 
 ## Open
 ```
 
-Keep it up to date as the work goes: `/catch-up` and `/close` are only as good as this file.
+Keep it up to date as the work goes: `/catch-up` and `/close` are only as good as this file. If the brief has _Parts_, tick them there too, and add any that comes up.

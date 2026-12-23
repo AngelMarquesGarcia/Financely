@@ -27,6 +27,7 @@ Check spartan's catalogue (spartan.ng/components) for each one before calling it
 - Each component standalone, then the screen assembled from them.
 - Sample data for now. Roles and `type-*` utilities for every colour and text.
 - Look at it on the 4300 preview, in every theme, at 1920×1080 as well as at a large size. Check the console.
+- When there's a choice of look, put the variants side by side on a test page and delete the discarded ones once the user chooses.
 - Show it to the user, and repeat until they like the baseline. Don't start on logic to save time: the layout decides what data it needs.
 
 ## 3. Gate: which logic?
@@ -39,6 +40,6 @@ Stop and say which case it is, with the calls it needs:
 ## 4. Finish
 
 - `/check`, with real data in the sandbox, every theme, and the states from step 1.
-- A new shared component gets its usage doc, with pitfalls, and its page under `/test/<area>`.
+- Each new shared component gets its usage doc, with pitfalls, and its page under `/test/<area>` as soon as it's finished. With several components, one by one, not all at the end.
 - Screen decisions go to `current-work.md`, for the change history.
 - **Remind the user to look at it on their 1080p screen.** Theirs is 4K; most users' aren't.

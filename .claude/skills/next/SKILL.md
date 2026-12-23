@@ -21,7 +21,7 @@ Give one recommendation, with:
 
 - **Why now.**
 - **Kind**, which sets its workflow in `docs/methodology.md`: new screen, new functionality, rework or backlog.
-- **Scope:** what's in, and what's out on purpose. Leaving things out is what keeps a task to one session; if it doesn't fit in one, split it.
+- **Scope:** what's in, and what's out on purpose. Leaving things out is what keeps a task small. If it's big, propose its parts (e.g. stat cards, charts, lists), and ask whether each gets its own session or they're done in a row in the same one.
 - **What the user has to decide** before or during it.
 
 Add one or two alternatives, a line each. Then wait for the user.
@@ -55,6 +55,12 @@ What must be true at the end, and why it's being done now.
 
 In: …
 Out: … (with the reason, so nobody adds it back)
+
+## Parts
+
+Only for a big task. One session, or one per part: as the user chose.
+
+- [ ] Each part, in order, with what it includes. Ticked as they're done.
 
 ## Context
 

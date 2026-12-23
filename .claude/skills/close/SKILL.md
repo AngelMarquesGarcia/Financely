@@ -77,6 +77,10 @@ Where a reviewer should look hardest, and why.
 
 Only what the user approved in step 1.
 
+## The workflow
+
+What didn't work as expected in the methodology or the skills, what worked well, and a suggestion for each.
+
 ## Interface changes
 
 If another session is waiting for this one: what it can now call, and how.
@@ -86,4 +90,4 @@ Be frank in _Doubts_ and in what wasn't tested: the review is aimed with them.
 
 ## 6. Finish
 
-Delete the plan file if it has been carried out (ask first if any step is unticked). Tick what's done in `current-work.md`; the next `/start` clears it. Tell the user to go back to the orchestrator and type `/review-session report-<task>.md`, or, if this came from a handoff, to the session that's waiting.
+Delete the plan file if it has been carried out (ask first if any step is unticked). Tick what's done in `current-work.md`, and in the brief's _Parts_ if it has them. Don't clear `current-work.md`: the orchestrator does, once it has moved what's in it. Tell the user to go back to the orchestrator and type `/review-session report-<task>.md`, or, if this came from a handoff, to the session that's waiting.

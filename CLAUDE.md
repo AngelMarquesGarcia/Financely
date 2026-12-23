@@ -57,6 +57,6 @@ How to answer (briefly, so it can be taken in at a glance):
 1. Quick questions and confirmations first ("is this right?", "make sure that…"), a line or two each.
 2. Then one block per topic, separated by `---`. Open each by restating the question briefly: the user may be back after days away.
 3. The change summary, if files changed: each file as a clickable markdown link (`[name.ts](path/to/name.ts)`) with what changed in it.
-4. Last, **What I need from you**: explicit instructions on how to continue, as a numbered list (questions to answer, things to approve, do or check), with a recommendation where there's a choice. If nothing is needed, say what comes next.
+4. Last, **What I need from you**: explicit instructions on how to continue, as a numbered list (questions to answer, things to approve, do or check), with a recommendation where there's a choice. If nothing is needed, say what comes next. Questions go only here: no question cards or buttons at the end of a turn, since the user doesn't use them.
 
 After a commit, sum up: what was committed, any issues along the way, what's left uncommitted, and any other issue noticed.

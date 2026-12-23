@@ -22,41 +22,18 @@
 
 ## Order
 
-1. **Review the methodology.** Short.
-2. **Better example data.** Short; maybe (user).
-3. **Component library.** The next big task.
-4. **The rest of the dashboard.**
-5. **Period summaries rework.**
-6. **Reduce the backlog.** Iterative.
-7. **Define and implement new pages.**
+1. **Better example data.** Short; maybe (user).
+2. **Component library.** The next big task.
+3. **The rest of the dashboard.**
+4. **Period summaries rework.**
+5. **Reduce the backlog.** Iterative.
+6. **Define and implement new pages.**
 
-### 1. Review the methodology
-
-What came out of the first task done with the new workflow and its skills (the dashboard, 2026-12-16 to
-2026-12-23), to settle with the user in `methodology.md` and the skills:
-
-- **Splitting a task** (user, 2026-12-23): the brief lists its parts (for the dashboard: stat cards, charts,
-  lists…) and keeps track of them. The user chooses whether each one gets its own session or all are done one after
-  the other in the same one; one session is often enough, and simpler to manage. A good split means the brief
-  rarely changes later.
-- **Usage docs and test pages are written with each component** (agreed, 2026-12-23), not at the end of the task.
-- **Answers the user doesn't use:** no question buttons at the end; _What I need from you_ is enough. A fix applied
-  from a review's _Fix_ button needs no answer unless something went wrong or was done differently: the answers push
-  the review, which is still being discussed, out of sight. Maybe `/review-session` should say how fixes are asked for.
-- **_Decisions_ in `current-work.md`** became a log, with discarded trials next to what holds: replace a trial with
-  its outcome.
-- **A stand-in backend,** to try pages with made-up data in a plain browser: whether the project should have one. Both
-  the work session and the review wrote their own, because checking with real data needs port 4200, often in use. It
-  could also solve `KI-21`.
-- **What the component library needs** (below, _Workflow changes_).
-- What worked: trying variants side by side on a test page, then deleting the discarded ones; `/close` reading back
-  every message of the user, which found six points left only in the chat.
-
-### 2. Better example data
+### 1. Better example data
 
 `database.seedExampleData()`: more varied and up to date, so every kind of movement, mark and figure can be seen.
 
-### 3. Component library
+### 2. Component library
 
 Decided by the user on 2026-12-17: before any new page, build the components they already designed,
 each with its variants. The pages, and the modals many of these components will open in, are then put
@@ -84,7 +61,7 @@ Proposed, to agree when its brief is written:
   also allows a library component. `/next` gets that kind of task, and `/screen` says what its logic
   gate means for a component on its own.
 
-### 4. The rest of the dashboard
+### 3. The rest of the dashboard
 
 The new look is done (2026-12-22). Left:
 
@@ -98,18 +75,18 @@ The new look is done (2026-12-22). Left:
   reload: `await database.seedExampleData()` to seed, `await database.dropAllTables()` to wipe (drops
   and recreates the tables, empty).
 
-### 5. Period summaries rework
+### 4. Period summaries rework
 
 Fix the engine's known bugs and maybe simplify it. The bugs, the ideas and what else goes with it
 (codes, IPC surface) are in `functional/backend/period-summaries.md`: _Known bugs_, _Rework ideas_,
 _Also part of the rework_. The user will review first how the summaries work and which movements each
 figure counts, which also decides `KI-25`.
 
-### 6. Reduce the backlog
+### 5. Reduce the backlog
 
 Iterative: fix entries from `known-issues.md` and the small items under _Work queued_.
 
-### 7. Define and implement new pages
+### 6. Define and implement new pages
 
 Define which pages the app has and what each holds, and put them together from the component library;
 a component that turns out to be missing is built with its page. Known needs:
@@ -152,6 +129,13 @@ Done 2026-12-07 (how: `functional/backend/rules-enforcement.md`). Left over:
   (`period-summaries.md`, _Rework ideas_, _Rules to settle_).
 - The merge marks B's summaries `MODIFIED` and its two summary queries by envelope scan (no index):
   revisit with the rework.
+
+### A stand-in backend for the project
+
+A small file that answers the page's calls with made-up data in memory, to try pages in a plain browser, without
+Electron or port 4200 (often in use). The dashboard's work session and its review each wrote a throwaway one. It
+could also solve `KI-21`. The catch: keeping it in step with the real backend. Worth deciding before the component
+library.
 
 ### Splitting `ElectronService`
 
