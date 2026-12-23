@@ -29,13 +29,14 @@ Read the entity in `docs/functional/backend/rules.md` and, in `rules-enforcement
 
 Mandatory, in the same commit as the change:
 
-| Changed                        | Update                                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------------------------ |
-| A method that writes           | `rules-enforcement.md`, _Write paths_                                                      |
-| A rule or an error code        | `rules.md`; `rules-enforcement.md`, _Per code_; the text in `error-text.service.ts`        |
-| A channel or its parameters    | `channels.ts`, `preload.ts`, `shared/interfaces.ts`, `API_CONTRACT.md`                     |
-| The schema or the domain logic | `technical-reference.md`; `functional-overview.md` if what the user sees changes           |
-| The tables                     | The example data (`seedExampleData`): raw SQL that skips the services but not the database |
+| Changed                        | Update                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| A method that writes           | `rules-enforcement.md`, _Write paths_                                               |
+| A rule or an error code        | `rules.md`; `rules-enforcement.md`, _Per code_; the text in `error-text.service.ts` |
+| A channel or its parameters    | `channels.ts`, `preload.ts`, `shared/interfaces.ts`, `API_CONTRACT.md`              |
+| The schema or the domain logic | `technical-reference.md`; `functional-overview.md` if what the user sees changes    |
+| An entity, a field or a rule   | The example data (`services/example-data.service.ts`), so the new thing can be seen |
+| The tables                     | The tests' rows (`__tests__/helpers/fixture.ts`): raw SQL that skips the services   |
 
 ## Period summaries
 

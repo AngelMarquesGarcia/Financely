@@ -149,9 +149,9 @@ Tried on better-sqlite3 2026-11-24.
   An `AFTER UPDATE` trigger can write the old value back (tried: it works), but silently, with no way
   to warn. `RAISE(IGNORE)` skips the whole row. Refusing is the option.
 - **The seed** goes through the triggers like any write: it runs after the schema (and triggers) are
-  created, so a seed row breaking a rule fails `createExampleData`, and with it every integration
-  test (`resetTestDb`). Today it bypasses the services, so only the schema checks it. Restoring an
-  old backup also goes through them.
+  created. The example data goes through the services too (`example-data.service.ts`). The tests' own
+  rows (`helpers/fixture.ts`, raw SQL) skip them, so only the schema checks those: one breaking a rule
+  fails every integration test (`resetTestDb`). Restoring an old backup also goes through them.
 - **Existing code** keeps working: the service checks stay (they throw first, with their codes).
   What changes: `toFailure` maps trigger messages; writes that are order-dependent keep the order the
   rule needs (children before an anomalous compound); the bootstrap rows go in one transaction (the
@@ -408,7 +408,6 @@ key cascades are writes too, listed after.
 |                              | `stampEnvelopeSnapshot`                              | One envelope's summary for one month: budget and savings cap                                                                                                               |
 |                              | `deleteAllForEnvelope`                               | Every summary of an envelope (bulk)                                                                                                                                        |
 | `DatabaseService`            | `ensureSchema` (every start)                         | The bootstrap rows, in one transaction: default account, its `Unassigned` envelope (both created today), `Uncategorized` category, the `defaults` row; version             |
-|                              | `seedExampleData` (via `createExampleData`)          | The demo data, raw SQL into every table (bypasses the services); first moves the default account and its envelopes back to its first day (2026-04-01)                      |
 |                              | `restore`                                            | Every table: deletes all rows, copies the backup's in (the `guard_delete_*` triggers dropped meanwhile)                                                                    |
 |                              | `dropAllTables`                                      | Drops every table (one transaction)                                                                                                                                        |
 

@@ -2,7 +2,7 @@ import { dialog, BrowserWindow } from 'electron';
 import { Channels } from './channels';
 import { handle } from './ipc-utils';
 import { DatabaseService } from '../repository/database.service';
-import { periodSummaryService } from '../services/period-summary.service';
+import { seedExampleData } from '../services/example-data.service';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 
 const DB_FILTERS = [{ name: 'SQLite Database', extensions: ['db'] }];
@@ -68,8 +68,6 @@ export function registerDatabaseHandlers(): void {
   });
 
   handle(Channels.DB_SEED_EXAMPLE, () => {
-    DatabaseService.getInstance().createExampleData();
-    // Demo movements are inserted via raw SQL (no period hooks), so build their summaries here.
-    periodSummaryService.backfillPeriodSummaries();
+    seedExampleData();
   });
 }

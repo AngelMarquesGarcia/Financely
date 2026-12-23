@@ -164,7 +164,7 @@ electron/
 │   ├── import-export.handler.ts          # CSV import/export (native dialog + fs)
 │   └── database.handler.ts               # Backup/restore + drop/seed (testing)
 ├── repository/
-│   ├── database.service.ts               # SQLite; non-destructive migrate(), dropAllTables/createExampleData (dev), backup/restore
+│   ├── database.service.ts               # SQLite; non-destructive migrate(), dropAllTables (dev), backup/restore
 │   ├── schema.ts                         # DDL (per-table schema strings)
 │   ├── date-utils.ts                     # Date ↔ ISO YYYY-MM-DD conversion (TZ-stable)
 │   ├── movement-repository.service.ts    # Incl. per-envelope allocation (movement_envelope table)
@@ -190,10 +190,12 @@ electron/
 │   ├── compound-summary.ts               # computeCompoundAdjusted() — stats re-attribution
 │   ├── tag.service.ts
 │   ├── settings.service.ts               # electron-store (AppSettings)
-│   └── import-export.service.ts          # CSV movement import/export (PapaParse)
+│   ├── import-export.service.ts          # CSV movement import/export (PapaParse)
+│   └── example-data.service.ts           # DEV: the example data, written through the other services
 ├── __tests__/                            # Jest integration tests (real better-sqlite3)
 │   ├── jest.setup.ts                     # Global mock for better-sqlite3
 │   ├── helpers/
+│   │   ├── fixture.ts                    # The tests' own rows (not the app's example data)
 │   │   └── reset-db.ts
 │   ├── shared/
 │   │   └── domain.test.ts                # Domain classes (getPeriods, etc.)
@@ -208,6 +210,7 @@ electron/
 │       ├── transfer.service.test.ts
 │       ├── compound-movement.service.test.ts
 │       ├── database.service.test.ts
+│       ├── example-data.service.test.ts  # The example data, seeded on several dates
 │       ├── import-export.service.test.ts
 │       ├── settings.service.test.ts      # Unit: defaults, partial merge, persistence (electron-store mock)
 │       └── tag.service.test.ts           # Integration: CRUD, addTag idempotence, junction rows
@@ -412,7 +415,7 @@ The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. A
         │ prepared statements
         ▼
 [ DatabaseService ]            electron/repository/database.service.ts
-        │ better-sqlite3 instance, migrate(), seed
+        │ better-sqlite3 instance, migrate()
         ▼
 [ SQLite (better-sqlite3) ]
 ```

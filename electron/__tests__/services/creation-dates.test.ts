@@ -398,8 +398,8 @@ describe('Creation dates — the database (raw writes)', () => {
   });
 });
 
-describe('Creation dates — the defaults and the seed', () => {
-  it('the bootstrap account and envelope start today; the seed moves them to its data', () => {
+describe('Creation dates — the defaults', () => {
+  it('the bootstrap account and envelope start today', () => {
     const db = DatabaseService.getInstance();
     db.dropAllTables();
     db.migrate();
@@ -407,10 +407,5 @@ describe('Creation dates — the defaults and the seed', () => {
     const defaultId = accountService.getAll().find((a) => a.isDefault)!.id;
     expect(iso(accountService.getById(defaultId)!.creationDate)).toBe(today);
     expect(envelopeService.getAll().map((e) => iso(e.creationDate))).toEqual([today]);
-    db.createExampleData();
-    expect(iso(accountService.getById(defaultId)!.creationDate)).toBe('2026-04-01');
-    expect(new Set(envelopeService.getAll().map((e) => iso(e.creationDate)))).toEqual(
-      new Set(['2026-04-01']),
-    );
   });
 });

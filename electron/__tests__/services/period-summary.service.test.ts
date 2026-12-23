@@ -28,7 +28,7 @@ import { Period, PeriodSummary, Envelope, Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
 import { createAccount, createEnvelope, EARLY } from '../helpers/create';
 
-// Seeded movements (see database.service.ts#initDatabase) land in April (month 3) and
+// The tests' rows (see helpers/fixture.ts) land in April (month 3) and
 // May (month 4) of 2026, all under the default account. After migrate() the
 // period_summaries table is empty, so these movements are deterministic fixtures we can
 // build summaries from. Resolve ids by name to avoid hardcoding autoincrement values.

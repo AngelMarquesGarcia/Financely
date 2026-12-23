@@ -15,6 +15,7 @@ jest.mock('electron', () => ({
 }));
 
 import { DatabaseService } from '../../repository/database.service';
+import { insertFixture } from '../helpers/fixture';
 import { AppErrorCode } from '@shared/error-codes';
 
 const svc = () => DatabaseService.getInstance();
@@ -38,15 +39,8 @@ describe('DatabaseService — lifecycle', () => {
     expect(count('movements')).toBe(0); // migrate does NOT seed demo data
   });
 
-  it('createExampleData() seeds the demo dataset on an empty DB', () => {
-    expect(count('movements')).toBe(0);
-    svc().createExampleData();
-    expect(count('movements')).toBeGreaterThan(0);
-    expect(count('categories')).toBeGreaterThan(1);
-  });
-
   it('dropAllTables() wipes data', () => {
-    svc().createExampleData();
+    insertFixture();
     expect(count('movements')).toBeGreaterThan(0);
     svc().dropAllTables();
     svc().migrate();
@@ -61,7 +55,7 @@ describe('DatabaseService — backup & restore', () => {
   });
 
   it('backs up to a file and restores it, replacing current data', async () => {
-    svc().createExampleData();
+    insertFixture();
     const seeded = count('movements');
     expect(seeded).toBeGreaterThan(0);
 

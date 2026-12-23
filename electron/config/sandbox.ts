@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import * as fs from 'fs';
 import * as path from 'path';
 
 /**
@@ -11,5 +12,8 @@ import * as path from 'path';
  */
 if (!app.isPackaged && process.argv.includes('--sandbox-db')) {
   // The project root: this file is bundled into dist/main/.
-  app.setPath('userData', path.resolve(__dirname, '..', '..', 'sandbox'));
+  const sandbox = path.resolve(__dirname, '..', '..', 'sandbox');
+  // The database is opened before Electron would create the folder.
+  fs.mkdirSync(sandbox, { recursive: true });
+  app.setPath('userData', sandbox);
 }

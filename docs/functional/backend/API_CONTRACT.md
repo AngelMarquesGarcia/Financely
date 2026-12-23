@@ -982,15 +982,16 @@ Whole-database backup/restore, plus two **dev/testing-only** actions. `dropAllTa
 
 `database:seedExampleData` — **TESTING/DEV ONLY.**
 
-- **What it does:** Ensures the schema exists, inserts the sample/demo dataset (categories, tags,
-  envelopes, movements, periodic templates) via raw SQL, then backfills period summaries for the
-  seeded movements (the raw-SQL insert bypasses the normal `periodTouched` hook, so this step is
-  required for the seeded data to show up in any summary view).
+- **What it does:** Writes the example data (`electron/services/example-data.service.ts`) through the
+  services: two accounts, their envelopes, categories, tags, transfers, periodic movements, groups and
+  the last 14 months of movements, one month left empty. Dated relative to today and the same every
+  time; nothing confirmed is in the future. It ends with the periodic catch-up, so this month's
+  tentative movements are there without a restart.
 - **Returns:** `Promise<void>`.
-- **Note:** Uses `INSERT OR IGNORE` for most rows, so calling it again after data already exists is
-  mostly a no-op for pre-existing names, but will still insert net-new movement rows each time
-  (movements have no natural dedup key) — don't expose as a repeatable "reset demo" action without
-  a `dropAllTables()` first.
+- **Errors:** `DUPLICATE` — it's already there (or a category, tag, envelope… with one of its names is).
+  Nothing is written.
+- **Note:** Meant for an empty database: call `dropAllTables()` first. Existing data can make it
+  fail with any other rule's code.
 
 ---
 

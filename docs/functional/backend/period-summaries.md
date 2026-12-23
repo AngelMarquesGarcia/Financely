@@ -92,7 +92,7 @@ Called by the other services after they change data (see [who triggers what](#wh
 | `create(period)`                        | Throws `PERIODSUMMARY_ALREADY_EXISTS` if a summary exists; else computes it (`calculatePeriodSummary`) and inserts it `CLEAN`. Also the `periodSummary:create` channel, whose handler checks the period first (`checkPeriod`). |
 | `recomputeTentativeState(period)`       | Refreshes only the `tentative` flag. Confirming a movement changes no amount, so nothing is marked.                                                                                                                            |
 | `touchCompoundOwnerPeriods(compound)`   | Marks the compound's owner-month periods `MODIFIED`, without `rechain`: compounds change statistics only, never balances.                                                                                                      |
-| `backfillPeriodSummaries()`             | At startup and after a restore: `periodTouched` for every period with movements. The seed inserts movements with raw SQL, which skips the engine.                                                                              |
+| `backfillPeriodSummaries()`             | At startup and after a restore: `periodTouched` for every period with movements. Rebuilds the ones missing or out of date.                                                                                                     |
 | `editNotes(period, notes)`              | The user's edit. Throws `PERIODSUMMARY_NOT_FOUND` if there's no summary.                                                                                                                                                       |
 | `upsert`, `update`, `delete`            | Raw writes behind their channels, for maintenance. They skip the state machine.                                                                                                                                                |
 
@@ -365,7 +365,7 @@ To design after the logging commit. Not decided.
   - Follows from it: an envelope can't start before its account.
   - Open: how to make sure no write path misses the check. Options discussed: checks in the services
     (for the user-facing code) backed by the repository's write methods (`insertMovement`,
-    `updateMovement`, plus the seed's raw inserts), SQLite triggers, or a suite of queries listing
+    `updateMovement`), SQLite triggers, or a suite of queries listing
     violations run after every test.
 - **Summaries are created by the things that open a month, not by movements** (leaning). Movements
   only update existing summaries: creating them stops being a movement's job, which keeps the two

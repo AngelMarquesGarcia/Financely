@@ -26,7 +26,7 @@ import { AppErrorCode } from '@shared/error-codes';
 import { refusal, run } from '../helpers/refusal';
 import { createAccount, createEnvelope } from '../helpers/create';
 
-// Seed (see database.service.ts#initDatabase): default account with envelopes 'Unassigned'
+// The tests' rows (see helpers/fixture.ts): default account with envelopes 'Unassigned'
 // (default), 'Monthly Expenses', 'Savings'. Savings receives 220000 salary in April (month 3)
 // and May (month 4); Monthly Expenses has 5 April expenses totalling 94700.
 function envByName(name: string) {
