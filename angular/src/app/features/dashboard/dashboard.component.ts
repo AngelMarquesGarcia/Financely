@@ -242,7 +242,11 @@ export class DashboardComponent implements OnInit {
 
   protected openDetail(opened: Opened): void {
     this.opened.set(opened);
-    const ref = this.dialog.open(this.detailTemplate());
+    // The focus starts on the modal itself: on its first button, a second Enter would confirm a
+    // tentative movement nobody has read.
+    const ref = this.dialog.open(this.detailTemplate(), undefined, undefined, {
+      autoFocus: 'dialog',
+    });
     this.detailRef = ref;
     ref.closed$.subscribe(() => {
       this.detailRef = null;

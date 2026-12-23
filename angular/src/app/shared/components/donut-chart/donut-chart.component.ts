@@ -127,6 +127,8 @@ export class DonutChartComponent {
   /** Slices shown: the clickable legend can hide some. Reset when the slices change. */
   protected readonly visible = linkedSignal(() => this.slices().map((s) => s.key));
   private readonly shown = computed(() => {
+    // Only the clickable legend shows what's hidden and can bring it back: with any other, all are shown.
+    if (this.look().legend !== 'interactive') return this.slices();
     const visible = new Set(this.visible());
     return this.slices().filter((s) => visible.has(s.key));
   });

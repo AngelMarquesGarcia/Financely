@@ -34,7 +34,7 @@ already solved or built were removed.
   does the periodic catch-up at startup when it generates two months at once. The wrong balance stays
   until something touches that month again or the app is restarted (startup recalculates every
   summary). The example data shows it right after seeding and reloading: December 2026 comes out €270
-  too high, until a restart.
+  too high, until a restart (once it took two: after the first it was still too high).
 - `KI-2` **After the rework: the app left open past the end of a month gets no rows for the new month**
   until the next startup (`functional/backend/period-summaries.md`, _Rework ideas_). Low priority, low
   impact; accepted for now. If it's ever needed: a main-process timer for the 1st plus Electron's
@@ -77,10 +77,32 @@ already solved or built were removed.
   service and triggers), but not the other side: a periodic catch-up generating a tentative for a
   month before confirmed ones isn't refused, since refusing it would stop the generation. Reachable
   by booking confirmed movements in a month before the catch-up runs for earlier ones.
+- `KI-27` **Editing a tentative movement doesn't confirm it** (2026-12-18). It should (user): the edit form would
+  ask first ("Editing this tentative movement will confirm it…") and the backend would do both. Today
+  `movement:update` refuses `isTentative: false` (`FIELD_FINAL`), so it takes an update and then a confirm, two calls
+  that can half fail. To decide when the edit form is built.
+- `KI-28` **A movement can be tentative and anomalous at once** (2026-12-17). `movement:update` allows it and the
+  lists show both marks, which is odd. To review with the rules.
 
 ---
 
 ## Frontend
+
+### Dashboard
+
+- `KI-24` **The middle row is cramped in windows under about 1400px wide** (2026-12-22). Envelopes, donut and tentative
+  list always share one row. At 1366px the donut's header ("Currently showing…") wraps onto a second line and long names
+  in its legend are cut ("Monthly Expenses"). At 1200px the legend had no room for names and the tentative list cut
+  them too; not measured again since that list got wider. Fine at 1920px.
+- `KI-25` **Movements greyed out as "counting in another month" do count in this one's figures** (2026-12-23). A
+  movement of a group whose owner month is another one is greyed out in the table, and its tooltip says the group
+  counts there instead (`CompoundMovement-spec.md`, §6). But the Income, Expenses and Cash flow cards, the envelope
+  table and both charts use the real figures, which include it: a €700 flight in December, of a trip that counts in
+  March, is in December's Expenses. Also, a group with no owner month, which counts in none, isn't marked. Either
+  the figures use the adjusted summaries (`summaryCompoundAdjusted`) or the note says what it really means. The user
+  will decide after reviewing how the period summaries work and which movements each figure counts.
+- `KI-26` **An upcoming movement's detail shows no tags** (2026-12-18). The movement it creates does get its periodic
+  movement's tags, but the dashboard doesn't load them (`getTagsForPeriodicMovement`).
 
 ### Notifications
 
@@ -91,27 +113,6 @@ Accepted edge cases; not to be fixed.
 - `KI-17` **A repeat can make a big popup overlap the next one.** The ×N badge appearing narrows the text,
   which can wrap onto a new line; the popup grows downward but Sonner doesn't move the notifications
   below it, so they overlap slightly.
-
-### Contrast (paper theme)
-
-- `KI-18` **Coloured text on light paper is under 4.5:1.** Kept as is for now (decided 2026-11-12). Positive
-  and negative text on light-paper cards (where list amounts sit) is 4.3:1, and white text on info
-  (info badges) is 4.4:1. All three pass only for large text. If it needs fixing, these are the
-  smallest darkenings that pass on both light paper and white:
-
-  | Token              | Now       | Alternative | Ratio                                   |
-  | ------------------ | --------- | ----------- | --------------------------------------- |
-  | `--color-positive` | `#16865B` | `#157F56`   | 4.7:1 on light paper                    |
-  | `--color-negative` | `#D73E33` | `#D13429`   | 4.7:1 on light paper, white on it 5.0:1 |
-  | `--color-info`     | `#3977D5` | `#2C6ED1`   | white on it 4.6:1                       |
-
-  Each is a one-line change in `angular/src/tailwind.css` and in the design HTML's `:root` block.
-
-- `KI-19` **Repeated-notification count is under 4.5:1 on error and info.** The "×N" count uses the type
-  colour as background with ink text: success 13.4:1 and warning 8.0:1 pass, error 3.9:1 and info
-  4.0:1 pass only for large text. The darker alternatives above make this worse (ink on `#D13429` is
-  3.6:1), since they move the colour towards ink. Possible fixes: paper text with a 1px border in the
-  type colour instead of a fill (15.6:1), or white text on error only (4.5:1).
 
 ---
 
@@ -129,6 +130,9 @@ Accepted edge cases; not to be fixed.
 
 ## Testing
 
+- `KI-29` **`npm run start:sandbox` crashes when `sandbox/` doesn't exist** (first run, or after `sandbox:reset`):
+  "Cannot open database because the directory does not exist". `electron/config/sandbox.ts` sets the path, but nothing
+  creates the folder. Meanwhile, create it by hand.
 - `KI-21` **The Playwright CRUD test is disabled.** `smoke-crud.spec.ts` is marked `test.fixme`. The
   real fix is running Playwright against the full Electron app, or mocking the `contextBridge` in
   Playwright's setup for the `ng serve` context. (From the July change history.)

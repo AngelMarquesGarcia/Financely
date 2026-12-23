@@ -142,6 +142,7 @@ order. A colour can be a CSS variable (`var(--color-envelope-2)`), so it follows
 - **Text marks join the tooltip.** The bars give their marks an `id` and the tooltip keeps only the `bars` points.
 - **The clickable legend hides after the scales are worked out,** so hidden groups keep their colour. Whatever we
   compute ourselves (the donut's slices and total, the bar totals) is worked out from the visible keys, which the
-  wrapper keeps in a `linkedSignal` that resets when the groups change.
+  wrapper keeps in a `linkedSignal` that resets when the groups change. They only apply while the legend is
+  `interactive`: with any other, nothing on screen could bring a hidden group back.
 - **The donut's centre text and the legends are ours**, laid over or beside the chart in the wrapper's HTML. TanStack
   could draw them (`radialText`, `colorLegend`), but ours show the amounts and percentages.

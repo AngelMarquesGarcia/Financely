@@ -106,7 +106,8 @@ doesn't count as the open modal, and its × and Close do nothing. Only for test 
 - One modal at a time: opening a second throws (`A modal is already open…`). A blocking preset
   (alert, confirm, prompt) can still open over a modal; toasts, popups, tooltips and popovers too.
 - The page behind never scrolls while a dialog is open (spartan's default).
-- A modal opens with focus on its first field (the × is last in the tab order).
+- A modal opens with focus on its first field or button (the × is last in the tab order). If that button does
+  something that can't be undone, open it with `{ autoFocus: 'dialog' }` as the fourth argument (`movements.md`).
 - Opening another page closes it without a result; when `dirty` it asks first, and keeping the
   changes cancels the navigation (`closeOverlaysGuard` on the root route calls
   `ModalComponent.closeForNavigation()`; rules in `overlays.md`, _All overlays_). A new page must

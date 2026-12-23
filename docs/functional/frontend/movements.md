@@ -34,11 +34,11 @@ open their movement (`movementOpened`) on a click, Enter or Space; the thin list
 
 **Marks**, each explained in the name's tooltip:
 
-| Movement                                | Look                                                                                                  |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Tentative                               | Row tinted with the warning colour (`--tentative-tint`)                                               |
-| Anomalous                               | Info dot before the name                                                                              |
-| Of a group that counts in another month | Greyed out: it isn't in this month's calculations (`CompoundMovement-spec.md`, §6). Needs `compounds` |
+| Movement                                | Look                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Tentative                               | Row tinted with the warning colour (`--tentative-tint`)                                                         |
+| Anomalous                               | Info dot before the name                                                                                        |
+| Of a group that counts in another month | Greyed out: `CompoundMovement-spec.md`, §6; the dashboard's figures still count it (`KI-25`). Needs `compounds` |
 
 ## Detail
 
@@ -86,10 +86,11 @@ The two never meet: an upcoming movement isn't tentative.
 
 ## Pitfalls
 
-- **A key that opens the detail must not reach it.** The modal puts the focus on its first button, which
-  for a tentative movement is Confirm: an Enter whose keydown opens it would click Confirm on keypress,
-  and a Space would on keyup. So the table opens on Enter's keydown with `preventDefault()`, and on
-  Space's keyup. Do the same for anything else that opens it from the keyboard.
+- **Open it with the focus on the modal itself,** `open(detail, undefined, undefined, { autoFocus: 'dialog' })`.
+  By default it goes to the first button, which for a tentative movement is Confirm: pressing Enter twice
+  on a row, or holding it, would confirm the movement unread.
+- **A key that opens the detail must not reach it** either. The table opens on Enter's keydown with
+  `preventDefault()`, and on Space's keyup. Do the same for anything else that opens it from the keyboard.
 - **Outside a dialog it throws:** the modal frame needs the dialog it's in. Only a test page may show it
   in the page, with `appModalPreview` (`modals.md`).
 - **Confirm doesn't close the modal.** Pass the updated movement and the banner goes away. Received,

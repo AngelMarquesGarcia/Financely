@@ -21,11 +21,25 @@ function latestTranscript() {
     .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
 }
 
+/**
+ * A message sent while Claude was working isn't saved as a user entry but as a queued one. Notifications and other
+ * sessions' messages are queued too: their origin says so.
+ */
+function isQueuedByUser(entry) {
+  const queued = entry.type === 'attachment' ? entry.attachment : null;
+  return (
+    queued?.type === 'queued_command' &&
+    !queued.isMeta &&
+    (queued.origin?.kind ?? 'human') === 'human'
+  );
+}
+
 /** What a user entry says, or '' when it's a tool's result, a notification or a skill's text. */
 function textOf(entry) {
-  if (entry.type !== 'user' || entry.isMeta || entry.isSidechain || entry.isCompactSummary)
-    return '';
-  const content = entry.message?.content;
+  const queued = isQueuedByUser(entry);
+  if (!queued && entry.type !== 'user') return '';
+  if (entry.isMeta || entry.isSidechain || entry.isCompactSummary) return '';
+  const content = queued ? entry.attachment.prompt : entry.message?.content;
   const parts =
     typeof content === 'string'
       ? [content]

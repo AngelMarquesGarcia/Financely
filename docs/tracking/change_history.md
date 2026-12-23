@@ -930,7 +930,7 @@ La documentación había crecido sin un criterio claro: la misma información es
 
 ---
 
-## 16/12/2026 – 22/12/2026
+## 16/12/2026 – 23/12/2026
 
 ### Nuevo aspecto del dashboard (primera parte) y detalle de movimiento
 
@@ -948,3 +948,4 @@ El dashboard pasa al nuevo estilo (Café y Neon, spartan y los overlays comparti
 - **Cierre:** los botones de texto de provisionales y próximos quedan como opción del componente (`compact`), sin la casilla que servía para compararlos. Las tarjetas de cifras, la tabla de sobres y esa lista tienen documento de uso (`dashboard-cards.md`) y página de prueba común (`/test/dashboard-cards`, antes `/test/stat-card`). Al probar con pocos datos en la aplicación, el eje de las barras contaba medios movimientos: ahora los pasos son de al menos un movimiento o un euro. Un movimiento dividido cuenta en cada uno de sus sobres, también en el total de la barra (`DEC-45`). Confirmar, cancelar, recibir y omitir avisan con un toast al guardarse, y la tabla de sobres cede algo de ancho a esa lista.
 - **Encontrado por el camino:** pulsar Intro sobre una fila provisional abría el detalle y, con la misma tecla, lo confirmaba, porque el foco pasa al botón de confirmar. Corregido. Editar un provisional debería confirmarlo, y los próximos no muestran las etiquetas que heredarían: anotados para revisar.
 - **`/close` relee la conversación:** al llenarse el contexto de una sesión larga, la conversación se resume y lo que solo se dijo en el chat puede perderse. La conversación guardada sigue entera, así que `/close` relee ahora todos los mensajes del usuario (con un script) y comprueba que cada petición está hecha o anotada. Al probarlo en esta sesión salieron seis puntos sin anotar para el orquestador.
+- **Revisión (23/12/2026):** la hace la sesión orquestadora, con el dashboard en un navegador y datos inventados. Corregido: los grupos ocultados con la leyenda pulsable seguían sin contar en los totales al cambiar de leyenda; en las barras, ocultar un grupo dejaba el resto flotando sobre el eje; pulsar Intro dos veces, o mantenerlo, sobre una fila provisional la confirmaba sin leerla (el detalle se abre ahora con el foco en el propio modal); y el script de `/close` no leía los mensajes escritos mientras Claude trabajaba. Queda pendiente que las cifras del mes cuenten los movimientos que la tabla muestra en gris (`KI-25`).

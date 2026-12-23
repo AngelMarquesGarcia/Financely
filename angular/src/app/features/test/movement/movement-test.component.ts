@@ -421,7 +421,7 @@ export class MovementTestComponent {
 
   protected openDetail(id: number): void {
     this.openedId.set(id);
-    this.dialog.open(this.detail());
+    this.dialog.open(this.detail(), undefined, undefined, { autoFocus: 'dialog' });
   }
 
   protected change(id: number, changes: Partial<MovementT>): void {

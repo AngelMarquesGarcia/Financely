@@ -79,6 +79,10 @@ let descriptionSeq = 0;
     '[style.--brand-text]': 'brandText()',
   },
   styles: `
+    /* The dialog around the modal can have the focus (autoFocus: 'dialog'): no square outline then. */
+    cdk-dialog-container:has(app-modal) {
+      outline: none;
+    }
     app-modal.mf {
       --mf-color: var(--modal-color, var(--brand));
       --mf-color-foreground: var(--modal-color-foreground, var(--brand-foreground));

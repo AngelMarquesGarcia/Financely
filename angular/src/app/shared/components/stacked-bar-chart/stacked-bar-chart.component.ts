@@ -136,7 +136,10 @@ export class StackedBarChartComponent {
     const look = this.look();
     const { periods, groups, max } = this.data();
     const months = periods.map((p) => p.label);
-    const visible = new Set(this.visible());
+    // Only the clickable legend shows what's hidden and can bring it back: with any other, all are shown.
+    const visible = new Set(
+      look.legend === 'interactive' ? this.visible() : groups.map((g) => g.key),
+    );
     const rows: BarRow[] = groups.flatMap((g) =>
       months.map((month, i) => ({
         month,
@@ -167,7 +170,7 @@ export class StackedBarChartComponent {
     // Scales are passed built: from a function, TanStack would work out their domain itself.
     const definition = defineChart({
       marks: [
-        barY(rows, {
+        barY(shownRows, {
           id: 'bars',
           x: 'month',
           y: 'value',
