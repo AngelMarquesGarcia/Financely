@@ -48,8 +48,8 @@ The line between the two is the current task's context, not when the work happen
 ### Who writes to next-steps and known-issues?
 
 The orchestrator session (`methodology.md`, _Sessions_). In a work session, anything meant for either
-goes to `current-work.md` first, under _For next-steps_ or _For known-issues_. It's reviewed with the
-user at the close and passed on in the session's report; the orchestrator then adds what was
+goes to `current-work.md` first, under _For next-steps_ or _For known-issues_. It's passed on in the
+session's report; the user decides each item in the review, and the orchestrator adds what was
 approved.
 
 ---
@@ -105,7 +105,8 @@ instead of repeating the reasons.
 - **_Main_ or _Minor_:** an entry of its own if the reasons or the alternatives need explaining; a row
   in the _Minor_ table if the reason fits in a line.
 - **When:** while a decision is being worked on, it's in the task's spec or in `current-work.md`. It's
-  added here once it's firm: when the spec is agreed, or at the close of the session.
+  added here once it's firm: when the spec is agreed, or in the review of the session
+  (`/review-session`).
 - **Entries aren't rewritten** when a decision changes: a new one supersedes it. Ids aren't reused.
 - **The rest of the docs** say what's true now, with the id: "an envelope in use can't be deleted
   (`DEC-23`)".
@@ -179,12 +180,13 @@ found during it that are to be fixed before the session closes.
 - Holds a summary of the task, notes and comments on it, the tasks linked to it, and the gaps, bugs
   and small issues found during the session that we mean to address in it. A detached task goes here
   only if the user agrees to take it up this session (_Current work or next steps?_ above).
-- **Closing a session:** anything still open is listed to the user, who decides for each: fix it
-  before closing, or pass it on to `known-issues.md` or `next-steps.md`. Nothing is moved without
-  asking.
+- **Closing a session:** what's left of the task is listed to the user, who decides each item. What's meant
+  for `known-issues.md`, `next-steps.md` or `decisions.md` goes to the report, to be decided in the
+  review.
 - _Decisions_ holds what's decided along the way until it's in the doc it belongs to; `/close` checks
   that none is left behind.
-- _For next-steps_ and _For known-issues_ hold what's meant for those docs until the close. Added
+- _For next-steps_, _For known-issues_ and _For decisions_ hold what's meant for those docs until the
+  review. Added
   only when there's something to put in them.
 - The user may edit it too: it's a reference that survives the conversation, so deferred tasks
   aren't lost.

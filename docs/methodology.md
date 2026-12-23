@@ -23,16 +23,16 @@ They take turns; they don't work at the same time.
 2. The user opens a work session, which reads the brief, does the task and commits it. `/start`.
 3. Closing, the work session writes its report, `docs/temp/report-<task>.md`: what was done, the
    decisions taken, how it was tested, doubts, and what it found for next-steps and known-issues.
-   `/close`.
+   It's the last thing in that conversation: if anything is still open, the session says so and
+   waits; the report is written once nothing is, and isn't changed afterwards. `/close`.
 4. The orchestrator reviews the work, updates the tracking docs, deletes the brief and the report,
    and empties `current-work.md`. It also goes through what the report says about the workflow, and
    the user decides what changes here or in the skills. `/review-session`. Then back to 1.
 
-|             | Orchestrator                                                 | Work session                                                          |
-| ----------- | ------------------------------------------------------------ | --------------------------------------------------------------------- |
-| **Writes**  | `next-steps.md`, `known-issues.md`, the docs' order, briefs  | Code, specs and usage docs, `current-work.md`, change history, report |
-| **Both**    | `decisions.md`, each for the decisions taken in it           |                                                                       |
-| **Commits** | Its docs, only while no work session has uncommitted changes | Its own work                                                          |
+|             | Orchestrator                                                                | Work session                                                          |
+| ----------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Writes**  | `next-steps.md`, `known-issues.md`, `decisions.md`, the docs' order, briefs | Code, specs and usage docs, `current-work.md`, change history, report |
+| **Commits** | Its docs, only while no work session has uncommitted changes                | Its own work                                                          |
 
 - **The review is a real check,** not a read of the report: the implementation and its docs against
   the rest of the project, the test suites, the feature running in the app, and a search for errors,
@@ -40,8 +40,9 @@ They take turns; they don't work at the same time.
 - **Between a brief and its report, the orchestrator doesn't touch code or specs.** Once it has the
   report, it fixes the minor issues it finds only if the user asks; anything bigger becomes a task.
 - **A work session doesn't write to `next-steps.md` or `known-issues.md`.** What it finds goes to
-  current-work (_For next-steps_, _For known-issues_), is reviewed with the user at the close and
-  copied to the report. The orchestrator applies what was approved.
+  current-work (_For next-steps_, _For known-issues_), and is copied to the report. The user decides
+  each item in the review, and the orchestrator applies it. The same goes for `decisions.md` (_For
+  decisions_), except the decisions of a spec, which are added when it's agreed.
 - **The orchestrator's memory is the docs, not its conversation,** which gets summarised as it
   grows. It must be possible to start a new one at any time from the docs and `docs/temp/`.
 - **Nothing is carried by hand:** the sessions share the folder, so the user only says which file to

@@ -988,10 +988,10 @@ Whole-database backup/restore, plus two **dev/testing-only** actions. `dropAllTa
   time; nothing confirmed is in the future. It ends with the periodic catch-up, so this month's
   tentative movements are there without a restart.
 - **Returns:** `Promise<void>`.
-- **Errors:** `DUPLICATE` — it's already there (or a category, tag, envelope… with one of its names is).
-  Nothing is written.
-- **Note:** Meant for an empty database: call `dropAllTables()` first. Existing data can make it
-  fail with any other rule's code.
+- **Errors:** `DUPLICATE` — the database isn't empty: it has a movement (the example data's included), a
+  budget in the default envelope, or a category, tag, envelope… with one of its names. Nothing is
+  written.
+- **Note:** Only for an empty database: call `dropAllTables()` first.
 
 ---
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -14,10 +14,12 @@ jest.mock('electron', () => ({
   app: { getPath: jest.fn().mockReturnValue(tmpDir) },
 }));
 
+import { Envelope } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
 import { yearMonthOf } from '@shared/year-month';
 import { DatabaseService } from '../../repository/database.service';
 import { accountService } from '../../services/account.service';
+import { categoryService } from '../../services/category.service';
 import { compoundMovementService } from '../../services/compound-movement.service';
 import { envelopeService } from '../../services/envelope.service';
 import { seedExampleData } from '../../services/example-data.service';
@@ -190,5 +192,42 @@ describe.each(DATES)('seedExampleData() on %s', (_name, now) => {
     const db = DatabaseService.getInstance();
     expect(() => db.transaction(seedExampleData)).toThrow(AppErrorCode.DUPLICATE);
     expect(movements()).toHaveLength(before);
+  });
+});
+
+describe('seedExampleData() over existing data', () => {
+  const db = DatabaseService.getInstance();
+  const defaultEnvelope = () => envelopeService.getAll().find((e) => e.isDefault)!;
+  beforeEach(() => {
+    db.dropAllTables();
+    db.migrate();
+  });
+
+  // Names the example data doesn't use, so nothing else would stop it.
+  it("is refused when there's a movement", () => {
+    const { id, accountId } = defaultEnvelope();
+    const category = Number(categoryService.create('Comida', '#ef4444', '🍕'));
+    movementService.create(
+      accountId,
+      'Pan',
+      null,
+      500,
+      false,
+      new Date(),
+      category,
+      new Map([[id, 500]]),
+      null,
+      false,
+    );
+    expect(() => db.transaction(seedExampleData)).toThrow(AppErrorCode.DUPLICATE);
+    expect(movementService.getAll().map((m) => m.name)).toEqual(['Pan']);
+    expect(defaultEnvelope().budgetCents).toBeNull();
+  });
+
+  it('is refused when the default envelope has a budget, and keeps it', () => {
+    envelopeService.update(Envelope.from({ ...defaultEnvelope(), budgetCents: 12_345 }));
+    expect(() => db.transaction(seedExampleData)).toThrow(AppErrorCode.DUPLICATE);
+    expect(defaultEnvelope().budgetCents).toBe(12_345);
+    expect(movementService.getAll()).toEqual([]);
   });
 });

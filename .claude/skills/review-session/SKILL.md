@@ -32,7 +32,7 @@ Confirm each finding before reporting it: reproduce it, or follow the code to th
 1. **Verdict:** ready, ready after fixes, or needs another session.
 2. **Findings** by severity, each with its `file:line`, what goes wrong and when, and a suggested fix.
 3. **What was checked** and how, and what wasn't.
-4. **From the report:** its doubts, and each item meant for next-steps or known-issues, with a recommendation (add, change, drop).
+4. **From the report:** its doubts, and each item meant for next-steps, known-issues or `decisions.md`, with a recommendation (add, change, drop). The work session hasn't asked the user about them.
 5. **The workflow:** each of its notes, plus what this session noticed, with a recommendation. What the user agrees to is written in `docs/methodology.md` and the skills in step 4.
 
 Then wait. Fix only what the user asks for, and only minor issues, on the same branch; anything bigger becomes a task.
@@ -43,7 +43,7 @@ If the user applies a finding with its button, answer in one line, unless someth
 
 With the user's approval of the items:
 
-1. Add them to `next-steps.md` and `known-issues.md` (next free `KI-n`), and remove what this task solved.
+1. Add them to `next-steps.md`, `known-issues.md` (next free `KI-n`) and `decisions.md` (next free `DEC-n`), and remove what this task solved.
 2. Update _Order_, and write the workflow changes the user agreed to in `docs/methodology.md` and the skills (and `docs/skills.md`).
 3. `/commit`, on the task's branch if it has one, so it goes in the same merge.
 4. Delete the brief and the report. They're gitignored, so they can't be recovered: first make sure everything in them that still matters is in the docs. If the brief has _Parts_ left to do, keep it and delete only the report.

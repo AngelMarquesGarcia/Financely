@@ -1,4 +1,5 @@
 import { Account, Envelope } from '@shared/domain';
+import { AppError, AppErrorCode } from '@shared/error-codes';
 import type { NewCompoundFields, YearMonth } from '@shared/types';
 import { yearMonthOf } from '@shared/year-month';
 import { accountService } from './account.service';
@@ -20,8 +21,9 @@ import { transferService } from './transfer.service';
  *   file sits above all of them: none may import it.
  * - Nothing confirmed is in the future: what this month hasn't reached yet is dated today, so every
  *   kind shows even on the 1st.
- * - Meant for an empty database. Run twice, it's refused (`DUPLICATE`, the category names); run it in
- *   a transaction, as the IPC wrapper does, so a refusal leaves nothing behind.
+ * - Only for an empty database: refused (`DUPLICATE`) over existing data, this one included, so it
+ *   never mixes with the user's or changes their default envelope. Run it in a transaction, as the
+ *   IPC wrapper does, so a later refusal leaves nothing behind either.
  */
 
 /** Months relative to this one: 0 is this month, -1 the last. */
@@ -46,6 +48,7 @@ interface Entry {
 }
 
 export function seedExampleData(): void {
+  assertNoData();
   const today = startOfDay(new Date());
   const monthAt = (offset: number): YearMonth =>
     yearMonthOf(new Date(today.getFullYear(), today.getMonth() + offset, 1));
@@ -612,6 +615,15 @@ export function seedExampleData(): void {
   periodSummaryService.getAll();
   periodicMovementService.generateDueForAll();
   periodSummaryService.getAll();
+}
+
+/** Movements, or a budget in the default envelope (the seed sets one): something would be mixed or lost. */
+function assertNoData(): void {
+  const hasBudget = envelopeService.getAll().some((e) => e.isDefault && e.budgetCents != null);
+  if (!hasBudget && movementService.getAll().length === 0) return;
+  throw new AppError(AppErrorCode.DUPLICATE, {
+    message: 'the example data needs an empty database (dropAllTables first)',
+  });
 }
 
 function startOfDay(date: Date): Date {

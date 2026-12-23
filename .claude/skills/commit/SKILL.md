@@ -25,7 +25,7 @@ If one is behind, update it and show the user what changed before committing. Do
 - **Already staged:** run `git diff --cached --stat` first. The user also works in GitHub Desktop, which stages files; don't sweep those in without asking.
 - **Stage by name,** never `git add -A` or `git add .`. Unrelated changes go in separate commits; if a file mixes two, stage only its part. If a change isn't yours and you don't know what it is, ask.
 - **Never:** `resources/personal/` (real personal data), `.env` files, credentials, or anything gitignored.
-- **Tracking:** the orchestrator updates `next-steps.md` first. A work session doesn't touch it, and checks that what it found is in `current-work.md`.
+- **Tracking:** the orchestrator updates `next-steps.md` first. A work session doesn't touch it, and checks that what it found is in `current-work.md`. If this is the task's last commit, write its change history entry first (`/close`, step 3), so it goes in it.
 
 ## 3. Message
 

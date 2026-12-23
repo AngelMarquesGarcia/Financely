@@ -23,7 +23,7 @@ runs the same command.
 ## What it is
 
 The real backend on plain Node: the same handlers, services, rules and SQL, so there's nothing to keep
-in step with it. A hand-written copy would have to repeat every rule and the summaries' calculations.
+in step with it (`DEC-46`).
 `electron/stand-in/` only replaces what Electron provides:
 
 | File                  | What it does                                                                                                     |

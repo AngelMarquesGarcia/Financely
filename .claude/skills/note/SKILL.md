@@ -21,10 +21,10 @@ The criteria, with examples, are in `docs/docs-guide.md` (_Where does it go?_ an
 | A detached task, for later                      | `docs/tracking/next-steps.md`                                                                                                                                  |
 | Detached but small                              | Ask: take it now (`current-work.md`) or leave it (`next-steps.md`)                                                                                             |
 | A pitfall of a shared area                      | That area's usage doc                                                                                                                                          |
-| A decision on the current task, with its reason | Its spec, if it has one; otherwise `current-work.md`, _Decisions_. The ones worth explaining reach `docs/decisions.md` when the spec is agreed or at the close |
+| A decision on the current task, with its reason | Its spec, if it has one; otherwise `current-work.md`, _Decisions_. The ones worth explaining reach `docs/decisions.md` when the spec is agreed or in the review |
 | A decision that doesn't belong to any task      | `docs/decisions.md`, if it passes its test (`docs/docs-guide.md`)                                                                                              |
 
-**In a work session,** what's meant for known-issues or next-steps waits in `current-work.md`, under _For known-issues_ or _For next-steps_ (create the section if it isn't there). Only the orchestrator writes to those two.
+**In a work session,** what's meant for known-issues or next-steps waits in `current-work.md`, under _For known-issues_ or _For next-steps_ (and a decision for `decisions.md`, under _For decisions_; create the section if it isn't there). Only the orchestrator writes to those two.
 
 ## How
 

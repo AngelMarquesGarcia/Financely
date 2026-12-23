@@ -30,6 +30,8 @@ Add one or two alternatives, a line each. Then wait for the user.
 
 Read the docs and look at the code the task touches. A brief built from next-steps alone repeats whatever is out of date there. If something turns out different from what was agreed, go back to the user.
 
+If the task depends on something uncertain (whether a library can do it, whether two pieces fit), try it first, quickly and outside the project (the scratchpad). The brief says what was tried, and what wasn't.
+
 ## 3. Branch
 
 Suggest one when the task will take many commits or might be dropped halfway; a small fix doesn't need it. If the user wants it, check that the working tree is clean, then:

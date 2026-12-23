@@ -10,11 +10,18 @@ disable-model-invocation: true
 
 Afterwards this conversation is gone for practical purposes: whatever isn't in the docs, the commits or the report is lost.
 
+**It's the last thing in the conversation.** The user shouldn't have to write anything after it, unless the task is reopened later. So the report comes only once nothing is open, and it's final: it's never edited afterwards.
+
+- **Something is open** (something left of the task without a decision, a failing check, a commit not answered): say so explicitly, first thing in the answer (**"Can't close yet"** and the list), ask what's needed, and stop. Don't write the report. When the user answers, go on from there.
+- **Nothing is open:** do every step and finish as in step 6.
+
 In the orchestrator there's no report to write: check that everything that matters is in the docs, offer to commit them, and stop.
 
 ## 1. What's still open
 
-Read `docs/tracking/current-work.md` (or the one this session uses), `git status` and the brief's _Done when_. List everything open and, for each, recommend one: fix it now, pass it to known-issues, pass it to next-steps, or drop it. **The user decides each one; nothing is moved without asking.**
+Read `docs/tracking/current-work.md` (or the one this session uses), `git status` and the brief's _Done when_. What's left to do in this task is open: list it and, for each, recommend one: finish it now, leave it for later, or drop it. **The user decides each one.**
+
+**What's meant for next-steps, known-issues or `decisions.md` isn't open:** gather it in `current-work.md` (_For next-steps_, _For known-issues_, _For decisions_), with a recommendation, without asking. The user decides those once, with the orchestrator, in the review.
 
 **Read back every message of the user,** so nothing they asked for or said is dropped. Don't trust memory: a long conversation gets summarised, but its saved transcript is whole.
 
@@ -22,9 +29,9 @@ Read `docs/tracking/current-work.md` (or the one this session uses), `git status
 node .claude/skills/close/scripts/user-messages.mjs
 ```
 
-Check that the first message is this session's; if it isn't, pass the right file. If the output is cut, save it to the scratchpad and read it in parts. For each request, idea, "for now" or "later" in them, make sure it's done, or written where the orchestrator will find it (`current-work.md`, _For next-steps_ or _For known-issues_; a decision or a usage doc isn't enough). List the ones that weren't. It doesn't cover what only Claude said: add what you remember.
+Check that the first message is this session's; if it isn't, pass the right file. If the output is cut, save it to the scratchpad and read it in parts. For each request, idea, "for now" or "later" in them, make sure it's done, or written where the orchestrator will find it (`current-work.md`, _For next-steps_, _For known-issues_ or _For decisions_; a decision or a usage doc isn't enough). List the ones that weren't. It doesn't cover what only Claude said: add what you remember.
 
-Check also that each entry under _Decisions_ is in the doc it belongs to: what's true now, in the functional doc; why, in `docs/decisions.md` if someone might later question it. Propose those entries to the user, main or minor, and leave the trivial ones out. If the task had a spec, its status too (_Implemented_, if it's all built).
+Check also that each entry under _Decisions_ is in the doc it belongs to: what's true now, in the functional doc; why, in `docs/decisions.md` if someone might later question it. Put those under _For decisions_, main or minor, and leave the trivial ones out. If the task had a spec, its status too (_Implemented_, if it's all built).
 
 ## 2. Check
 
@@ -44,9 +51,11 @@ Show the entry to the user before committing.
 
 ## 4. Commit
 
-Offer it, and use `/commit` if the user agrees. If they don't, the report says what's uncommitted.
+The change history entry goes in it, so it's always written first. Offer it, and use `/commit` if the user agrees. Wait for the answer and for the commit to finish before the report. If they don't want it, the report says what's uncommitted.
 
 ## 5. Report
+
+Only with everything above closed. Write it once, complete: nothing in it may be waiting for an answer.
 
 `docs/temp/report-<task>.md`, for a reader who wasn't here:
 
@@ -61,7 +70,7 @@ Each point of the brief's _Done when_, and how it was checked.
 
 ## Decisions
 
-Those taken during the work: the ids of the ones in `decisions.md`, and the rest with their reason. First, any that differs from the brief.
+Those taken during the work, with their reason. First, any that differs from the brief. Say which ones are proposed for `decisions.md`, main or minor.
 
 ## Tested
 
@@ -75,7 +84,7 @@ Where a reviewer should look hardest, and why.
 
 ## For known-issues
 
-Only what the user approved in step 1.
+Everything gathered in `current-work.md`, each with a recommendation. The orchestrator goes through them with the user.
 
 ## The workflow
 
@@ -90,4 +99,4 @@ Be frank in _Doubts_ and in what wasn't tested: the review is aimed with them.
 
 ## 6. Finish
 
-Delete the plan file if it has been carried out (ask first if any step is unticked). Tick what's done in `current-work.md`, and in the brief's _Parts_ if it has them. Don't clear `current-work.md`: the orchestrator does, once it has moved what's in it. Tell the user to go back to the orchestrator and type `/review-session report-<task>.md`, or, if this came from a handoff, to the session that's waiting.
+Delete the plan file if it has been carried out (ask first if any step is unticked). Tick what's done in `current-work.md`, and in the brief's _Parts_ if it has them. Don't clear `current-work.md`: the orchestrator does, once it has moved what's in it. The last message asks nothing. Its _What I need from you_ is only: "Nothing in this session. Go to the orchestrator and type `/review-session report-<task>.md`", or, if this came from a handoff, to go back to the session that's waiting.

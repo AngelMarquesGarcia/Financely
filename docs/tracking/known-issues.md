@@ -33,8 +33,7 @@ already solved or built were removed.
   (two expenses of 100 in January and one in February leave February at −200 instead of −300), and so
   does the periodic catch-up at startup when it generates two months at once. The wrong balance stays
   until something touches that month again or the app is restarted (startup recalculates every
-  summary). The example data shows it right after seeding and reloading: December 2026 comes out €270
-  too high, until a restart (once it took two: after the first it was still too high).
+  summary; once it took two restarts). The example data avoids it by recalculating before each month.
 - `KI-2` **After the rework: the app left open past the end of a month gets no rows for the new month**
   until the next startup (`functional/backend/period-summaries.md`, _Rework ideas_). Low priority, low
   impact; accepted for now. If it's ever needed: a main-process timer for the 1st plus Electron's
@@ -130,12 +129,9 @@ Accepted edge cases; not to be fixed.
 
 ## Testing
 
-- `KI-29` **`npm run start:sandbox` crashes when `sandbox/` doesn't exist** (first run, or after `sandbox:reset`):
-  "Cannot open database because the directory does not exist". `electron/config/sandbox.ts` sets the path, but nothing
-  creates the folder. Meanwhile, create it by hand.
 - `KI-21` **The Playwright CRUD test is disabled.** `smoke-crud.spec.ts` is marked `test.fixme`. The
-  real fix is running Playwright against the full Electron app, or mocking the `contextBridge` in
-  Playwright's setup for the `ng serve` context. (From the July change history.)
+  tests in `e2e/` are for the old frontend's pages. New ones can run against `npm run start:browser`, which
+  has the real backend and example data (`functional/shared/stand-in-backend.md`), with no mocks.
 
 ---
 
