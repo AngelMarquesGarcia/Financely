@@ -10,7 +10,7 @@
 
 Handler → service → repository; nothing skips a layer or goes back up (only the `db:` and `dev:` channels talk to `DatabaseService` directly).
 
-- **`ipc/`:** thin. Registers with `handle()` (never `ipcMain.handle`), checks the ids it receives (`validId`) and that they exist (`existing`), turns wire types into domain classes, calls one service. Channel names only in `channels.ts`.
+- **`ipc/`:** thin. Registers with `handle()` (never `ipcMain.handle`), checks the ids it receives (`validId`) and that they exist (`existing`), turns wire types into domain classes, calls one service. Channel names only in `channels.ts`; a new handler file goes in `register-handlers.ts`.
 - **`services/`:** the rules. Check everything they can before writing, with the code and the field (`checks.ts`), and throw `AppError`.
 - **`repository/`:** all the SQL, and the Date ↔ ISO conversion (`date-utils.ts`). Re-checks the sets of rows it writes (below).
 
@@ -43,5 +43,7 @@ Mandatory, in the same commit as the change:
 The engine has known bugs and a rework pending. Read `period-summaries.md` before touching it or relying on it.
 
 ## Tests
+
+**In a plain browser:** `npm run start:browser` runs this backend on Node (`docs/functional/shared/stand-in-backend.md`). Something new used from `electron` also goes in `stand-in/electron-server.ts`.
 
 `npm --prefix electron run test` and `npm --prefix electron run type-check`. Service tests use a real database: `better-sqlite3` is mocked globally, so start the file with `jest.unmock('better-sqlite3')`, as the existing ones do.

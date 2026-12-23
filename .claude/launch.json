@@ -4,7 +4,7 @@
     {
       "name": "angular-preview-4300",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "angular", "run", "start", "--", "--port", "4300"],
+      "runtimeArgs": ["run", "start:browser"],
       "port": 4300
     }
   ]

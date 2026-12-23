@@ -2,19 +2,7 @@
 // must be set before any of them is.
 import './config/sandbox';
 import { DatabaseService } from './repository/database.service';
-import { registerMovementHandlers } from './ipc/movements.handler';
-import { registerPeriodicMovementHandlers } from './ipc/periodic-movements.handler';
-import { registerTransferHandlers } from './ipc/transfers.handler';
-import { registerCompoundMovementHandlers } from './ipc/compound-movements.handler';
-import { registerCategoryHandlers } from './ipc/categories.handler';
-import { registerAccountHandlers } from './ipc/accounts.handler';
-import { registerEnvelopeHandlers } from './ipc/envelopes.handler';
-import { registerTagHandlers } from './ipc/tags.handler';
-import { registerSettingsHandlers } from './ipc/settings.handler';
-import { registerPeriodSummaryHandlers } from './ipc/period-summaries.handler';
-import { registerImportExportHandlers } from './ipc/import-export.handler';
-import { registerDatabaseHandlers } from './ipc/database.handler';
-import { registerDevHandlers } from './ipc/dev.handler';
+import { registerHandlers } from './ipc/register-handlers';
 import { periodSummaryService } from './services/period-summary.service';
 import { PATHS } from './config/paths';
 import { getStartURL } from './config/environment';
@@ -69,19 +57,7 @@ function failStartup(error: unknown): void {
 
 function start(): void {
   log.info(`Financely ${app.getVersion()} starting`);
-  registerMovementHandlers();
-  registerPeriodicMovementHandlers();
-  registerTransferHandlers();
-  registerCompoundMovementHandlers();
-  registerCategoryHandlers();
-  registerAccountHandlers();
-  registerEnvelopeHandlers();
-  registerTagHandlers();
-  registerSettingsHandlers();
-  registerPeriodSummaryHandlers();
-  registerImportExportHandlers();
-  registerDatabaseHandlers();
-  if (!app.isPackaged) registerDevHandlers();
+  registerHandlers({ dev: !app.isPackaged });
   createWindow();
 }
 

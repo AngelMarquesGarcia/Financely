@@ -1,10 +1,11 @@
 {
   "name": "financely_renderer_process",
-  "version": "0.0.84",
+  "version": "0.0.85",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "start:dev": "ng serve -c development",
+    "start:browser": "ng serve -c stand-in",
     "build": "ng build --base-href ./",
     "build:dev": "npm run build -- -c development",
     "build:prod": "npm run build -- -c production",

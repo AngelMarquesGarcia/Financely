@@ -47,16 +47,17 @@ export function registerDevHandlers(): void {
         case 'db-rule':
           DatabaseService.getInstance().transaction(() => {
             const db = DatabaseService.getInstance().db;
-            const row = db
-              .prepare(`SELECT id, account_id AS accountId FROM ${tables.movements} LIMIT 1`)
-              .get() as { id: number; accountId: number } | undefined;
+            const row = db.prepare(`SELECT id FROM ${tables.movements} LIMIT 1`).get() as
+              | { id: number }
+              | undefined;
             if (!row) {
               throw new AppError(AppErrorCode.INTEGRITY_CHECK_FAILED, {
                 message: 'test: no movement to try the trigger on',
               });
             }
             db.prepare(`UPDATE ${tables.movements} SET account_id = ? WHERE id = ?`).run(
-              row.accountId + 1,
+              // An account that doesn't exist: with a real one, another rule may refuse it first.
+              0,
               row.id,
             );
             throw new Error('Test: the trigger let the update through (rolled back)');

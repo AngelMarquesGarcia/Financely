@@ -17,7 +17,8 @@
     "preload.ts",
     "ipc/**/*.ts",
     "services/**/*.ts",
-    "repository/**/*.ts"
+    "repository/**/*.ts",
+    "stand-in/**/*.ts"
   ],
   "exclude": [
     "node_modules",

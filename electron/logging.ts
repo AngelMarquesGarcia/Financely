@@ -99,7 +99,8 @@ export function initLogging(config: LogConfig): void {
     log.transports.file.level = false;
   }
   // Sends main entries to the renderer, for electron-log/renderer's console; we don't use it.
-  log.transports.ipc.level = false;
+  // Absent outside Electron (the stand-in backend).
+  if (log.transports.ipc) log.transports.ipc.level = false;
 
   log.errorHandler.startCatching({ showDialog: false });
   log.eventLogger.startLogging({ scope: 'electron' });

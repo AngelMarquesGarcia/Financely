@@ -45,6 +45,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `communication-flow.md`      | Step by step (and as a sequence diagram), what happens when the renderer calls the backend                                                                    |
 | `error-handling.md`          | How errors travel from backend to user: result shape, severity, who catches what, possible notices                                                            |
 | `logging.md`                 | How the app logs: outputs, flags, format, levels, error faults, which errors get recorded, the loggers                                                        |
+| `stand-in-backend.md`        | The real backend in a plain browser, with example data: how to start it, how it works, how it differs from the app                                            |
 | **tracking/**                |                                                                                                                                                               |
 | `change_history.md`          | History of the work: what was done, when and how it came about; one entry per unit of work, append-only (Spanish; the diary for the report)                   |
 | `before_report/`             | Setup sources, similar apps and visual references: for inspiration and for writing the report                                                                 |
@@ -150,6 +151,7 @@ Angular 22, **standalone components only** (no NgModule), Tailwind 4 and spartan
 electron/
 ├── ipc/
 │   ├── channels.ts                       # IPC channel name constants
+│   ├── register-handlers.ts              # Registers them all, for main.ts and the stand-in backend
 │   ├── ipc-utils.ts                      # handle(): registers handlers, wraps results in IpcResult
 │   ├── movements.handler.ts
 │   ├── categories.handler.ts
@@ -217,6 +219,7 @@ electron/
 ├── config/
 │   ├── environment.ts
 │   └── paths.ts
+├── stand-in/                             # DEV: this backend on plain Node, for a browser (functional/shared/stand-in-backend.md)
 ├── constants.ts                          # Table name constants (tables object)
 ├── logging.ts                            # Logging: flags (readLogConfig), electron-log setup, the main Logger
 ├── log-format.ts                         # How stacks and errors (with causes) are written to the log
@@ -232,13 +235,13 @@ The main process is bundled by **esbuild**, not `tsc` — TypeScript here is typ
 
 **Where to put new things:**
 
-| What                       | Where                                                               |
-| -------------------------- | ------------------------------------------------------------------- |
-| New IPC channel            | Add to `ipc/channels.ts`                                            |
-| New IPC handler            | `ipc/<feature>.handler.ts`                                          |
-| Business logic / DB access | `services/<feature>.service.ts`                                     |
-| Backend test               | `__tests__/services/<name>.test.ts` (IPC wrapper: `__tests__/ipc/`) |
-| Backend test mock          | `__tests__/mocks/`                                                  |
+| What                       | Where                                                                |
+| -------------------------- | -------------------------------------------------------------------- |
+| New IPC channel            | Add to `ipc/channels.ts`                                             |
+| New IPC handler            | `ipc/<feature>.handler.ts`, registered in `ipc/register-handlers.ts` |
+| Business logic / DB access | `services/<feature>.service.ts`                                      |
+| Backend test               | `__tests__/services/<name>.test.ts` (IPC wrapper: `__tests__/ipc/`)  |
+| Backend test mock          | `__tests__/mocks/`                                                   |
 
 ### `shared/` — Shared types
 
@@ -324,41 +327,44 @@ Husky's `prepare` script wires up Git hooks automatically on `npm install` in th
 
 ### Root (orchestration)
 
-| Script                               | What it does                                                          |
-| ------------------------------------ | --------------------------------------------------------------------- |
-| `npm start`                          | Compile Electron, then run Angular dev server + Electron in parallel  |
-| `npm run start:old`                  | Same, with the old frontend (`angular_old/`)                          |
-| `npm run start:local`                | Compile both, then start Electron pointing at the local file:// build |
-| `npm run start:electron-local`       | Same as above but skips recompiling Electron                          |
-| `npm run start:sandbox`              | Like `npm start`, on a throwaway database in `sandbox/` (gitignored)  |
-| `npm run sandbox:reset`              | Delete `sandbox/`, so the next sandbox run starts empty               |
-| `npm run compile`                    | Build Angular (dev) + Electron                                        |
-| `npm run compile:angular`            | Only Angular dev build                                                |
-| `npm run compile:electron`           | Only esbuild for the main process                                     |
-| `npm run compile-and-build`          | `compile` + run electron-builder (installer)                          |
-| `npm test`                           | Run Angular unit tests + Electron unit tests                          |
-| `npm run test:all`                   | Above + Playwright E2E                                                |
-| `npm run e2e`                        | Playwright only                                                       |
-| `npm run e2e:ui` / `e2e:debug`       | Playwright in UI / debug mode                                         |
-| `npm run lint`                       | ESLint over the whole repo                                            |
-| `npm run lint:angular` / `:electron` | Scoped ESLint                                                         |
-| `npm run lint:fix`                   | ESLint with `--fix`                                                   |
-| `npm run format` / `format:check`    | Prettier write / check                                                |
-| `npm run install:all`                | `npm install` in the root, `angular/` and `electron/`                 |
-| `npm run rebuild`                    | Rebuild `better-sqlite3` against Electron (`@electron/rebuild`)       |
-| `npm run audit-fix:all`              | `npm audit fix` in all three                                          |
+| Script                                             | What it does                                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm start`                                        | Compile Electron, then run Angular dev server + Electron in parallel                                 |
+| `npm run start:old`                                | Same, with the old frontend (`angular_old/`)                                                         |
+| `npm run start:local`                              | Compile both, then start Electron pointing at the local file:// build                                |
+| `npm run start:electron-local`                     | Same as above but skips recompiling Electron                                                         |
+| `npm run start:sandbox`                            | Like `npm start`, on a throwaway database in `sandbox/` (gitignored)                                 |
+| `npm run start:browser`                            | The app in a plain browser on port 4300, with example data (`functional/shared/stand-in-backend.md`) |
+| `npm run start:stand-in` / `start:angular-browser` | The two halves of `start:browser`                                                                    |
+| `npm run sandbox:reset`                            | Delete `sandbox/`, so the next sandbox run starts empty                                              |
+| `npm run compile`                                  | Build Angular (dev) + Electron                                                                       |
+| `npm run compile:angular`                          | Only Angular dev build                                                                               |
+| `npm run compile:electron`                         | Only esbuild for the main process                                                                    |
+| `npm run compile-and-build`                        | `compile` + run electron-builder (installer)                                                         |
+| `npm test`                                         | Run Angular unit tests + Electron unit tests                                                         |
+| `npm run test:all`                                 | Above + Playwright E2E                                                                               |
+| `npm run e2e`                                      | Playwright only                                                                                      |
+| `npm run e2e:ui` / `e2e:debug`                     | Playwright in UI / debug mode                                                                        |
+| `npm run lint`                                     | ESLint over the whole repo                                                                           |
+| `npm run lint:angular` / `:electron`               | Scoped ESLint                                                                                        |
+| `npm run lint:fix`                                 | ESLint with `--fix`                                                                                  |
+| `npm run format` / `format:check`                  | Prettier write / check                                                                               |
+| `npm run install:all`                              | `npm install` in the root, `angular/` and `electron/`                                                |
+| `npm run rebuild`                                  | Rebuild `better-sqlite3` against Electron (`@electron/rebuild`)                                      |
+| `npm run audit-fix:all`                            | `npm audit fix` in all three                                                                         |
 
 ### `angular/` (renderer)
 
-| Script               | What it does                          |
-| -------------------- | ------------------------------------- |
-| `npm start`          | `ng serve` on port 4200               |
-| `npm run start:dev`  | `ng serve -c development`             |
-| `npm run build:dev`  | Dev build → `../dist/renderer`        |
-| `npm run build:prod` | Production build → `../dist/renderer` |
-| `npm test`           | Vitest in watch mode                  |
-| `npm run test:run`   | Vitest one-shot                       |
-| `npm run test:ui`    | Vitest with the web UI                |
+| Script                  | What it does                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `npm start`             | `ng serve` on port 4200                                                             |
+| `npm run start:dev`     | `ng serve -c development`                                                           |
+| `npm run start:browser` | `ng serve` on port 4300 with the stand-in backend's half; run it through the root's |
+| `npm run build:dev`     | Dev build → `../dist/renderer`                                                      |
+| `npm run build:prod`    | Production build → `../dist/renderer`                                               |
+| `npm test`              | Vitest in watch mode                                                                |
+| `npm run test:run`      | Vitest one-shot                                                                     |
+| `npm run test:ui`       | Vitest with the web UI                                                              |
 
 ### `electron/` (main process)
 
@@ -380,6 +386,7 @@ Husky's `prepare` script wires up Git hooks automatically on `npm install` in th
 ```bash
 npm start              # full dev environment (renderer + main, with hot reload on the renderer)
 npm run start:sandbox  # the same on a throwaway database (sandbox/), to try things without touching yours
+npm run start:browser  # the app in a plain browser (port 4300), with example data
 npm test               # all unit tests
 npm run e2e            # E2E suite
 npm run lint           # full repo lint
@@ -422,7 +429,7 @@ The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. A
 
 **The role of each piece:**
 
-- **`main.ts`** — The Electron entry point. Creates the `BrowserWindow`, registers IPC handlers (`registerXxxHandlers()`), bootstraps the database. Decides whether to load the dev server (`http://localhost:4200`) or the packaged `index.html` (based on `--local` / `app.isPackaged`).
+- **`main.ts`** — The Electron entry point. Creates the `BrowserWindow`, registers the IPC handlers (`registerHandlers()`, `ipc/register-handlers.ts`), bootstraps the database. Decides whether to load the dev server (`http://localhost:4200`) or the packaged `index.html` (based on `--local` / `app.isPackaged`).
 - **`preload.ts`** — Runs in a privileged context with access to both `ipcRenderer` and the renderer's `window`. Uses `contextBridge.exposeInMainWorld()` to publish a typed surface (`window.movements`, `window.categories`, etc.) and nothing else. The renderer cannot reach IPC any other way.
 - **`ipc/channels.ts`** — Single source of truth for channel names. Both `preload.ts` and the handlers import from here, so there is no string typo class of bug.
 - **`ipc/*.handler.ts`** — Bind a channel to a service function. Each handler receives `IpcMainInvokeEvent` plus the typed payload, calls the service, returns the result. Handlers should remain thin — keep logic in services.
@@ -437,7 +444,7 @@ The renderer is sandboxed: it cannot touch Node.js or the filesystem directly. A
 1. Add a constant to `electron/ipc/channels.ts`.
 2. Add the method to the relevant interface in `shared/interfaces.ts` (or create a new one), returning `Promise<IpcResult<…>>`.
 3. Expose it via `contextBridge` in `electron/preload.ts`.
-4. Register a handler with `handle(channel, fn)` in `electron/ipc/<feature>.handler.ts` and call `register…Handlers()` from `main.ts`.
+4. Register a handler with `handle(channel, fn)` in `electron/ipc/<feature>.handler.ts` and call its `register…Handlers()` from `ipc/register-handlers.ts`.
 5. Use it from the renderer through `ElectronService`, wrapping the call in `this.call(…)`.
 
 ---

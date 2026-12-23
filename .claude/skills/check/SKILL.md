@@ -29,11 +29,11 @@ Tests don't show that a feature works; using it does. Use it as the user would, 
 First see which ports are taken:
 
 ```bash
-netstat -ano | grep -E ":(4200|4300|9223) .*LISTENING"
+netstat -ano | grep -E ":(4200|4300|4301|9223) .*LISTENING"
 ```
 
-- **Appearance and behaviour without data:** the preview on port 4300 (`angular-preview-4300`). There's no backend in a browser, so nothing loads.
-- **With data:** `npm run start:sandbox`, which uses a throwaway database. It takes 4200 (the dev server) and 9223 (remote debugging, for driving the window). **If either is taken it's the user's app:** don't attach to it or stop it. Ask them to close it, or leave this part undone and say so.
+- **Almost everything:** the preview on port 4300 (`angular-preview-4300`): a plain browser with the real backend and example data, new on each start. Restart it after changing `electron/` or `shared/`. What it can't do: `docs/functional/shared/stand-in-backend.md`.
+- **What needs Electron** (native dialogs, the window, startup): `npm run start:sandbox`, which uses a throwaway database. It takes 4200 (the dev server) and 9223 (remote debugging, for driving the window). **If either is taken it's the user's app:** don't attach to it or stop it. Ask them to close it, or leave this part undone and say so.
 - **Never `npm start`:** it opens the user's own database.
 - Stop only what you started, when you finish.
 
