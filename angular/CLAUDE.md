@@ -17,7 +17,7 @@
 
 ## Components
 
-- **spartan/ui first.** `shared/ui/` holds its files; they're ours to edit and carry the theme. Add one (`ng g @spartan-ng/cli:ui`) only when a screen needs it.
+- **spartan/ui first.** `shared/ui/` holds its files; they're ours to edit and carry the theme. Add one (`ng g @spartan-ng/cli:ui`) only when a screen or a library component needs it.
 - **Overlays:** the terms and rules are in `docs/functional/frontend/overlays.md`. Before writing one, read its usage doc, pitfalls included:
 
 | To show                                        | Use                               | Doc                       |
@@ -26,6 +26,7 @@
 | Anything richer in a dialog                    | `<app-modal>` with `ModalImports` | `modals.md`               |
 | A tooltip, popover or hover card               | spartan's, themed                 | `tooltips-popovers.md`    |
 
+- **Try variants before choosing a look:** several versions, or inputs with controls, on its test page; the user picks (`docs/methodology.md`, _Rules of thumb_).
 - **A new shared component** gets a usage doc with its pitfalls, and a dev test page under `/test/<area>` showing every variant.
 
 ## Data and errors

@@ -76,10 +76,10 @@ already solved or built were removed.
   service and triggers), but not the other side: a periodic catch-up generating a tentative for a
   month before confirmed ones isn't refused, since refusing it would stop the generation. Reachable
   by booking confirmed movements in a month before the catch-up runs for earlier ones.
-- `KI-27` **Editing a tentative movement doesn't confirm it** (2026-12-18). It should (user): the edit form would
-  ask first ("Editing this tentative movement will confirm it…") and the backend would do both. Today
+- `KI-27` **Editing a tentative movement doesn't confirm it** (2026-12-18). It should (user): the edit form will warn
+  that saving confirms it, and the backend would do both. Today
   `movement:update` refuses `isTentative: false` (`FIELD_FINAL`), so it takes an update and then a confirm, two calls
-  that can half fail. To decide when the edit form is built.
+  that can half fail. Goes with the component library's movement form.
 - `KI-28` **A movement can be tentative and anomalous at once** (2026-12-17). `movement:update` allows it and the
   lists show both marks, which is odd. To review with the rules.
 

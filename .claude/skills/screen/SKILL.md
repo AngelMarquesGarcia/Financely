@@ -8,7 +8,7 @@ argument-hint: '[screen or component]'
 
 What: $ARGUMENTS
 
-The _New screen_ workflow in `docs/methodology.md`. Read `angular/CLAUDE.md` and `docs/functional/frontend/style-guide.md` first.
+The _New screen_ workflow in `docs/methodology.md`, or _New component_ if it's a component on its own. Read `angular/CLAUDE.md` and `docs/functional/frontend/style-guide.md` first.
 
 **The design is the user's.** If there's no sketch, ask for one rather than proposing a layout. If something in it won't work, say so and let them choose. Build only what was asked: if something useful exists in `claude_design/` or `angular_old/`, mention it.
 
@@ -27,12 +27,14 @@ Check spartan's catalogue (spartan.ng/components) for each one before calling it
 - Each component standalone, then the screen assembled from them.
 - Sample data for now. Roles and `type-*` utilities for every colour and text.
 - Look at it on the 4300 preview, in every theme, at 1920×1080 as well as at a large size. Check the console.
-- When there's a choice of look, put the variants side by side on a test page and delete the discarded ones once the user chooses.
+- **Try variants.** For each component, propose what could vary (layout, density, what's shown, emphasis) and build a few, or make it adjustable through inputs with controls on its test page. Put them side by side, with short, long and missing data. The user picks one or keeps several; delete the rest, and say in the usage doc when to use each one kept. A small component may need none.
 - Show it to the user, and repeat until they like the baseline. Don't start on logic to save time: the layout decides what data it needs.
 
 ## 3. Gate: which logic?
 
-Stop and say which case it is, with the calls it needs:
+**A component on its own** has no logic to connect: it receives data and emits events, and the calls belong to whoever uses it. Say here only what it needs that the backend doesn't have.
+
+For a screen, stop and say which case it is, with the calls it needs:
 
 - **Only existing endpoints:** connect it through `ElectronService`.
 - **Logic of its own:** say what it needs and propose where it lives (a component, a service, the backend) and with what interface. Build it once settled. Small backend work that's linked stays here (`/backend-feature`); anything bigger goes to another session (`/handoff`).

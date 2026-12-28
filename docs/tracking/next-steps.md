@@ -23,10 +23,11 @@
 ## Order
 
 1. **Component library.** The next big task.
-2. **The rest of the dashboard.**
-3. **Period summaries rework.**
-4. **Reduce the backlog.** Iterative.
-5. **Define and implement new pages.**
+2. **Decide the pages and the navigation, and build the navbar.**
+3. **The rest of the dashboard.**
+4. **Period summaries rework.**
+5. **Reduce the backlog.** Iterative.
+6. **Build the new pages.**
 
 ### 1. Component library
 
@@ -34,34 +35,25 @@ Decided by the user on 2026-12-17: before any new page, build the components the
 each with its variants. The pages, and the modals many of these components will open in, are then put
 together from them. Pages are still built one at a time, with the _New screen_ workflow.
 
-Needed first: the user's drawings. They aren't in the repo. `claude_design/` has a gallery of 18
-components made from sketches, but it's only a reference (`DEC-11`), and whether it's the same set is
-to be confirmed.
+Brief written (2026-12-28): `docs/temp/handoff-component-library.md`, in five parts: selectors and filters,
+movements, periodic movements, groups, summaries. The user's drawings are in `resources/designs/` (local only).
 
-Proposed, to agree when its brief is written:
+Left out of it: the navbar, whose design will change, and the line chart. With the line chart comes working out the
+TanStack Charts integration more fully (`DEC-44`, `charts.md`), and choosing what the charts are "over" (months, years).
 
-- **Start with a list:** each component, its variants, where it would be used (page or modal), and
-  what already exists from the dashboard. A variant with no use in sight waits.
-- **In parts, by area** (e.g. movements, periodic, compound, selectors and filters), listed in the brief. The user
-  chooses whether each part gets its own session.
-- **Components only receive data and emit events;** the calls to the backend belong to the page or
-  modal that uses them. Each is tried with made-up data on its `/test/<area>` page, as the stat card
-  is.
-- **The navbar, selectors and filters** may be in the drawings: _The rest of the dashboard_ needs them.
-- **Charts:** whether working out the TanStack Charts integration more fully is part of this or its own task. Starting
-  point: `DEC-44`, `charts.md`, its two wrappers and `/test/charts`.
-- **`app-movement-compact-list` isn't used yet:** give it a use or delete it.
-- **Workflow changes:** `methodology.md` gets a short _New component_ workflow (sketch, variants,
-  inputs and events, test page, usage doc), and its spartan rule ("only when a screen needs them")
-  also allows a library component. `/next` gets that kind of task, and `/screen` says what its logic
-  gate means for a component on its own.
+### 2. Decide the pages and the navigation, and build the navbar
 
-### 2. The rest of the dashboard
+Joined by the user on 2026-12-28.
+
+- Which pages the app has and what each holds.
+- How to move between them: sidebar or top navbar (_Style guide open questions_ below).
+- The navbar, which replaces the dashboard's temporary month stepper. The user's drawing (`navbar-header.png`) will
+  most likely change, but its selectors and filters are good, and come from the component library.
+
+### 3. The rest of the dashboard
 
 The new look is done (2026-12-22). Left:
 
-- Navbar: replaces the temporary month stepper; account and filter selectors. Needs the navigation
-  layout decided (_Style guide open questions_ below).
 - Theme setting, to switch between Café and Neon. Needs _Where preferences live_ (below). The dashboard's temporary
   theme selector stays until the navbar is done, which decides what to do with it.
 - Dev-only data buttons (e.g. on a `/test` page): "seed example data" and "delete all data"
@@ -71,27 +63,27 @@ The new look is done (2026-12-22). Left:
   and recreates the tables, empty). Seeding is refused over existing data (`DUPLICATE`), so the button should wipe first,
   asking, or be disabled when there's data.
 
-### 3. Period summaries rework
+### 4. Period summaries rework
 
 Fix the engine's known bugs and maybe simplify it. The bugs, the ideas and what else goes with it
 (codes, IPC surface) are in `functional/backend/period-summaries.md`: _Known bugs_, _Rework ideas_,
 _Also part of the rework_. The user will review first how the summaries work and which movements each
 figure counts, which also decides `KI-25`.
 
-### 4. Reduce the backlog
+### 5. Reduce the backlog
 
 Iterative: fix entries from `known-issues.md` and the small items under _Work queued_.
 
-### 5. Define and implement new pages
+### 6. Build the new pages
 
-Define which pages the app has and what each holds, and put them together from the component library;
-a component that turns out to be missing is built with its page. Known needs:
+The ones decided in 2, one at a time, put together from the component library; a component that turns
+out to be missing is built with its page. Known needs:
 
 - Envelope editing, so the default envelope's budget (editable in the backend) can be set.
 - Account and envelope UI for what the backend gained on 2026-12-07: create an account with its
   envelopes (name and starting balance pairs, the first is the default), the creation dates, the
   envelope merge, and delete only for an envelope nothing uses (`ENVELOPE_IN_USE` otherwise).
-- The movement edit form. The movement detail's Edit and its links (to the periodic movement and the group) only say
+- Connecting the movement form (built with the component library). The movement detail's Edit and its links (to the periodic movement and the group) only say
   "Not implemented yet". An upcoming movement's edit (date, amount and envelopes, in the frontend only) comes with it.
 
 ## Decisions pending

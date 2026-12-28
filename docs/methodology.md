@@ -1,7 +1,7 @@
 # Methodology
 
 > **Purpose:** how we work: sessions, the workflow for each kind of task (new screen, new
-> functionality, rework, backlog) and the skills that help at each step, plus the rules of thumb.
+> component, new functionality, rework, backlog) and the skills that help at each step, plus the rules of thumb.
 > How it was done in earlier phases is kept at the end, as a record.
 >
 > Which doc holds what: `docs-guide.md`. The skills: `skills.md`.
@@ -130,6 +130,23 @@ with it or run it (`skills.md`).
    `/close`.
 5. **Commit.** Skills: `/commit`.
 
+### New component
+
+For the component library: a component built on its own, before the page or modal that will use it.
+
+1. **Review the sketch.** **Gate:** with the user, keep it, change it or drop it, piece by piece.
+   What's already built takes precedence, though it can be revisited. Agree its inputs, its events,
+   what the sketch leaves open (empty, long names, what's clickable) and which variants to try.
+   Skills: `/screen`.
+2. **Variants.** Build it with made-up data on its `/test/<area>` page, in several variants (_Rules of
+   thumb_). **Gate:** the user picks one, or several.
+3. **Finish it.** Delete the discarded variants. Tests, usage doc with its pitfalls, and the test page
+   with every variant kept, in every theme. Skills: `/check`.
+
+It only receives data and emits events: the calls to the backend belong to the page or modal that
+uses it. If it needs something the backend doesn't have, that's agreed in step 1, and it stays in the
+session if it's small. Skills: `/backend-feature`, `/handoff`.
+
 ### New functionality
 
 The user makes every decision. Claude expands on their ideas, checks them against the code, proposes
@@ -188,7 +205,12 @@ history gets a line ("fixed a few small issues to reduce the backlog"). Skills: 
 - **The design is the author's.** Screens start from the author's sketches, not the AI's.
 - **spartan/ui first.** Before hand-building a component, check whether spartan has it or a building
   block for it. Its helm files (`angular/src/app/shared/ui/`) are ours and carry the theme;
-  components are added only when a screen needs them.
+  components are added only when a screen or a component of the library needs them.
+- **Try variants before choosing a look.** For each frontend component, build a few variants (layout, density, what's
+  shown, emphasis) or make it adjustable through inputs, with controls on its test page, so the user
+  can see them side by side and in different settings. They pick one, or keep several: a variant that
+  stays is an input, or its own component if it's built very differently, and the usage doc says when
+  to use each. The rest are deleted: only the final version is committed. How many depends on the component: a small one may need none.
 - **Reuse only when asked.** The Claude Design prototype (`claude_design/`) and the old frontend
   (`angular_old/`) are ported piece by piece, only on request, never bulk-copied. Check
   `tracking/known-issues.md`, _Deprecated (angular_old)_ (`KI-22`), before copying from the old

@@ -20,7 +20,7 @@ If not, choose from `docs/tracking/next-steps.md` (_Order_ first, then _Work que
 Give one recommendation, with:
 
 - **Why now.**
-- **Kind**, which sets its workflow in `docs/methodology.md`: new screen, new functionality, rework or backlog.
+- **Kind**, which sets its workflow in `docs/methodology.md`: new screen, new component, new functionality, rework or backlog.
 - **Scope:** what's in, and what's out on purpose. Leaving things out is what keeps a task small. If it's big, propose its parts (e.g. stat cards, charts, lists), and ask whether each gets its own session or they're done in a row in the same one.
 - **What the user has to decide** before or during it.
 
@@ -47,7 +47,7 @@ git switch -c feature/<task> develop
 ```markdown
 # Brief: <task>
 
-Date, kind (screen / functionality / rework / backlog), branch (or "develop").
+Date, kind (screen / component / functionality / rework / backlog), branch (or "develop").
 
 ## Goal
 
