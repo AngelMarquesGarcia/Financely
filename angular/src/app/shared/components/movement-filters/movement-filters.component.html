@@ -1,0 +1,225 @@
+<ng-template #account>
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <label class="type-ui text-label-foreground" [attr.for]="id + '-account'">Account</label>
+    <app-select-menu
+      size="default"
+      [buttonId]="id + '-account'"
+      [options]="accountOptions()"
+      [value]="'' + form().accountId"
+      (valueChange)="setAccount($event)"
+    />
+  </div>
+</ng-template>
+<ng-template #from>
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <label
+      [class]="layout() === 'scrollable' ? 'type-caption' : 'type-ui text-label-foreground'"
+      [attr.for]="id + '-from'"
+      >{{ layout() === 'scrollable' ? 'From' : 'Date from' }}</label
+    >
+    <app-month-select
+      placeholder="Any month"
+      clearText="Any month"
+      [buttonId]="id + '-from'"
+      [value]="form().from"
+      (valueChange)="setFrom($event)"
+    />
+  </div>
+</ng-template>
+<ng-template #to>
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <label
+      [class]="layout() === 'scrollable' ? 'type-caption' : 'type-ui text-label-foreground'"
+      [attr.for]="id + '-to'"
+      >{{ layout() === 'scrollable' ? 'To' : 'Date to' }}</label
+    >
+    <app-month-select
+      placeholder="Any month"
+      clearText="Any month"
+      [buttonId]="id + '-to'"
+      [value]="form().to"
+      (valueChange)="setTo($event)"
+    />
+  </div>
+</ng-template>
+<ng-template #type>
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <label class="type-ui text-label-foreground" [attr.for]="id + '-type'">Type</label>
+    <app-select-menu
+      size="default"
+      [buttonId]="id + '-type'"
+      [options]="types"
+      [value]="form().type"
+      (valueChange)="set({ type: $event })"
+    />
+  </div>
+</ng-template>
+<ng-template #amount>
+  <fieldset class="flex min-w-0 flex-col gap-1.5">
+    <legend class="type-ui mb-1.5 text-label-foreground">Amount (€)</legend>
+    <div class="flex items-center gap-2">
+      <input
+        hlmInput
+        class="font-mono"
+        inputmode="decimal"
+        placeholder="from"
+        aria-label="Amount from"
+        [forceInvalid]="!!amountError()"
+        [value]="form().amountFrom"
+        (input)="set({ amountFrom: textOf($event) })"
+      />
+      <span class="text-muted-foreground">–</span>
+      <input
+        hlmInput
+        class="font-mono"
+        inputmode="decimal"
+        placeholder="to"
+        aria-label="Amount to"
+        [forceInvalid]="!!amountError()"
+        [value]="form().amountTo"
+        (input)="set({ amountTo: textOf($event) })"
+      />
+    </div>
+    @if (amountError(); as error) {
+      <p class="text-xs font-medium text-negative" role="alert">{{ error }}</p>
+    }
+  </fieldset>
+</ng-template>
+<ng-template #entities>
+  <app-multi-select
+    class="min-w-0"
+    label="Envelopes"
+    [options]="envelopeOptions()"
+    [value]="form().envelopes"
+    (valueChange)="set({ envelopes: $event })"
+  />
+  <app-multi-select
+    class="min-w-0"
+    label="Categories"
+    [options]="categories()"
+    [value]="form().categories"
+    (valueChange)="set({ categories: $event })"
+  />
+  <app-multi-select
+    class="min-w-0"
+    label="Tags"
+    [options]="tags()"
+    [value]="form().tags"
+    (valueChange)="set({ tags: $event })"
+  />
+</ng-template>
+<ng-template #search>
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <label class="type-ui text-label-foreground" [attr.for]="id + '-query'">Text to search</label>
+    <input hlmInput [id]="id + '-query'" [value]="form().query" (input)="set({ query: textOf($event) })" />
+  </div>
+</ng-template>
+<ng-template #lookIn>
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <label class="type-ui text-label-foreground" [attr.for]="id + '-field'">Look in</label>
+    <app-select-menu
+      size="default"
+      [buttonId]="id + '-field'"
+      [options]="fields"
+      [value]="form().field"
+      (valueChange)="set({ field: $event })"
+    />
+  </div>
+</ng-template>
+<ng-template #matches>
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <label class="type-ui text-label-foreground" [attr.for]="id + '-condition'">Matches must… the text</label>
+    <app-select-menu
+      size="default"
+      [buttonId]="id + '-condition'"
+      [options]="conditions"
+      [value]="form().condition"
+      (valueChange)="set({ condition: $event })"
+    />
+  </div>
+</ng-template>
+
+<ng-template #sectionFields let-section>
+  @switch (section) {
+    @case ('date') {
+      <div class="grid grid-cols-2 gap-4">
+        <ng-container [ngTemplateOutlet]="from" />
+        <ng-container [ngTemplateOutlet]="to" />
+      </div>
+    }
+    @case ('amount') {
+      <ng-container [ngTemplateOutlet]="amount" />
+      <ng-container [ngTemplateOutlet]="type" />
+    }
+    @case ('entities') {
+      <ng-container [ngTemplateOutlet]="entities" />
+    }
+    @case ('text') {
+      <ng-container [ngTemplateOutlet]="search" />
+      <ng-container [ngTemplateOutlet]="lookIn" />
+      <ng-container [ngTemplateOutlet]="matches" />
+    }
+  }
+</ng-template>
+
+@if (layout() === 'horizontal') {
+  <div class="flex flex-col gap-4">
+    <div class="grid grid-cols-4 items-start gap-4">
+      <ng-container [ngTemplateOutlet]="account" />
+      <ng-container [ngTemplateOutlet]="from" />
+      <ng-container [ngTemplateOutlet]="to" />
+      <ng-container [ngTemplateOutlet]="type" />
+    </div>
+    <div class="grid grid-cols-3 items-start gap-4 border-y border-dashed border-border py-4">
+      <ng-container [ngTemplateOutlet]="entities" />
+    </div>
+    <div class="grid grid-cols-4 items-start gap-4">
+      <ng-container [ngTemplateOutlet]="search" />
+      <ng-container [ngTemplateOutlet]="lookIn" />
+      <ng-container [ngTemplateOutlet]="matches" />
+      <ng-container [ngTemplateOutlet]="amount" />
+    </div>
+  </div>
+} @else {
+  <!-- cdkScrollable: an open list follows its field. The margins leave room for the focus rings. -->
+  <div
+    cdkScrollable
+    class="-mx-1 -my-1 flex max-h-[min(28rem,60vh)] flex-col gap-4 overflow-y-auto overscroll-contain py-1 ps-1 pe-3"
+  >
+    <ng-container [ngTemplateOutlet]="account" />
+    @for (s of sections; track s.key) {
+      <div
+        hlmCollapsible
+        class="border-t border-dashed border-border pt-4"
+        [expanded]="open()[s.key]"
+        (expandedChange)="setOpen(s.key, $event)"
+      >
+        <button
+          hlmCollapsibleTrigger
+          class="type-ui flex w-full cursor-pointer items-center gap-1.5 rounded-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <ng-icon name="lucideChevronRight" class="transition-transform" [class.rotate-90]="open()[s.key]" />
+          {{ s.title }}
+          @if (!open()[s.key]) {
+            @if (s.key === 'amount' && amountError()) {
+              <span class="type-caption ml-auto text-negative">Check the amount</span>
+            } @else if (setIn()[s.key]) {
+              <span class="type-caption ml-auto">{{ setIn()[s.key] }} set</span>
+            }
+          }
+        </button>
+        <div hlmCollapsibleContent class="flex flex-col gap-4 pt-3">
+          <ng-container [ngTemplateOutlet]="sectionFields" [ngTemplateOutletContext]="{ $implicit: s.key }" />
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (buttons()) {
+  <div class="mt-4 flex gap-2 border-t border-border pt-3">
+    <button hlmBtn type="button" variant="outline" class="mr-auto" (click)="clear()">Clear filters</button>
+    <button hlmBtn type="button" variant="ghost" (click)="cancelled.emit()">Cancel</button>
+    <button hlmBtn type="button" [disabled]="!valid()" (click)="apply()">Apply</button>
+  </div>
+}

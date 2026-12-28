@@ -42,6 +42,13 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/selectors',
+          loadComponent: () =>
+            import('./features/test/selectors/selectors-test.component').then(
+              (m) => m.SelectorsTestComponent,
+            ),
+        },
+        {
           path: 'test/logging-and-errors',
           loadComponent: () =>
             import('./features/test/logging-and-errors/logging-and-errors-test.component').then(

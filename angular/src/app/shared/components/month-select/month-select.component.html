@@ -1,0 +1,57 @@
+@if (arrows()) {
+  <button
+    hlmBtn
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    aria-label="Previous month"
+    [disabled]="!canStep(-1)"
+    (click)="step(-1)"
+  >
+    <ng-icon name="lucideChevronLeft" />
+  </button>
+}
+<hlm-month-year-picker
+  #picker
+  class="min-w-0 flex-1"
+  align="start"
+  [date]="date()"
+  [minDate]="minDate()"
+  [maxDate]="maxDate()"
+  [disabled]="disabled()"
+  [formatDate]="formatDate"
+  [autoCloseOnSelect]="true"
+  (dateChange)="pick($event)"
+>
+  <hlm-date-picker-trigger class="w-full" [buttonId]="buttonId()">{{ placeholder() }}</hlm-date-picker-trigger>
+  <div hlmDatePickerFooter class="flex justify-between gap-2 border-t border-border p-2">
+    <button
+      hlmBtn
+      type="button"
+      variant="ghost"
+      size="sm"
+      [disabled]="!canPickCurrent()"
+      (click)="pickCurrent(); picker.close()"
+    >
+      This month
+    </button>
+    @if (clearText(); as text) {
+      <button hlmBtn type="button" variant="ghost" size="sm" (click)="valueChange.emit(null); picker.close()">
+        {{ text }}
+      </button>
+    }
+  </div>
+</hlm-month-year-picker>
+@if (arrows()) {
+  <button
+    hlmBtn
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    aria-label="Next month"
+    [disabled]="!canStep(1)"
+    (click)="step(1)"
+  >
+    <ng-icon name="lucideChevronRight" />
+  </button>
+}

@@ -1,0 +1,50 @@
+<label class="type-ui text-label-foreground" [attr.for]="inputId">{{ label() }}</label>
+<hlm-combobox-multiple
+  [value]="pickedIds()"
+  [filter]="isShown"
+  [search]="search()"
+  [disabled]="disabled()"
+  [autoHighlight]="true"
+  (searchChange)="search.set($event)"
+  (valueChange)="change($event)"
+>
+  <hlm-combobox-chips class="relative pe-8" [class]="disabled() ? 'cursor-not-allowed opacity-50' : 'cursor-text'">
+    <input hlmComboboxChipInput [id]="inputId" placeholder="Add…" />
+    <ng-icon
+      name="lucideChevronDown"
+      class="pointer-events-none absolute end-2 bottom-2.5 text-base text-muted-foreground"
+      aria-hidden="true"
+    />
+  </hlm-combobox-chips>
+  <hlm-combobox-content *hlmComboboxPortal>
+    <hlm-combobox-empty>{{ search() ? 'No matches' : 'Nothing left to add' }}</hlm-combobox-empty>
+    <div hlmComboboxList>
+      @for (o of offered(); track o.id) {
+        <hlm-combobox-item [value]="o.id">
+          @if (o.color) {
+            <span class="size-2 shrink-0" [style.background]="o.color"></span>
+          }
+          <span class="truncate">{{ o.name }}</span>
+        </hlm-combobox-item>
+      }
+    </div>
+  </hlm-combobox-content>
+</hlm-combobox-multiple>
+<ul class="flex flex-wrap gap-1.5" [attr.aria-label]="label() + ' picked'">
+  @if (value() === 'all') {
+    <li class="flex max-w-full"><app-tag [tag]="all" /></li>
+  }
+  @for (e of picked(); track e.id) {
+    <li class="flex max-w-full">
+      <button
+        type="button"
+        class="group relative flex max-w-full cursor-pointer rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+        [disabled]="disabled()"
+        [attr.aria-label]="'Remove ' + e.name"
+        (click)="remove(e.id)"
+      >
+        <app-tag class="group-hover:line-through group-hover:opacity-60" [tag]="e" />
+      </button>
+    </li>
+  }
+</ul>

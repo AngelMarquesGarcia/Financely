@@ -19,6 +19,8 @@ export class SelectMenuComponent<T extends string = string> {
   readonly ariaLabel = input<string | null>(null);
   readonly buttonId = input(`select-menu-${nextId++}`);
   readonly disabled = input(false);
+  /** `sm` is 32px high; `default`, 36px, like the inputs of a form. */
+  readonly size = input<'default' | 'sm'>('sm');
   readonly valueChange = output<T>();
 
   protected readonly labelOf = (value: T): string =>

@@ -38,6 +38,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `charts.md`                  | How to show a chart: the wrappers, TanStack's data contract, theme and pitfalls                                                                               |
 | `movements.md`               | How to show movements: the two lists, their marks, and the detail                                                                                             |
 | `dashboard-cards.md`         | How to use the stat card, the envelope table and the tentative and upcoming list                                                                              |
+| `selectors.md`               | How to pick a month, an envelope, several tags…, and the movement filters                                                                                     |
 | `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                                               |
 | `style-guide.md`             | Visual rules for the Café and Neon themes: tokens, every colour role per theme, type, spacing, shape, components, writing                                     |
 | `claude-design-style-guide/` | The design file (`.dc.html`, its standalone build and `support.js`): the visual source of truth                                                               |
@@ -108,7 +109,8 @@ angular/
 │   │   │   │   ├── movement-list/, movement-compact-list/, movement-detail/
 │   │   │   │   ├── envelope-summary/, stat-card/, cut-text/, tag/
 │   │   │   │   ├── chart-settings/                       # The gear in a chart's header: its look options
-│   │   │   │   ├── select-menu/                          # A select over a fixed list, on spartan's
+│   │   │   │   ├── select-menu/, search-select/, multi-select/, month-select/   # Selectors (see functional/frontend/selectors.md)
+│   │   │   │   ├── movement-filters/                     # Every filter for movements
 │   │   │   │   └── tentative-upcoming-list/
 │   │   │   ├── ui/                               # spartan/ui helm files (ours, themed): button, dialog, popover, tooltip, sonner…
 │   │   │   ├── pipes/
@@ -251,9 +253,9 @@ shared/
 ├── domain.ts       # Domain classes with methods: Period, Movement, PeriodSummary, PeriodicMovement, Transfer, CompoundMovement, Account, Category, Envelope, Tag — each with a static from(d: XyzT): Xyz factory
 ├── defaults.ts     # DEFAULT_COLOR_ORDER and DEFAULT_CATEGORY_ICONS — single source of truth for both frontend and backend
 ├── money.ts        # parseSignedMoney / formatSignedMoney — sign-aware money helpers (CSV import/export)
+├── text.ts         # foldText — a text without case or accents, to compare it by its letters
 ├── interfaces.ts   # IPC contracts: Movements, Categories, Accounts, Envelopes, Tags, Settings, PeriodSummaries, PeriodicMovements, Transfers, CompoundMovements, ImportExport, Database
 └── error-codes.ts  # AppErrorCode const + AppError class — backend throws, frontend resolves to text
-├── text.ts         # foldText — a text without case or accents, to compare it by its letters
 ```
 
 Imported by both children: the renderer's `electron.service.ts` and the backend's services and handlers. Anything that crosses the IPC boundary should be typed here.
@@ -462,7 +464,7 @@ Three distinct test runners cover three layers. Each lives where its code lives.
 - **Setup**: `angular/src/vitest.setup.ts` initializes Angular's `TestBed` with the dynamic browser platform and pulls in `@testing-library/jest-dom` matchers.
 - **Convention**: tests are **co-located** alongside their source file, e.g. `app.component.spec.ts` next to `app.component.ts`.
 - **Shared fixtures / mocks**: `angular/src/testing/` (`fixtures.ts`).
-- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the charts' settings and how they're saved, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
+- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the charts' settings and how they're saved, the dashboard's data shaping, the selectors and the movement filters, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
 
 Run them with:
 

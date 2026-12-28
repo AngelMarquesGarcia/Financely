@@ -19,7 +19,12 @@
       "@spartan-ng/helm/card": ["./src/app/shared/ui/card/src/index.ts"],
       "@spartan-ng/helm/table": ["./src/app/shared/ui/table/src/index.ts"],
       "@spartan-ng/helm/collapsible": ["./src/app/shared/ui/collapsible/src/index.ts"],
-      "@spartan-ng/helm/select": ["./src/app/shared/ui/select/src/index.ts"]
+      "@spartan-ng/helm/select": ["./src/app/shared/ui/select/src/index.ts"],
+      "@spartan-ng/helm/combobox": ["./src/app/shared/ui/combobox/src/index.ts"],
+      "@spartan-ng/helm/input-group": ["./src/app/shared/ui/input-group/src/index.ts"],
+      "@spartan-ng/helm/textarea": ["./src/app/shared/ui/textarea/src/index.ts"],
+      "@spartan-ng/helm/date-picker": ["./src/app/shared/ui/date-picker/src/index.ts"],
+      "@spartan-ng/helm/calendar": ["./src/app/shared/ui/calendar/src/index.ts"]
     },
     "strict": true,
     "noImplicitOverride": true,
