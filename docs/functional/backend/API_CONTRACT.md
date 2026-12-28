@@ -122,9 +122,14 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 - **What it does:** Lists movements, optionally filtered.
 - **Parameters:** `filter?: MovementFilter` — `accountId`, `date: {from?, to?}` (ISO strings),
   `amount: {from?, to?}` (cents), `text: {query, condition: 'contains'|'startsWith'|'endsWith'|'exact', field: 'name'|'concept'|'notes'|'all'}`,
-  `tags: {ids, matchAll}`, `categoryId`, `envelopeId`, `isPositive`. Omit for all movements.
+  `tags: {ids, matchAll}`, `categoryIds`, `envelopeIds`, `isPositive`. Omit for all movements; what a
+  field leaves out doesn't filter.
+  - **Lists of ids** match movements with any of them; an empty list matches none, so leave it out for "all".
+  - **Text** is compared without case or accents, in the four conditions ("cafe" finds "CAFÉ", and "n" finds "ñ").
+
   **Do not set** `includeAnomalies` — it's stamped by the backend on computed summaries, not a query
   filter; it's part of the shared type only as a cache-key label.
+
 - **Returns:** `Promise<MovementT[]>`.
 - **Use when:** Any movement list/table view, with or without the filter panel active.
 - **Errors:** none thrown directly (an invalid filter shape is simply ignored/produces no matches at
@@ -218,7 +223,8 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
   current month). Never stored — recomputed every call. Unlike `PeriodSummaryT` it carries no
   balance/budget/transfer fields, since a filter slice (e.g. "movements tagged Japan trip") isn't
   necessarily a whole envelope-month.
-- **Parameters:** `filter: MovementFilter` (same shape as `getAll`'s filter).
+- **Parameters:** `filter: MovementFilter` (same shape as `getAll`'s filter). With `envelopeIds`, a split
+  movement counts only what went to those envelopes, added up, as one movement; otherwise its whole amount.
 - **Returns:** `Promise<FilterSummaryT>` — `{ filters, aggregate: FilterSummaryEntry, children: FilterSummaryEntry[] }`,
   where `aggregate` covers the whole interval and `children` is one entry per month, chronological.
   Each `FilterSummaryEntry` is `{ summary, summaryWithoutAnomalies: BasicSummary | null, tentative: boolean }`.

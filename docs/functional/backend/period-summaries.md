@@ -131,7 +131,7 @@ So reads write: any read can recompute, update or delete rows.
 3. `buildSummary`: looks up the account and envelope names (`INTEGRITY_CHECK_FAILED` if missing);
    checks every movement is the period's account (`INTEGRITY_CHECK_FAILED`); `computeBasicSummary`
    with and without anomalous movements; `computeCompoundAdjusted`. `computeBasicSummary` takes
-   each movement's amount for the envelope (`amountForEnvelope`, `undefined` if the movement isn't
+   each movement's amount for the envelope, or envelopes in a filter summary (`amountForEnvelopes`, `undefined` if the movement isn't
    in it, which it turns into `INTEGRITY_CHECK_FAILED`).
 4. The snapshots: kept from the existing row if there is one, else taken from the envelope.
 5. The anchor: `getLatestBefore` **as stored, not cleaned** (bug 2), or the starting balance.

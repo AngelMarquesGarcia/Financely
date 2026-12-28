@@ -190,12 +190,12 @@ dangling id in a stored row is already rare.
 **Integrity checks.** `INCORRECT_PARAMETERS` covered four cases, all in the summary code, and is
 gone:
 
-| Case                                                                | Becomes                                                                                                                                 |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `create` for a period that already has a summary                    | `PERIODSUMMARY_ALREADY_EXISTS`                                                                                                          |
-| `create` for a period with no movements and no transfers            | `PERIODSUMMARY_PERIOD_EMPTY`                                                                                                            |
-| A movement in a summary isn't in its envelope (`amountForEnvelope`) | `amountForEnvelope` is a getter returning `number \| undefined` (like `Movement.amountFor`); its caller throws `INTEGRITY_CHECK_FAILED` |
-| A movement in a summary is from another account (`buildSummary`)    | `INTEGRITY_CHECK_FAILED`                                                                                                                |
+| Case                                                                 | Becomes                                                                                                                                  |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `create` for a period that already has a summary                     | `PERIODSUMMARY_ALREADY_EXISTS`                                                                                                           |
+| `create` for a period with no movements and no transfers             | `PERIODSUMMARY_PERIOD_EMPTY`                                                                                                             |
+| A movement in a summary isn't in its envelope (`amountForEnvelopes`) | `amountForEnvelopes` is a getter returning `number \| undefined` (like `Movement.amountFor`); its caller throws `INTEGRITY_CHECK_FAILED` |
+| A movement in a summary is from another account (`buildSummary`)     | `INTEGRITY_CHECK_FAILED`                                                                                                                 |
 
 The last two can't come from the frontend: the movements come from the backend's own queries, which
 filter by the period's account and envelope. `markDirty` finding no summary (every caller checks

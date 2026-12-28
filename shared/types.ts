@@ -189,6 +189,8 @@ export type AppSettings = {
 export type TextMatchCondition = 'contains' | 'startsWith' | 'endsWith' | 'exact';
 export type TextMatchField = 'name' | 'concept' | 'notes' | 'all';
 
+/** What each field leaves out doesn't filter. A list of ids matches movements with any of them; an
+ *  empty one, none. */
 export type MovementFilter = {
   accountId?: number;
   date?: {
@@ -199,6 +201,7 @@ export type MovementFilter = {
     from?: number;
     to?: number;
   };
+  /** Compared without case or accents. */
   text?: {
     query: string;
     condition: TextMatchCondition;
@@ -208,8 +211,8 @@ export type MovementFilter = {
     ids: number[];
     matchAll: boolean;
   };
-  categoryId?: number;
-  envelopeId?: number;
+  categoryIds?: number[];
+  envelopeIds?: number[];
   isPositive?: boolean;
   /** System-owned, backend-set-only. Labels which anomaly variant a computed summary reflects (true =
    *  all-inclusive, false = anomalies excluded) so the two variants are distinct cache keys. Callers of

@@ -2,35 +2,42 @@ import { BasicSummary, MovementT } from '@shared/types';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 
 /**
- * A movement's contribution to a given scope (like Movement.amountFor). When `envelopeId` is null the
- * movement counts at its full amount (account-level or non-pool filter slices). Otherwise its
- * allocation to that envelope; undefined if it has none.
+ * A movement's contribution to a given scope. When `envelopeIds` is null the movement counts at its
+ * full amount (account-level or non-pool filter slices). Otherwise, the sum of its allocations to
+ * those envelopes; undefined if it has none.
  */
-export function amountForEnvelope(m: MovementT, envelopeId: number | null): number | undefined {
-  if (envelopeId == null) return m.quantityCents;
-  return m.envelopeIdMap.get(envelopeId);
+function amountForEnvelopes(
+  m: MovementT,
+  envelopeIds: ReadonlySet<number> | null,
+): number | undefined {
+  if (envelopeIds == null) return m.quantityCents;
+  let sum: number | undefined;
+  for (const [envelopeId, amount] of m.envelopeIdMap)
+    if (envelopeIds.has(envelopeId)) sum = (sum ?? 0) + amount;
+  return sum;
 }
 
 /**
- * Aggregates a movement list into a BasicSummary. `envelopeId` selects per-envelope partial amounts (a
- * split contributes only its slice); null uses each movement's full amount, counted once. An empty
- * list yields all-zero aggregates.
+ * Aggregates a movement list into a BasicSummary. `envelopeIds` selects those envelopes' partial
+ * amounts (a split contributes only their slices, as one movement); null uses each movement's full
+ * amount, counted once. An empty list of movements yields all-zero aggregates.
  */
 export function computeBasicSummary(
   movements: MovementT[],
-  envelopeId: number | null = null,
+  envelopeIds: readonly number[] | null = null,
 ): BasicSummary {
+  const scope = envelopeIds && new Set(envelopeIds);
   let totalIncomeCents = 0;
   let incomeCount = 0;
   let totalExpenseCents = 0;
   let expenseCount = 0;
   for (const movement of movements) {
-    const amount = amountForEnvelope(movement, envelopeId);
-    // Callers pass only movements attributed to that envelope (their queries filter by it), so a
+    const amount = amountForEnvelopes(movement, scope);
+    // Callers pass only movements attributed to those envelopes (their queries filter by it), so a
     // missing allocation is our bug. Not a full-total fallback: that would over-count a split.
     if (amount == undefined) {
       throw new AppError(AppErrorCode.INTEGRITY_CHECK_FAILED, {
-        message: `movement ${movement.id} has no allocation to envelope ${envelopeId}`,
+        message: `movement ${movement.id} has no allocation to envelopes ${envelopeIds}`,
       });
     }
     if (movement.isPositive) {

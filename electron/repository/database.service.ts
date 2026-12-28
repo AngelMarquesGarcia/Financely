@@ -22,6 +22,7 @@ import {
 import { DEFAULT_ENVELOPE_NAME, tables } from '../constants';
 import { firstInstanceSql } from './date-utils';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { foldText } from '@shared/text';
 
 export class DatabaseService {
   private static instance: DatabaseService;
@@ -48,6 +49,10 @@ export class DatabaseService {
     this.db = new Database(path.join(app.getPath('userData'), 'electron_database.db'), {
       verbose: (sql) => DatabaseService.onStatement?.(String(sql)),
     });
+    // For searches: SQLite's own LIKE only ignores the case of A-Z, and never accents.
+    this.db.function('fold_text', { deterministic: true }, (text) =>
+      typeof text === 'string' ? foldText(text) : null,
+    );
   }
 
   static getInstance(): DatabaseService {

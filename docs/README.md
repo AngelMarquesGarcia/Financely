@@ -253,6 +253,7 @@ shared/
 ├── money.ts        # parseSignedMoney / formatSignedMoney — sign-aware money helpers (CSV import/export)
 ├── interfaces.ts   # IPC contracts: Movements, Categories, Accounts, Envelopes, Tags, Settings, PeriodSummaries, PeriodicMovements, Transfers, CompoundMovements, ImportExport, Database
 └── error-codes.ts  # AppErrorCode const + AppError class — backend throws, frontend resolves to text
+├── text.ts         # foldText — a text without case or accents, to compare it by its letters
 ```
 
 Imported by both children: the renderer's `electron.service.ts` and the backend's services and handlers. Anything that crosses the IPC boundary should be typed here.

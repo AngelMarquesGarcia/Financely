@@ -310,14 +310,15 @@ export class PeriodSummaryService {
       }
     });
 
-    const sum = computeBasicSummary(movements, period.envelopeId);
+    const envelopeIds = period.envelopeId == null ? null : [period.envelopeId];
+    const sum = computeBasicSummary(movements, envelopeIds);
     // Recompute the same aggregates with anomalous movements excluded. null when the period has none:
     // the without-view then equals the all-inclusive fields, so nothing needs to be stored.
     const nonAnomalous = movements.filter((m) => !m.isAnomalous);
     const summaryWithoutAnomalies =
       nonAnomalous.length === movements.length
         ? null
-        : computeBasicSummary(nonAnomalous, period.envelopeId);
+        : computeBasicSummary(nonAnomalous, envelopeIds);
     // Compound re-attribution (owner-month collapse). null when no compound affects this period.
     const compound = computeCompoundAdjusted(period, movements);
 

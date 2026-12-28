@@ -1,5 +1,6 @@
 import { MovementT, MovementFilter, PeriodT } from '@shared/types';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { foldText } from '@shared/text';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
 import { dateToISO, isoToDate } from './date-utils';
@@ -133,19 +134,22 @@ export class MovementRepository {
       conditions.push('account_id = :accountId');
       params['accountId'] = filter.accountId;
     }
-    if (filter?.categoryId != null) {
-      conditions.push('category_id = :categoryId');
-      params['categoryId'] = filter.categoryId;
+    // Lists travel as one JSON parameter, since SQLite can't bind an array.
+    if (filter?.categoryIds) {
+      conditions.push('category_id IN (SELECT value FROM json_each(:categoryIds))');
+      params['categoryIds'] = JSON.stringify(filter.categoryIds);
     }
-    if (filter?.envelopeId != null) {
+    if (filter?.envelopeIds) {
       conditions.push(
         `EXISTS (SELECT 1 FROM ${tables.movementEnvelopes} me
-                 WHERE me.movement_id = ${tables.movements}.id AND me.envelope_id = :envelopeId)`,
+                 WHERE me.movement_id = ${tables.movements}.id
+                   AND me.envelope_id IN (SELECT value FROM json_each(:envelopeIds)))`,
       );
-      params['envelopeId'] = filter.envelopeId;
+      params['envelopeIds'] = JSON.stringify(filter.envelopeIds);
     }
     if (filter?.text) {
-      const { query, condition, field } = filter.text;
+      const { condition, field } = filter.text;
+      const query = foldText(filter.text.query);
       const escaped = query.replace(/[%_\\]/g, '\\$&');
       const pattern =
         condition === 'exact'
@@ -158,13 +162,17 @@ export class MovementRepository {
       params['textQuery'] = pattern;
 
       const cols: Record<Exclude<typeof field, 'all'>, string> = {
-        name: 'name',
-        concept: 'concept',
-        notes: 'additional_notes',
+        name: 'fold_text(name)',
+        concept: 'fold_text(concept)',
+        notes: 'fold_text(additional_notes)',
       };
       const op = condition === 'exact' ? `= :textQuery` : `LIKE :textQuery ESCAPE '\\'`;
       if (field === 'all') {
-        conditions.push(`(name ${op} OR concept ${op} OR additional_notes ${op})`);
+        conditions.push(
+          `(${Object.values(cols)
+            .map((col) => `${col} ${op}`)
+            .join(' OR ')})`,
+        );
       } else {
         conditions.push(`${cols[field]} ${op}`);
       }
@@ -183,7 +191,7 @@ export class MovementRepository {
     return this.hydrateEnvelopeMaps(
       (
         this.db
-          .prepare(`SELECT ${this.selectCols} FROM ${tables.movements} ${where}`)
+          .prepare(`SELECT ${this.selectCols} FROM ${tables.movements} ${where} ORDER BY id`)
           .all(params) as RawMovement[]
       ).map(toMovement),
     );

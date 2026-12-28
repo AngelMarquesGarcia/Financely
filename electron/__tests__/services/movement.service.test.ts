@@ -22,6 +22,7 @@ import { movementRepository } from '../../repository/movement-repository.service
 import { refusal, run } from '../helpers/refusal';
 import { Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import type { TextMatchCondition, TextMatchField } from '@shared/types';
 import { createAccount } from '../helpers/create';
 
 /** A single-envelope allocation `{ envelopeId → amount }` — the normal (non-split) case. */
@@ -462,10 +463,77 @@ describe('MovementService — split across envelopes (CU3)', () => {
 
   it('returns the split under each envelope with its partial amount', () => {
     const { id, envId, envId2 } = splitId();
-    const inEnv1 = movementService.getAll({ envelopeId: envId });
-    const inEnv2 = movementService.getAll({ envelopeId: envId2 });
+    const inEnv1 = movementService.getAll({ envelopeIds: [envId] });
+    const inEnv2 = movementService.getAll({ envelopeIds: [envId2] });
     expect(inEnv1.find((m) => m.id === id)?.envelopeIdMap.get(envId)).toBe(1500);
     expect(inEnv2.find((m) => m.id === id)?.envelopeIdMap.get(envId2)).toBe(500);
+  });
+
+  it("lists the movements with any of the filter's envelopes, a split only once", () => {
+    const { id, envId, envId2 } = splitId();
+    const ids = (envelopeIds: number[]) =>
+      movementService.getAll({ envelopeIds }).filter((m) => m.id === id).length;
+    expect(ids([envId, envId2])).toBe(1);
+    expect(ids([envId2, 9999])).toBe(1);
+    expect(ids([9999])).toBe(0);
+    expect(movementService.getAll({ envelopeIds: [] })).toEqual([]);
+  });
+
+  it("lists the movements in any of the filter's categories", () => {
+    const { id, envId } = splitId();
+    const [cat1, cat2] = (
+      DatabaseService.getInstance().db.prepare('SELECT id FROM categories LIMIT 2').all() as {
+        id: number;
+      }[]
+    ).map((c) => c.id);
+    const other = Number(
+      movementService.create(
+        defaultAccountId(),
+        'Other category',
+        null,
+        100,
+        false,
+        new Date('2024-05-02'),
+        cat2,
+        one(envId, 100),
+        null,
+      ),
+    );
+    const listed = (categoryIds: number[]) =>
+      movementService
+        .getAll({ categoryIds })
+        .map((m) => m.id)
+        .filter((m) => m === id || m === other);
+    expect(listed([cat1])).toEqual([id]);
+    expect(listed([cat1, cat2])).toEqual([id, other]);
+    expect(movementService.getAll({ categoryIds: [] })).toEqual([]);
+  });
+
+  it('compares the text without case or accents, in every condition', () => {
+    const { catId, envId } = refs();
+    const id = Number(
+      movementService.create(
+        defaultAccountId(),
+        'Café ÑANDÚ 100%',
+        null,
+        100,
+        false,
+        new Date('2024-05-02'),
+        catId,
+        one(envId, 100),
+        'Año nuevo',
+      ),
+    );
+    const found = (query: string, condition: TextMatchCondition, field: TextMatchField = 'name') =>
+      movementService.getAll({ text: { query, condition, field } }).some((m) => m.id === id);
+    expect(found('cafe nandu 100%', 'exact')).toBe(true);
+    expect(found('cafe', 'exact')).toBe(false);
+    expect(found('ñandu', 'contains')).toBe(true);
+    expect(found('CAFÉ', 'startsWith')).toBe(true);
+    expect(found('Ú 100%', 'endsWith')).toBe(true);
+    expect(found('ano', 'contains')).toBe(false);
+    expect(found('ano', 'contains', 'all')).toBe(true);
+    expect(found('c_fe', 'contains')).toBe(false);
   });
 
   it('update replaces the split allocation (re-split to a single envelope)', () => {
