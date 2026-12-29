@@ -31,15 +31,16 @@ import { classes } from '@spartan-ng/helm/utils';
 
     <hlm-input-group-addon align="inline-end">
       @if (showTrigger()) {
+        <!-- Financely: out of the Tab order, or each selector takes two (↓ opens it from the field).
+             A plain button, since hlmInputGroupButton removes the tabindex. -->
         <button
+          type="button"
+          tabindex="-1"
           brnComboboxPopoverTrigger
-          hlmInputGroupButton
           data-slot="input-group-button"
           [disabled]="comboboxInput.disabled()"
           [attr.aria-label]="triggerAriaLabel()"
-          size="icon-xs"
-          variant="ghost"
-          class="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
+          class="hover:bg-accent hover:text-accent-foreground flex size-6 shrink-0 items-center justify-center rounded-[calc(var(--radius)-5px)] text-base disabled:opacity-50 group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
         >
           <ng-icon name="lucideChevronDown" />
         </button>

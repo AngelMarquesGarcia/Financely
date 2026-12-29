@@ -36,6 +36,8 @@ export class SearchSelectComponent<T extends string | number = number> {
   readonly limit = input(SEARCH_OPTIONS_SHOWN);
   readonly placeholder = input('Start typing…');
   readonly disabled = input(false);
+  /** Marks it as wrong. The message goes below it, where it's used. */
+  readonly invalid = input(false);
   /** For a `<label for>`. */
   readonly inputId = input(`search-select-${nextId++}`);
   /** `null` when the text is emptied. */

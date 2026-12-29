@@ -51,6 +51,8 @@ which has its own label, take an id for a `<label for>` (`buttonId`, or `inputId
 - **It shows the pinned ones and 6 more** (`SEARCH_OPTIONS_SHOWN`; `limit` changes it in one place), and
   says how many are left out. Typing searches all of them, ignoring case and accents, and shows as many.
 - **It gives `null`** when the text is emptied. If there must always be one, go back to the default there.
+- **`invalid`** marks it as wrong; the message goes below it, where it's used.
+- **The arrow isn't a Tab stop,** here or in the multiple one: ↓ opens the list from the field.
 
 ## Multiple selector: `app-multi-select`
 
@@ -65,6 +67,8 @@ which has its own label, take an id for a `<label for>` (`buttonId`, or `inputId
 
 - **The value is a list of ids or `'all'`,** never an empty list. "All" means no filter: picking something
   replaces it, and removing the last one brings it back.
+- **`[allowAll]="false"`** is for what something has (a movement's tags) and not for filtering: there's no
+  "All", and nothing picked is an empty list.
 - **What's picked** leaves the list and shows below as chips. Clicking one, which is struck through on
   hover, removes it; so does Backspace with nothing typed, for the last one.
 - **Options** are `{ id, name, color }`. Envelopes have no colour of their own: give them all

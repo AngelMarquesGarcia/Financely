@@ -28,6 +28,43 @@ describe('buildMovementRows', () => {
     expect(row.category?.label).toBe('🛒 Groceries');
   });
 
+  describe('in a list of only some envelopes', () => {
+    const split: [number, number][] = [
+      [1, 600],
+      [2, 400],
+    ];
+    const build = (only: number[] | null, over = {}) =>
+      buildMovementRows(
+        [movement({ split, quantityCents: 1000, ...over })],
+        ENVELOPES,
+        [],
+        {},
+        [],
+        only,
+      )[0];
+
+    it('shows only its part in them, and keeps the rest apart', () => {
+      const row = build([2]);
+      expect(row.envelopes.map((e) => e.name)).toEqual(['Food']);
+      expect(row.others.map((e) => e.name)).toEqual(['Main']);
+      expect(row).toMatchObject({ signedCents: -400 });
+      expect(row.notes).toHaveLength(1);
+    });
+
+    it('is a whole one when all its envelopes are in the list, or the list has no limit', () => {
+      for (const only of [[1, 2, 3], null])
+        expect(build(only)).toMatchObject({ signedCents: -1000, others: [], notes: [] });
+    });
+
+    it('keeps the sign of an income', () => {
+      expect(build([1], { isPositive: true }).signedCents).toBe(600);
+    });
+
+    it('shows whole a movement in none of them, which should not be there', () => {
+      expect(build([9])).toMatchObject({ signedCents: -1000, others: [] });
+    });
+  });
+
   it('gives one note per reason', () => {
     const [both, plain] = buildMovementRows(
       [movement({ id: 2, isTentative: true, isAnomalous: true }), movement({ id: 1 })],

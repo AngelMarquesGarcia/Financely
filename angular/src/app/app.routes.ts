@@ -35,6 +35,13 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/movement-form',
+          loadComponent: () =>
+            import('./features/test/movement-form/movement-form-test.component').then(
+              (m) => m.MovementFormTestComponent,
+            ),
+        },
+        {
           path: 'test/charts',
           loadComponent: () =>
             import('./features/test/charts/charts-test.component').then(

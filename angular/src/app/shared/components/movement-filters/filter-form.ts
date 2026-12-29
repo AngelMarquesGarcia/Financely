@@ -1,5 +1,5 @@
 import type { MovementFilter, TextMatchCondition, TextMatchField } from '@shared/types';
-import type { MonthRef } from '../../utils';
+import { type MonthRef, amountText, parseAmount } from '../../utils';
 import type { EntitySelection } from '../multi-select/multi-select.component';
 
 /** What the filters panel holds while it's being edited. The amounts are as typed. */
@@ -65,17 +65,6 @@ const selectionOf = (ids: number[] | undefined): EntitySelection => (ids?.length
 const idsOf = (selection: EntitySelection): number[] | undefined =>
   selection === 'all' ? undefined : [...selection];
 
-const typed = (cents: number | undefined): string =>
-  cents == null ? '' : (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',');
-
-/** Cents from what was typed ("12", "12,5", "12.50"): `null` if it's empty, `undefined` if it isn't an amount. */
-export function parseAmount(text: string): number | null | undefined {
-  const t = text.trim();
-  if (!t) return null;
-  if (!/^\d+([.,]\d{1,2})?$/.test(t)) return undefined;
-  return Math.round(Number(t.replace(',', '.')) * 100);
-}
-
 /** Why the amounts can't be used, or `null`. */
 export function amountError(form: FilterForm): string | null {
   const from = parseAmount(form.amountFrom);
@@ -122,8 +111,8 @@ export function fromFilter(filter: MovementFilter, defaultAccountId: number | nu
     envelopes: selectionOf(filter.envelopeIds),
     categories: selectionOf(filter.categoryIds),
     tags: selectionOf(filter.tags?.ids),
-    amountFrom: typed(filter.amount?.from),
-    amountTo: typed(filter.amount?.to),
+    amountFrom: amountText(filter.amount?.from),
+    amountTo: amountText(filter.amount?.to),
     ...(filter.text && {
       query: filter.text.query,
       field: filter.text.field,

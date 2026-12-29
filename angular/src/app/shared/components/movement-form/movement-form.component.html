@@ -1,0 +1,309 @@
+<app-modal #modal header="brand" [title]="title()" [dirty]="dirty()" [back]="back()">
+  @if (upcoming()) {
+    <div class="text-on-warning -mx-6 -mt-4 mb-4 flex gap-3 bg-(--color-warning) px-6 py-3">
+      <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+      <p class="type-ui">
+        This movement doesn't exist yet. <strong>Received with changes</strong> creates it, with what you set here.
+      </p>
+    </div>
+  } @else if (movement()?.isTentative) {
+    <div class="text-on-warning -mx-6 -mt-4 mb-4 flex gap-3 bg-(--color-warning) px-6 py-3">
+      <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+      <p class="type-ui">This movement is tentative: the app created it. <strong>Saving also confirms it.</strong></p>
+    </div>
+  }
+
+  <div class="flex flex-col gap-4">
+    <div class="flex min-w-0 flex-col gap-1.5">
+      @if (upcoming()) {
+        <span class="type-ui text-label-foreground">Name</span>
+        <span class="type-ui wrap-break-word">{{ form().name }}</span>
+      } @else {
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-name'">Name</label>
+        <hlm-autocomplete-search [value]="form().name" [search]="form().name" (valueChange)="typeName($event)">
+          <hlm-autocomplete-input
+            class="w-full"
+            [inputId]="id + '-name'"
+            [showSearch]="false"
+            [forceInvalid]="!!errors().name"
+          />
+          <!-- Always there, hidden while empty: it opens on typing, before the names arrive. -->
+          <hlm-autocomplete-content class="data-empty:hidden" *hlmAutocompletePortal>
+            <div hlmAutocompleteList aria-label="Names used before">
+              @for (name of nameSuggestions(); track name) {
+                <hlm-autocomplete-item [value]="name"
+                  ><span class="truncate">{{ name }}</span></hlm-autocomplete-item
+                >
+              }
+            </div>
+          </hlm-autocomplete-content>
+        </hlm-autocomplete-search>
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().name }" />
+      }
+    </div>
+
+    <div class="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-x-6 gap-y-4">
+      <div class="flex min-w-0 flex-col gap-1.5">
+        @if (upcoming()) {
+          <span class="type-ui text-label-foreground">Concept</span>
+          <span class="type-ui wrap-break-word">{{ form().concept || '—' }}</span>
+        } @else {
+          <label class="type-ui text-label-foreground" [attr.for]="id + '-concept'">Concept</label>
+          <input hlmInput [id]="id + '-concept'" [value]="form().concept" (input)="set({ concept: textOf($event) })" />
+        }
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-amount'">Amount</label>
+        <div class="flex min-w-0 gap-2">
+          @if (!upcoming()) {
+            <hlm-toggle-group
+              type="single"
+              variant="outline"
+              class="shrink-0"
+              aria-label="Type"
+              [nullable]="false"
+              [value]="form().isPositive ? 'income' : 'expense'"
+              (valueChange)="setType($event)"
+            >
+              <button hlmToggleGroupItem value="expense">Expense</button>
+              <button hlmToggleGroupItem value="income">Income</button>
+            </hlm-toggle-group>
+          }
+          <hlm-input-group class="min-w-0 flex-1">
+            <input
+              hlmInputGroupInput
+              class="font-mono font-semibold"
+              inputmode="decimal"
+              autocomplete="off"
+              [id]="id + '-amount'"
+              [style.color]="amountColor()"
+              [forceInvalid]="!!errors().amount"
+              [value]="form().amount"
+              (input)="typeAmount($event)"
+              (focus)="selectNumber($event)"
+            />
+            <hlm-input-group-addon align="inline-end">€</hlm-input-group-addon>
+          </hlm-input-group>
+        </div>
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().amount }" />
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-1.5">
+        @if (upcoming()) {
+          <span class="type-ui text-label-foreground">Category</span>
+          <span class="type-ui wrap-break-word">
+            @if (category(); as c) {
+              <span class="mr-2 inline-block size-2" [style.background]="c.color"></span>{{ c.emoji }} {{ c.name }}
+            }
+          </span>
+        } @else {
+          <label class="type-ui text-label-foreground" [attr.for]="id + '-category'">Category</label>
+          <app-search-select
+            [inputId]="id + '-category'"
+            [options]="categoryOptions()"
+            [value]="form().categoryId"
+            [invalid]="!!errors().category"
+            (valueChange)="set({ categoryId: $event })"
+          />
+          <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().category }" />
+        }
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-date'">Date</label>
+        <hlm-date-picker
+          align="end"
+          [date]="form().date ?? undefined"
+          [autoCloseOnSelect]="true"
+          [formatDate]="fmtFullDate"
+          (dateChange)="set({ date: $event })"
+        >
+          <hlm-date-picker-input
+            placeholder="dd/mm/yyyy"
+            [inputId]="id + '-date'"
+            [showClear]="false"
+            [forceInvalid]="!!errors().date"
+            [parseDate]="parseDate"
+            [formatInputDate]="dateText"
+          />
+        </hlm-date-picker>
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().date }" />
+      </div>
+    </div>
+
+    <div>
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-envelope'">Envelope</label>
+        <app-search-select
+          class="max-w-80"
+          [inputId]="id + '-envelope'"
+          [options]="envelopeOptions()"
+          [value]="form().envelopeId"
+          [disabled]="!!group()?.isCancelable"
+          [invalid]="!!errors().envelope"
+          (valueChange)="set({ envelopeId: $event })"
+        />
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().envelope }" />
+        @if (group(); as g) {
+          <p class="type-caption">
+            {{
+              g.isCancelable
+                ? 'Every movement of its group has to be in this envelope.'
+                : "A group's movements can't be split."
+            }}
+          </p>
+        }
+      </div>
+
+      @if (form().envelopeId === SPLIT) {
+        <ul class="mt-3 flex flex-col gap-2" aria-label="Split">
+          @for (row of form().split; track row.key; let i = $index) {
+            <li class="flex items-center gap-2">
+              <label class="sr-only" [attr.for]="id + '-row-' + row.key">Envelope {{ i + 1 }}</label>
+              <app-search-select
+                class="min-w-0 flex-1"
+                [inputId]="id + '-row-' + row.key"
+                [options]="optionsFor(row)"
+                [value]="row.envelopeId"
+                [invalid]="!!errors().split && row.envelopeId === null && hasContent(row)"
+                (valueChange)="setRow(row.key, { envelopeId: $event })"
+              />
+              <hlm-input-group class="w-36 shrink-0">
+                <input
+                  hlmInputGroupInput
+                  class="font-mono"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [attr.aria-label]="'Amount ' + (i + 1)"
+                  [value]="row.amount"
+                  (input)="setRow(row.key, { amount: textOf($event) })"
+                />
+                <hlm-input-group-addon align="inline-end">€</hlm-input-group-addon>
+              </hlm-input-group>
+              <button
+                hlmBtn
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                [attr.aria-label]="'Delete envelope ' + (i + 1)"
+                [class.invisible]="!hasContent(row)"
+                (click)="deleteRow(row.key)"
+              >
+                <ng-icon name="lucideTrash2" />
+              </button>
+            </li>
+          }
+        </ul>
+        @if (errors().split; as e) {
+          <p class="text-negative mt-2 text-xs font-medium" role="alert">
+            {{ e }}
+          </p>
+        }
+        @if (doesNotAddUp()) {
+          <div
+            class="text-destructive-foreground bg-destructive type-ui mt-3 flex items-center gap-3 rounded-md px-3 py-2"
+            role="status"
+          >
+            <ng-icon name="lucideCircleAlert" class="shrink-0" /> {{ restText() }}
+          </div>
+        }
+      }
+    </div>
+
+    @if (!upcoming()) {
+      <app-multi-select
+        label="Tags"
+        [allowAll]="false"
+        [options]="tags()"
+        [value]="form().tagIds"
+        (valueChange)="setTags($event)"
+      />
+    }
+
+    @if (periodic(); as p) {
+      <p class="type-ui flex gap-2">
+        <ng-icon name="lucideInfo" class="text-info mt-0.5 shrink-0" />
+        <span class="min-w-0 wrap-break-word"
+          >Part of the periodic movement <strong>{{ p.name }}</strong
+          >.</span
+        >
+      </p>
+    }
+
+    @if (group(); as g) {
+      <p class="type-ui flex gap-2">
+        <ng-icon name="lucideInfo" class="text-info mt-0.5 shrink-0" />
+        <span class="min-w-0 wrap-break-word"
+          >Part of the group <strong>{{ g.name }}</strong
+          >. To take it out, go to the group.</span
+        >
+      </p>
+    }
+
+    @if (!upcoming()) {
+      <div>
+        <div class="flex items-center gap-2">
+          <hlm-checkbox
+            [inputId]="id + '-anomalous'"
+            [checked]="form().isAnomalous"
+            [disabled]="!!group()?.isAnomalous"
+            (checkedChange)="set({ isAnomalous: $event })"
+          />
+          <label class="type-ui cursor-pointer" [attr.for]="id + '-anomalous'">This movement is anomalous</label>
+        </div>
+        <p class="type-caption mt-1 pl-6">
+          {{
+            group()?.isAnomalous
+              ? 'Its whole group is, so it has to be too.'
+              : 'Left out of the statistics without anomalies.'
+          }}
+        </p>
+      </div>
+    }
+
+    @if (!upcoming()) {
+      <div class="flex flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-notes'">Notes</label>
+        <textarea
+          hlmTextarea
+          class="bg-field max-h-40"
+          [id]="id + '-notes'"
+          [value]="form().notes"
+          (input)="set({ notes: textOf($event) })"
+        ></textarea>
+      </div>
+    }
+  </div>
+
+  <div appModalFooter>
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      class="border-border text-muted-foreground"
+      (click)="modal.dismiss()"
+    >
+      <ng-icon name="lucideX" /> {{ fromDetail() ? 'Cancel' : 'Close' }}
+    </button>
+    <button
+      hlmBtn
+      type="button"
+      class="modal-btn-primary bg-clip-border"
+      [disabled]="busy() || doesNotAddUp()"
+      (click)="save()"
+    >
+      @if (upcoming()) {
+        <ng-icon name="lucideCheck" /> Received with changes
+      } @else {
+        <ng-icon name="lucideSave" /> {{ movement()?.isTentative ? 'Save and confirm' : 'Save' }}
+      }
+    </button>
+  </div>
+</app-modal>
+
+<ng-template #error let-text>
+  @if (text) {
+    <p class="text-negative text-xs font-medium" role="alert">{{ text }}</p>
+  }
+</ng-template>

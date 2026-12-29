@@ -324,6 +324,11 @@ export class ModalComponent {
   readonly color = input<string>();
   readonly colorScope = input<ModalColorScope>('accents');
   readonly size = input<ModalSize>('md');
+  /**
+   * What Cancel, × and Esc do instead of closing, for a form that took the place of a detail: go back
+   * to it. A backdrop click still closes it all.
+   */
+  readonly back = input<() => void>();
 
   protected readonly ref = inject(BrnDialogRef);
   protected readonly footerContent = contentChild(ModalFooter);
@@ -363,7 +368,8 @@ export class ModalComponent {
     this.ref.dismiss = (reason) => {
       if (reason === 'outside') return false; // clicking a toast never closes the modal
       if (!this.ref.open || !this.dismissible()) return false;
-      this.dismiss();
+      if (reason === 'backdrop') this.leave(() => this.ref.close());
+      else this.dismiss();
       return true;
     };
 
@@ -384,6 +390,13 @@ export class ModalComponent {
       );
     });
 
+    // One that takes another's place in an open dialog (a detail that turns into its form): what had
+    // the focus is gone, so keep it in the dialog, or the keyboard would be left outside.
+    afterNextRender(() => {
+      if (preview || document.activeElement !== document.body) return;
+      host.nativeElement.closest('[role="dialog"], [role="alertdialog"]')?.focus();
+    });
+
     // Point the dialog's aria-describedby at the description directly. spartan's way
     // (registerDescription / its description directive) changes a binding of the CDK container
     // that isn't re-checked, which throws NG0100 in dev mode for dialogs opened from code.
@@ -395,10 +408,15 @@ export class ModalComponent {
     });
   }
 
-  /** Close without a result (Cancel, ×, Esc, backdrop). Asks first when `dirty`. */
+  /** Cancel, × and Esc: close without a result, or go `back`. Asks first when `dirty`. */
   dismiss(): void {
+    this.leave(this.back() ?? (() => this.ref.close()));
+  }
+
+  /** Runs `then` at once, or when `dirty`, if the user agrees to discard the changes. */
+  private leave(then: () => void): void {
     if (!this.dirty()) {
-      this.ref.close();
+      then();
       return;
     }
     if (this.asking) return;
@@ -412,7 +430,7 @@ export class ModalComponent {
       })
       .subscribe((discard) => {
         this.asking = false;
-        if (discard) this.ref.close();
+        if (discard) then();
       });
   }
 

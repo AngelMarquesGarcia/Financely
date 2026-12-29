@@ -24,7 +24,7 @@ export interface PickableEntity {
   color: string;
 }
 
-/** What's picked: some, or all of them, which is the same as not filtering. Never an empty list. */
+/** What's picked: some, or all of them, which is the same as not filtering. Empty only without `allowAll`. */
 export type EntitySelection = readonly number[] | 'all';
 
 /** The list's "All" option. No entity has this id. */
@@ -51,6 +51,8 @@ export class MultiSelectComponent {
   readonly options = input.required<PickableEntity[]>();
   readonly value = input.required<EntitySelection>();
   readonly disabled = input(false);
+  /** Off, there's no "All" and nothing picked means none: for the tags something has, not for a filter. */
+  readonly allowAll = input(true);
   readonly valueChange = output<EntitySelection>();
 
   protected readonly inputId = `multi-select-${nextId++}`;
@@ -66,7 +68,7 @@ export class MultiSelectComponent {
     return this.pickedIds().flatMap((id) => byId.get(id) ?? []);
   });
   protected readonly offered = computed<{ id: number; name: string; color?: string }[]>(() => [
-    { id: ALL_ID, name: 'All' },
+    ...(this.allowAll() ? [{ id: ALL_ID, name: 'All' }] : []),
     ...this.options(),
   ]);
   private readonly shown = computed(() => {
@@ -88,7 +90,8 @@ export class MultiSelectComponent {
       this.combobox().value.set(this.pickedIds());
       return;
     }
-    this.valueChange.emit(ids.length && !ids.includes(ALL_ID) ? ids : 'all');
+    const none = !ids.length || ids.includes(ALL_ID);
+    this.valueChange.emit(none && this.allowAll() ? 'all' : ids);
     // What was just picked goes from the list: leave the highlight on the next one, or a second
     // Enter would take it out again.
     afterNextRender(

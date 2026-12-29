@@ -202,6 +202,8 @@ They block the page, so:
 - With unsaved changes, dismissing asks a Confirm ("Discard changes?") and drops them if
   confirmed. The frame takes a `dirty` flag and asks itself (×, Esc, backdrop, Close); spartan has no
   `beforeDismiss` guard.
+- A form that took the place of a detail in the same modal goes back to it with Cancel, × and Esc; only the
+  backdrop closes it all (`back`, in `modals.md`).
 - At most one modal and one blocking preset open at a time: a modal can't open another modal
   (a second one throws, as with the presets), but a preset can open over it. Toasts, popups, tooltips
   and popovers are unrestricted, on a modal or anywhere else.

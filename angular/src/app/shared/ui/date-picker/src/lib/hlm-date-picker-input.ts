@@ -37,7 +37,7 @@ import { injectHlmDatePickerConfig } from './hlm-date-picker.token';
       (keydown.arrowDown)="_open()"
       (keydown.enter)="_handleEnter($event)"
       (input)="_handleInputChange($event)"
-      (focus)="_handleFocus()"
+      (focus)="_handleFocus(); _selectAll(input)"
       (blur)="_handleBlur()"
     />
     <hlm-input-group-addon align="inline-end">
@@ -94,6 +94,15 @@ export class HlmDatePickerInput<T> extends BrnDateInput<T> implements BrnDatePic
    * Defaults to `formatInputDate` from `HlmDatePickerConfig`.
    */
   public readonly formatInputDate = input<(date: T) => string>(this._config.formatInputDate);
+
+  /**
+   * Financely: focusing changes the text's format, which loses the selection, so typing added to it.
+   * Set here and not after the render: `select()` takes the focus back if it has left by then.
+   */
+  protected _selectAll(input: HTMLInputElement): void {
+    input.value = this._inputValue();
+    input.select();
+  }
 
   protected parseValue(value: string): T | null {
     return this.parseDate()(value);

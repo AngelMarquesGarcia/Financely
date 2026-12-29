@@ -1,14 +1,12 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import type { CompoundMovementT, EnvelopeT, MovementT } from '@shared/types';
-import { MoneyPipe } from '../../pipes/money.pipe';
-import { moneyColor } from '../../utils';
-import { CutTextComponent } from '../cut-text/cut-text.component';
-import { buildMovementRows, type MovementRow } from '../movement-list/movement-rows';
+import { MovementCardComponent } from '../movement-card/movement-card.component';
+import { mostRecentFirst } from '../movement-list/movement-rows';
 
 /**
  * The movements in a thin list, most recent first: name and amount, with the envelope and the date
- * under the name unless `details` is off.
+ * under the name unless `details` is off. Each row is an `app-movement-card`.
  *
  * It's thin by itself: it fills its container only up to 320px (288px without details), and cuts the
  * names when there's less, down to 224px. In a grid, give it a column like `minmax(14rem, 20rem)`, so
@@ -16,7 +14,7 @@ import { buildMovementRows, type MovementRow } from '../movement-list/movement-r
  */
 @Component({
   selector: 'app-movement-compact-list',
-  imports: [CutTextComponent, HlmCardImports, MoneyPipe],
+  imports: [HlmCardImports, MovementCardComponent],
   templateUrl: './movement-compact-list.component.html',
   host: {
     class: 'block w-full min-w-56',
@@ -32,11 +30,14 @@ export class MovementCompactListComponent {
   readonly details = input(true);
   /** The account's groups, to grey out the movements whose group counts in another month. */
   readonly compounds = input<CompoundMovementT[]>([]);
+  /**
+   * The envelopes the list is about, when it's limited to some: a split movement shows only its part in
+   * them. It doesn't filter the movements.
+   */
+  readonly onlyEnvelopes = input<readonly number[] | null>(null);
 
-  protected readonly rows = computed(() =>
-    buildMovementRows(this.movements(), this.envelopes(), [], {}, this.compounds()),
-  );
-  protected amountColor(row: MovementRow): string {
-    return row.muted ? 'var(--muted-foreground)' : moneyColor(row.signedCents);
-  }
+  /** A row was clicked, or Enter or Space pressed on it: open that movement. */
+  readonly movementOpened = output<MovementT>();
+
+  protected readonly sorted = computed(() => mostRecentFirst(this.movements()));
 }

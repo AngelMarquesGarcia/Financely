@@ -71,6 +71,19 @@ export function fmtMoney(
   return sign && abs > 0 ? '+' + out : out;
 }
 
+/** Cents from what was typed ("12", "12,5", "12.50"): `null` if it's empty, `undefined` if it isn't an amount. */
+export function parseAmount(text: string): number | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  if (!/^\d+([.,]\d{1,2})?$/.test(t)) return undefined;
+  return Math.round(Number(t.replace(',', '.')) * 100);
+}
+
+/** An amount as it's typed in a field: "12", "12,50". */
+export function amountText(cents: number | null | undefined): string {
+  return cents == null ? '' : (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',');
+}
+
 export function moneyColor(cents: number): string {
   return cents > 0
     ? 'var(--color-positive)'

@@ -80,6 +80,7 @@ Make it its own component whose template is wrapped in `<app-modal>`, and open t
 | `closeButton` | on        | The × in the header.                                                                                                                                                                                                                   |
 | `dismissible` | on        | Whether Esc and a backdrop click close it. The × and the footer buttons always work.                                                                                                                                                   |
 | `dirty`       | off       | Unsaved changes: closing without a result asks "Discard changes?" first.                                                                                                                                                               |
+| `back`        | none      | A function that Cancel, × and Esc call instead of closing (see _Footer and closing_).                                                                                                                                                  |
 
 With no `header`, `footer` or `edge`, the modal is continuous (look 1).
 
@@ -92,8 +93,12 @@ With no `header`, `footer` or `edge`, the modal is continuous (look 1).
   `mr-auto`. Classes, added to `hlmBtn`: `modal-btn` (Cancel and neutral), `modal-btn-primary`,
   `modal-btn-danger`.
 - `m.dismiss()` closes without a result and asks first when `dirty`; the ×, Esc and the backdrop do
-  the same. Clicking a toast or popup while a modal is open does nothing to the modal. `m.close(result)` closes with a result and never asks. Don't use spartan's
-  `hlmDialogClose` inside a frame: it skips the `dirty` check.
+  the same. Clicking a toast or popup while a modal is open does nothing to the modal. `m.close(result)` closes with a result and never asks.
+- **A form that takes the place of a detail:** a modal can't open another, so the two share one dialog, each with
+  its `<app-modal>`, under an `@if`; the frame keeps the focus inside when they swap. With `[back]`, a
+  function, `m.dismiss()`, × and Esc call it instead of closing, to go back to the detail; the backdrop still
+  closes it all. Example: `movements.md`, _Form_.
+- Don't use spartan's `hlmDialogClose` inside a frame: it skips the `dirty` check.
 
 ## Showing one in a test page
 

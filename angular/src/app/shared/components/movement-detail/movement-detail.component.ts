@@ -64,18 +64,13 @@ export class MovementDetailComponent {
    * can be received instead of confirmed.
    */
   readonly upcoming = input(false);
-  /** An upcoming movement changed with Edit, and not saved: closing asks first. */
-  readonly changed = input(false);
   /** Disables what changes the movement while a change is being saved. */
   readonly busy = input(false);
   readonly today = input(new Date());
 
   /** Accepting a tentative movement. */
   readonly confirmed = output<void>();
-  /**
-   * Creating an upcoming movement, once the user said yes: dated today without changes (as the
-   * confirmation says), as changed otherwise.
-   */
+  /** Creating an upcoming movement as it is, dated today, once the user said yes. */
   readonly received = output<void>();
   readonly editRequested = output<void>();
   readonly periodicOpened = output<PeriodicMovementT>();
@@ -112,10 +107,8 @@ export class MovementDetailComponent {
     this.notifications
       .confirm({
         title: `Mark “${this.movement().name}” as received?`,
-        text: this.changed()
-          ? 'It’s added to your movements with your changes.'
-          : 'It’s added to your movements, dated today.',
-        confirmText: this.changed() ? 'Received with changes' : 'Received',
+        text: 'It’s added to your movements, dated today.',
+        confirmText: 'Received',
       })
       .pipe(filter(Boolean))
       .subscribe(() => this.received.emit());

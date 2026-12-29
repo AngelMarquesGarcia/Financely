@@ -16,7 +16,6 @@ import { MovementDetailComponent } from './movement-detail.component';
       [compounds]="compounds()"
       [tags]="tags()"
       [upcoming]="upcoming()"
-      [changed]="changed()"
     />
   `,
 })
@@ -25,7 +24,6 @@ class HostComponent {
   readonly compounds = input<CompoundMovementT[]>([]);
   readonly tags = input<TagT[]>([]);
   readonly upcoming = input(false);
-  readonly changed = input(false);
   readonly envelopes = ENVELOPES;
   readonly categories = CATEGORIES;
 }
@@ -46,14 +44,12 @@ describe('MovementDetailComponent', () => {
     compounds: CompoundMovementT[] = [],
     tags: TagT[] = [],
     upcoming = false,
-    changed = false,
   ) => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentRef.setInput('movement', m);
     fixture.componentRef.setInput('compounds', compounds);
     fixture.componentRef.setInput('tags', tags);
     fixture.componentRef.setInput('upcoming', upcoming);
-    fixture.componentRef.setInput('changed', changed);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const button = (text: string) =>
@@ -69,10 +65,6 @@ describe('MovementDetailComponent', () => {
     const upcoming = setup(movement({}), [], [], true);
     expect(upcoming.el.textContent).toContain('hasn’t happened yet'.replace('’', "'"));
     expect(upcoming.button('Received')).toBeTruthy();
-  });
-
-  it('says "Received with changes" once an upcoming movement was changed', () => {
-    expect(setup(movement({}), [], [], true, true).button('Received with changes')).toBeTruthy();
   });
 
   it('mentions the anomaly only for an anomalous movement, and its group if it is too', () => {

@@ -15,6 +15,7 @@ interface Ctx {
   edge?: boolean;
   size?: 'md' | 'lg' | 'xl' | 'full';
   footer?: 'default' | 'none' | 'actions';
+  back?: () => void;
   color?: string;
   colorScope?: 'accents' | 'all';
 }
@@ -33,6 +34,7 @@ interface Ctx {
         [header]="ctx.header ?? 'none'"
         [edge]="ctx.edge ?? false"
         [size]="ctx.size ?? 'md'"
+        [back]="ctx.back"
         [color]="ctx.color"
         [colorScope]="ctx.colorScope ?? 'accents'"
       >
@@ -171,6 +173,36 @@ describe('ModalComponent', () => {
     await settle();
     expect(await closed).toBeUndefined();
     expect($('app-modal')).toBeNull();
+  });
+
+  it('with back, × and Esc go back, and the backdrop still closes', async () => {
+    const back = vi.fn();
+    const { ref } = open({ back });
+    await settle();
+    $('.mf-x')!.click();
+    ref.dismiss('escape');
+    await settle();
+    expect(back).toHaveBeenCalledTimes(2);
+    expect($('app-modal')).not.toBeNull();
+    ref.dismiss('backdrop');
+    await settle();
+    expect(back).toHaveBeenCalledTimes(2);
+    expect($('app-modal')).toBeNull();
+  });
+
+  it('with back, asks first when dirty', async () => {
+    const back = vi.fn();
+    const { ref } = open({ back, dirty: true });
+    await settle();
+    $('.mf-x')!.click();
+    await settle();
+    expect(back).not.toHaveBeenCalled();
+    $('.nd-confirm')!.click();
+    await settle();
+    expect(back).toHaveBeenCalledOnce();
+    expect($('app-modal')).not.toBeNull();
+    ref.close();
+    await settle();
   });
 
   it('refuses a second modal while one is open', async () => {

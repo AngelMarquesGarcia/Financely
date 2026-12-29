@@ -980,3 +980,20 @@ Primera de las cinco partes de la biblioteca de componentes, que se construye a 
 - **Fechas por meses:** el filtro va de mes a mes, no de día a día, porque los días de los movimientos no siempre son fiables y los meses sí.
 - **Backend:** `MovementFilter` admite varios sobres y varias categorías. En el resumen, un movimiento dividido cuenta la suma de lo que va a los sobres filtrados, y una sola vez. El texto se compara sin distinguir mayúsculas ni tildes, también en «exacto», que hasta ahora las distinguía. `getAll` devuelve los movimientos en un orden fijo: antes dependía del índice que usara SQLite, y el filtro nuevo lo cambiaba.
 - **Encontrado por el camino:** en el combobox de spartan, Intro podía elegir una opción que ya no estaba a la vista, un segundo Intro quitaba lo recién añadido, y Escape con la lista cerrada vaciaba el campo. Corregido en los componentes propios y explicado en [selectors.md](../functional/frontend/selectors.md). Quedan anotados que un popover no se encoge si no cabe en la ventana y que el resumen de un filtro redondea a meses completos.
+
+---
+
+## 29/12/2026
+
+### Biblioteca de componentes, parte 2: movimientos
+
+Las listas y el detalle ya estaban hechos y se dejan como están. Lo nuevo es el formulario para crear y editar movimientos, y lo que le faltaba al backend para guardarlo de una vez. Nada está conectado aún a una página: se prueba en `/test/movement` y `/test/movement-form`.
+
+- **Tarjeta de movimiento:** la fila de la lista estrecha pasa a ser un componente propio, y la lista se compone de ellas. Las filas de las dos listas y la tarjeta abren su movimiento.
+- **Movimientos divididos:** siguen siendo una sola fila. Si la lista es solo de algunos sobres, se ve únicamente la parte que va a ellos, con «+2» para indicar que está en otros dos. Se descartan un icono y mostrar también el importe completo.
+- **Formulario:** se comparó con las etiquetas encima de los campos y al lado, ancho y estrecho. La idea original del usuario era que los textos del detalle se convirtieran en campos, lo que encajaba mejor con las etiquetas al lado; al ver el detalle transformarse en cada versión, eligió ponerlas encima, porque es más estrecho y se parece a los demás formularios. El tipo (gasto o ingreso) y el signo del importe van siempre juntos: cambiar uno cambia el otro. Un reparto que no cuadra dice cuánto falta o sobra. Crear un grupo desde aquí se deja para la parte de los grupos.
+- **Del detalle al formulario:** un modal no puede abrir otro, así que uno sustituye al otro en la misma ventana. Cancelar, la × y Escape vuelven al detalle; pulsar fuera lo cierra todo. Si hay cambios, se pregunta antes.
+- **Provisionales:** guardar los cambios de uno también lo confirma, y el formulario lo avisa. Eran dos llamadas que podían quedarse a medias; ahora es una (`KI-27`), que por dentro llama a la de confirmar para que siga siendo la única forma de hacerlo.
+- **Próximos:** al principio, los cambios volvían al detalle y se recibía desde ahí. No quedaba claro si editarlo ya lo creaba, así que ahora guardarlo lo crea, tras confirmar el importe, la fecha y los sobres. Si aún no ha llegado su día, la fecha empieza en hoy.
+- **Backend:** las etiquetas se guardan con el movimiento, en la misma llamada. Los nombres sugeridos son solo los de la cuenta, sin distinguir mayúsculas ni tildes, con los más usados primero: así los gastos que se repiten sin ser periódicos, como la compra, acaban con el mismo nombre. Se cuentan en cada búsqueda, sin guardar nada: unos 2 ms con 2.000 movimientos y 90 ms con 100.000.
+- **Encontrado por el camino:** las filas de la tabla no mostraban dónde estaba el foco del teclado, la flecha de los selectores era una parada más del tabulador y escribir en el campo de fecha añadía texto en vez de sustituirlo. Corregido.

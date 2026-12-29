@@ -12,6 +12,7 @@
     class="w-full"
     [inputId]="inputId()"
     [placeholder]="placeholder()"
+    [forceInvalid]="invalid()"
     (focusin)="selectText($event)"
     (click)="selectText($event)"
   />

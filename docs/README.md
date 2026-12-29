@@ -36,7 +36,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
 | `charts.md`                  | How to show a chart: the wrappers, TanStack's data contract, theme and pitfalls                                                                               |
-| `movements.md`               | How to show movements: the two lists, their marks, and the detail                                                                                             |
+| `movements.md`               | How to show and edit movements: the two lists, the card, their marks, the detail and the form                                                                 |
 | `dashboard-cards.md`         | How to use the stat card, the envelope table and the tentative and upcoming list                                                                              |
 | `selectors.md`               | How to pick a month, an envelope, several tags…, and the movement filters                                                                                     |
 | `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                                               |
@@ -106,7 +106,7 @@ angular/
 │   │   │   ├── components/                       # Our reusable components
 │   │   │   │   ├── modal/                        # <app-modal> frame (see functional/frontend/modals.md)
 │   │   │   │   ├── donut-chart/, stacked-bar-chart/      # Charts, on TanStack Charts (see functional/frontend/charts.md)
-│   │   │   │   ├── movement-list/, movement-compact-list/, movement-detail/
+│   │   │   │   ├── movement-list/, movement-compact-list/, movement-card/, movement-detail/, movement-form/
 │   │   │   │   ├── envelope-summary/, stat-card/, cut-text/, tag/
 │   │   │   │   ├── chart-settings/                       # The gear in a chart's header: its look options
 │   │   │   │   ├── select-menu/, search-select/, multi-select/, month-select/   # Selectors (see functional/frontend/selectors.md)

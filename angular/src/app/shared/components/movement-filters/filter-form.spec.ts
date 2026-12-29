@@ -1,12 +1,6 @@
 import type { MovementFilter } from '@shared/types';
-import {
-  amountError,
-  emptyForm,
-  fromFilter,
-  parseAmount,
-  setInSections,
-  toFilter,
-} from './filter-form';
+import { amountError, emptyForm, fromFilter, setInSections, toFilter } from './filter-form';
+import { parseAmount } from '../../utils';
 
 describe('filter form', () => {
   it('leaves out what does not filter', () => {
