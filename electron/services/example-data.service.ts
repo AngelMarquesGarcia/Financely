@@ -1,6 +1,6 @@
 import { Account, Envelope } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
-import type { NewCompoundFields, YearMonth } from '@shared/types';
+import type { NewCompoundFields, OwnerMonth, YearMonth } from '@shared/types';
 import { yearMonthOf } from '@shared/year-month';
 import { accountService } from './account.service';
 import { categoryService } from './category.service';
@@ -227,7 +227,7 @@ export function seedExampleData(): void {
 
   // ── Month by month ─────────────────────────────────────────────────────────
   /** Movements that will be in a group, by the group they're for. */
-  const members = { summer: [] as number[], lisbon: [] as number[] };
+  const members = { summer: [] as number[], lisbon: [] as number[], shoes: [] as number[] };
   const thisMonth = { mountains: [] as number[], dinner: [] as number[] };
 
   const SHOPPING = [6_240, 5_815, 8_130, 7_365, 5_490, 6_975];
@@ -422,9 +422,11 @@ export function seedExampleData(): void {
       {
         day: 8,
         write: (date) =>
-          add(date, 'Running shoes', -8_995, category.shopping, envelope.unassigned, {
-            tags: [tag.avoidable],
-          }),
+          members.shoes.push(
+            add(date, 'Running shoes', -8_995, category.shopping, envelope.unassigned, {
+              tags: [tag.avoidable],
+            }),
+          ),
       },
       {
         day: 20,
@@ -436,9 +438,11 @@ export function seedExampleData(): void {
       {
         day: 7,
         write: (date) =>
-          add(date, 'Refund: running shoes', 8_995, category.shopping, envelope.unassigned, {
-            concept: 'DEVOLUCION',
-          }),
+          members.shoes.push(
+            add(date, 'Refund: running shoes', 8_995, category.shopping, envelope.unassigned, {
+              concept: 'DEVOLUCION',
+            }),
+          ),
       },
       {
         day: 17,
@@ -595,7 +599,7 @@ export function seedExampleData(): void {
   const group = (
     name: string,
     children: number[],
-    ownerMonth: YearMonth | null,
+    ownerMonth: OwnerMonth,
     fields: Partial<NewCompoundFields> = {},
   ): void => {
     compoundMovementService.create(
@@ -606,8 +610,10 @@ export function seedExampleData(): void {
   group('Weekend in the mountains', thisMonth.mountains, monthAt(0));
   // Counts last month, so this month's flights are greyed out.
   group('Trip to Lisbon', members.lisbon, monthAt(-1), { notes: 'In spring, if the dates hold' });
-  // Counts in no month.
-  group('Summer holidays', members.summer, null, { isAnomalous: true });
+  // Counts in the year, and in no month: greyed out in all of them.
+  group('Summer holidays', members.summer, 'yearly', { isAnomalous: true });
+  // Only to see them together: each one counts in its own month.
+  group('Running shoes, returned', members.shoes, null);
   // Its members add up to 0.
   group('Dinner with friends', thisMonth.dinner, monthAt(0), { isCancelable: true });
 

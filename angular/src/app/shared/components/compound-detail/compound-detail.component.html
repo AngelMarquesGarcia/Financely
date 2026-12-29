@@ -1,0 +1,79 @@
+<app-modal #modal [title]="compound().name" header="brand" size="lg">
+  <div class="flex flex-col gap-4">
+    <div class="min-w-0 divide-y divide-(--divider) *:py-4 *:first:pt-0 *:last:pb-0">
+      <dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-3">
+        <dt class="type-caption">Total</dt>
+        <dd class="type-amount" [style.color]="moneyColor(total())">{{ total() | money: true }}</dd>
+
+        <dt class="type-caption">Counts in</dt>
+        <dd class="type-ui">{{ countsIn() }}</dd>
+
+        <dt class="type-caption">Envelopes</dt>
+        <dd>
+          <ul class="flex min-w-0 flex-wrap gap-1.5">
+            @for (e of itsEnvelopes(); track e.id) {
+              <li class="flex max-w-full"><app-tag [tag]="e" /></li>
+            }
+          </ul>
+        </dd>
+      </dl>
+
+      @if (compound().isCancelable) {
+        <p class="type-caption">
+          Its movements <strong class="text-foreground font-semibold">cancel each other out</strong>.
+          @if (compound().ownerMonth) {
+            They count as only one, for the total.
+          }
+        </p>
+      }
+
+      @if (compound().isAnomalous) {
+        <p class="type-caption">
+          This group is <strong class="text-foreground font-semibold">anomalous</strong>, and so are all its movements:
+          they're left out of several figures in any summary that contains them.
+        </p>
+      }
+
+      @if (compound().notes; as notes) {
+        <div hlmCollapsible #c="brnCollapsible">
+          <button
+            hlmCollapsibleTrigger
+            type="button"
+            class="type-caption hover:text-foreground focus-visible:ring-ring flex w-full cursor-pointer items-center gap-1.5 rounded-sm outline-none focus-visible:ring-2"
+          >
+            Notes
+            <ng-icon name="lucideChevronRight" class="transition-transform" [class.rotate-90]="c.expanded()" />
+          </button>
+          <p hlmCollapsibleContent class="type-ui mt-2 wrap-break-word whitespace-pre-line">{{ notes }}</p>
+        </div>
+      }
+    </div>
+
+    <app-movement-list
+      storageKey="financely.compoundDetail.columns"
+      [defaultColumns]="columns"
+      [movements]="movements()"
+      [envelopes]="envelopes()"
+      [categories]="categories()"
+      (movementOpened)="movementOpened.emit($event)"
+    />
+  </div>
+
+  <div appModalFooter>
+    <button hlmBtn type="button" class="modal-btn-danger mr-auto" [disabled]="busy()" (click)="askToDelete()">
+      <ng-icon name="lucideTrash2" /> Delete
+    </button>
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      class="border-border text-muted-foreground"
+      (click)="modal.dismiss()"
+    >
+      <ng-icon name="lucideX" /> Close
+    </button>
+    <button hlmBtn variant="outline" type="button" class="modal-btn" [disabled]="busy()" (click)="editRequested.emit()">
+      <ng-icon name="lucidePencil" /> Edit
+    </button>
+  </div>
+</app-modal>

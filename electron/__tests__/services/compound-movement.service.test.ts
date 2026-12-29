@@ -19,6 +19,8 @@ import { resetTestDb } from '../helpers/reset-db';
 import { defaultAccountId } from '../helpers/default-account';
 import { compoundMovementService } from '../../services/compound-movement.service';
 import { movementService } from '../../services/movement.service';
+import { periodSummaryService } from '../../services/period-summary.service';
+import { tagService } from '../../services/tag.service';
 import { NewCompoundChild, NewCompoundFields, YearMonth } from '@shared/types';
 import { Movement } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
@@ -356,6 +358,31 @@ describe('CompoundMovementService — owner month', () => {
     const id = Number(compoundMovementService.create(fields({ ownerMonth: null }), [a, b]));
     expect(compoundMovementService.getById(id)!.ownerMonth).toBeNull();
   });
+
+  it('accepts a yearly one, which changes to a month or to none and back', () => {
+    const { env1 } = refs();
+    const a = mov('A', APR, env1);
+    const b = mov('B', MAY, env1);
+    const c = mov('C', JUN, env1);
+    const id = Number(compoundMovementService.create(fields({ ownerMonth: 'yearly' }), [a, b, c]));
+    const owner = () => compoundMovementService.getById(id)!.ownerMonth;
+    expect(owner()).toBe('yearly');
+    // It has no month to be left without movements.
+    compoundMovementService.removeMember(id, a);
+    expect(owner()).toBe('yearly');
+    for (const next of [{ year: 2026, month: 5 }, 'yearly', null, 'yearly'] as const) {
+      compoundMovementService.update({ ...compoundMovementService.getById(id)!, ownerMonth: next });
+      expect(owner()).toEqual(next);
+    }
+  });
+
+  it('refuses any other text', () => {
+    const { env1 } = refs();
+    const children = [mov('A', APR, env1), mov('B', MAY, env1)];
+    expect(() =>
+      compoundMovementService.create(fields({ ownerMonth: 'monthly' as 'yearly' }), children),
+    ).toThrow('FIELD_INVALID CompoundMovement.ownerMonth=');
+  });
 });
 
 describe('CompoundMovementService — anomaly inheritance (D2)', () => {
@@ -556,6 +583,212 @@ describe('CompoundMovementService — update & delete', () => {
   });
 });
 
+describe('CompoundMovementService — several members at once, and saveEdit', () => {
+  beforeEach(() => resetTestDb());
+
+  const child = (name: string, over: Partial<NewCompoundChild> = {}): NewCompoundChild => {
+    const { catId, env1 } = refs();
+    return {
+      name,
+      concept: null,
+      quantityCents: 500,
+      isPositive: false,
+      date: APR,
+      categoryId: catId,
+      envelopeIdMap: one(env1, 500),
+      additionalNotes: null,
+      ...over,
+    };
+  };
+  const group = (ids: number[], over: Partial<NewCompoundFields> = {}): number =>
+    Number(compoundMovementService.create(fields(over), ids));
+  const members = (id: number): number[] =>
+    compoundMovementService
+      .getChildren(id)
+      .map((m) => m.id)
+      .sort((a, b) => a - b);
+  const stored = (id: number) => compoundMovementService.getById(id)!;
+  const none = { addIds: [], newChildren: [], removeIds: [] };
+  /** As the IPC wrapper does: one transaction per request (DEC-19). */
+  const request = (fn: () => unknown) => () => DatabaseService.getInstance().transaction(fn);
+
+  it('creates a new member with its tags, and leaves those of one that joins', () => {
+    const { env1 } = refs();
+    const [t1, t2] = [1, 2].map((n) => Number(tagService.create('user', `Tag ${n}`, '#000000')));
+    const old = mov('Old', APR, env1);
+    tagService.addToMovement(t2, old);
+    const id = Number(
+      compoundMovementService.create(
+        fields({ isAnomalous: true }),
+        [old],
+        [child('New', { tagIds: [t1, t2] })],
+      ),
+    );
+    const created = members(id).find((m) => m !== old)!;
+    const tagIds = (m: number) =>
+      tagService
+        .getForMovement(m)
+        .map((t) => t.id)
+        .sort((a, b) => a - b);
+    expect(tagIds(created)).toEqual([t1, t2]);
+    expect(tagIds(old)).toEqual([t2]);
+  });
+
+  it('refuses a new member with a tag that does not exist, and creates nothing', () => {
+    const { env1 } = refs();
+    const id = group([mov('A', APR, env1), mov('B', APR, env1)]);
+    const before = movementService.getAll().length;
+    expect(
+      request(() =>
+        compoundMovementService.createMembers(id, [child('Fine'), child('Bad', { tagIds: [999] })]),
+      ),
+    ).toThrow('REFERENCE_INVALID');
+    expect(movementService.getAll().length).toBe(before);
+  });
+
+  it('adds several, or none when one of them cannot join', () => {
+    const { env1 } = refs();
+    const [a, b, c, d, e, f] = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => mov(n, APR, env1));
+    const id = group([a, b]);
+    compoundMovementService.addMembers(id, [c, d]);
+    expect(members(id)).toEqual([a, b, c, d]);
+    group([e, f]);
+    const free = mov('G', APR, env1);
+    expect(() => compoundMovementService.addMembers(id, [free, e])).toThrow(
+      'COMPOUND_CHILD_ALREADY_PARENTED',
+    );
+    expect(members(id)).toEqual([a, b, c, d]);
+  });
+
+  it('refuses several for a cancelable compound when they differ among themselves', () => {
+    const { env1, env2 } = refs();
+    const id = group([mov('A', APR, env1), mov('B', APR, env1)], { isCancelable: true });
+    const [c, d] = [mov('C', APR, env1), mov('D', APR, env2)];
+    expect(() => compoundMovementService.addMembers(id, [c, d])).toThrow(
+      'COMPOUND_CANCELABLE_MULTI_ENVELOPE',
+    );
+    expect(movementService.getById(c)?.parentId).toBeNull();
+  });
+
+  it('creates several and gives their ids in order', () => {
+    const { env1 } = refs();
+    const id = group([mov('A', APR, env1), mov('B', APR, env1)]);
+    const ids = compoundMovementService.createMembers(id, [child('X'), child('Y')]).map(Number);
+    expect(ids.map((m) => movementService.getById(m)?.name)).toEqual(['X', 'Y']);
+    expect(members(id)).toHaveLength(4);
+  });
+
+  it('removes several, dissolves below two, and refuses one that is not a member', () => {
+    const { env1 } = refs();
+    const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((n) => mov(n, APR, env1));
+    const id = group([a, b, c]);
+    expect(() => compoundMovementService.removeMembers(id, [a, d])).toThrow(
+      'COMPOUND_CHILD_NOT_MEMBER',
+    );
+    expect(members(id)).toEqual([a, b, c]);
+    compoundMovementService.removeMembers(id, [a, b]);
+    expect(compoundMovementService.getById(id)).toBeUndefined();
+    expect(movementService.getById(c)?.parentId).toBeNull();
+  });
+
+  it('refreshes the owner month when the compound dissolves, even with no member in it', () => {
+    const { env1 } = refs();
+    mov('June', JUN, env1, 700);
+    const [a, b] = [mov('A', APR, env1), mov('B', MAY, env1)];
+    const id = group([a, b], { ownerMonth: { year: 2026, month: 5 } });
+    const june = () =>
+      periodSummaryService
+        .getAll()
+        .find((s) => s.envelopeId === null && s.year === 2026 && s.month === 5)!;
+    expect(june().summaryCompoundAdjusted?.totalExpenseCents).toBe(2700);
+    compoundMovementService.removeMember(id, a);
+    expect(june().summaryCompoundAdjusted).toBeNull();
+  });
+
+  it('saveEdit saves the attributes and the members together', () => {
+    const { env1 } = refs();
+    const [a, b, c] = ['A', 'B', 'C'].map((n) => mov(n, APR, env1));
+    const id = group([a, b]);
+    compoundMovementService.saveEdit(
+      { ...stored(id), name: 'Renamed', notes: 'n', ownerMonth: null },
+      { addIds: [c], newChildren: [child('New')], removeIds: [a] },
+    );
+    expect(stored(id)).toMatchObject({ name: 'Renamed', notes: 'n', ownerMonth: null });
+    expect(members(id)).toHaveLength(3);
+    expect(members(id)).toEqual(expect.arrayContaining([b, c]));
+    expect(movementService.getById(a)?.parentId).toBeNull();
+  });
+
+  it('saveEdit can replace every member without dissolving it, also with another envelope', () => {
+    const { env1, env2 } = refs();
+    const id = group([mov('A', APR, env1), mov('B', APR, env1)], { isCancelable: true });
+    const next = [mov('C', MAY, env2), mov('D', MAY, env2)];
+    compoundMovementService.saveEdit(
+      { ...stored(id), ownerMonth: { year: 2026, month: 4 } },
+      { ...none, addIds: next, removeIds: members(id) },
+    );
+    expect(members(id)).toEqual(next);
+    expect(stored(id).ownerMonth).toEqual({ year: 2026, month: 4 });
+  });
+
+  it('saveEdit makes it cancelable while the one in another envelope leaves', () => {
+    const { env1, env2 } = refs();
+    const [a, b, odd] = [mov('A', APR, env1), mov('B', APR, env1), mov('Odd', APR, env2)];
+    const id = group([a, b, odd]);
+    compoundMovementService.saveEdit(
+      { ...stored(id), isCancelable: true },
+      { ...none, removeIds: [odd] },
+    );
+    expect(stored(id).isCancelable).toBe(true);
+    expect(members(id)).toEqual([a, b]);
+  });
+
+  it('saveEdit marks as anomalous neither what leaves nor what joins one that no longer is', () => {
+    const { env1 } = refs();
+    const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((n) => mov(n, APR, env1));
+    const id = group([a, b, c]);
+    compoundMovementService.saveEdit(
+      { ...stored(id), isAnomalous: true },
+      { ...none, removeIds: [c] },
+    );
+    expect(movementService.getById(b)?.isAnomalous).toBe(true);
+    expect(movementService.getById(c)?.isAnomalous).toBe(false);
+    compoundMovementService.saveEdit(
+      { ...stored(id), isAnomalous: false },
+      { ...none, addIds: [d] },
+    );
+    expect(movementService.getById(d)?.isAnomalous).toBe(false);
+  });
+
+  it('saveEdit writes nothing when the last step is refused', () => {
+    const { env1 } = refs();
+    const [a, b, c] = ['A', 'B', 'C'].map((n) => mov(n, APR, env1));
+    const id = group([a, b]);
+    const before = movementService.getAll().length;
+    expect(
+      request(() =>
+        compoundMovementService.saveEdit(
+          { ...stored(id), name: 'Renamed' },
+          { addIds: [c], newChildren: [child('Fine'), child('')], removeIds: [a] },
+        ),
+      ),
+    ).toThrow('FIELD_REQUIRED Movement.name');
+    expect(stored(id).name).toBe('Trip');
+    expect(members(id)).toEqual([a, b]);
+    expect(movementService.getAll().length).toBe(before);
+  });
+
+  it('saveEdit refuses fewer than two members at the end, and keeps the compound', () => {
+    const { env1 } = refs();
+    const [a, b] = ['A', 'B'].map((n) => mov(n, APR, env1));
+    const id = group([a, b]);
+    expect(
+      request(() => compoundMovementService.saveEdit(stored(id), { ...none, removeIds: [a] })),
+    ).toThrow('COMPOUND_TOO_FEW_CHILDREN');
+    expect(members(id)).toEqual([a, b]);
+  });
+});
+
 describe('CompoundMovement — the database (raw writes)', () => {
   beforeEach(() => resetTestDb());
 
@@ -600,6 +833,12 @@ describe('CompoundMovement — the database (raw writes)', () => {
       ['owner_year = 1969, owner_month = 0', AppErrorCode.FIELD_INVALID, 'ownerMonth'],
       ['owner_year = 2026, owner_month = 12', AppErrorCode.FIELD_INVALID, 'ownerMonth'],
       ['owner_year = 2026, owner_month = NULL', AppErrorCode.FIELD_INVALID, 'ownerMonth'],
+      ['is_yearly = 2', AppErrorCode.FIELD_INVALID, 'ownerMonth'],
+      [
+        'is_yearly = 1, owner_year = 2026, owner_month = 3',
+        AppErrorCode.FIELD_INVALID,
+        'ownerMonth',
+      ],
     ];
     for (const [set, code, field] of bad) {
       expect(refusal(() => run(`UPDATE compound_movements SET ${set} WHERE id = ?`, id))).toEqual(

@@ -81,8 +81,8 @@ export const MovementSchema = `
 
 /** A lightweight compound grouping its member movements (which reference it via `parent_id`). All
  *  members share `account_id` (FINAL); a cancelable compound additionally shares one envelope
- *  (triggers, docs/functional/backend/rules-enforcement.md). `owner_year`/`owner_month` hold one `YearMonth`
- *  field, `ownerMonth` (both null: no owner, no stats re-attribution). */
+ *  (triggers, docs/functional/backend/rules-enforcement.md). `owner_year`, `owner_month` and
+ *  `is_yearly` hold one field, `ownerMonth`: a month, 'yearly', or null (no month and not yearly). */
 export const CompoundMovementSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -92,9 +92,11 @@ export const CompoundMovementSchema = `
     CHECK (owner_year IS NULL OR (typeof(owner_year) = 'integer' AND owner_year >= 1970)),
   owner_month INTEGER CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth"
     CHECK (owner_month IS NULL OR (typeof(owner_month) = 'integer' AND owner_month BETWEEN 0 AND 11)),
+  is_yearly INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK (is_yearly IN (0, 1)),
   is_anomalous INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:CompoundMovement.isAnomalous" CHECK (is_anomalous IN (0, 1)),
   notes TEXT,
-  CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK ((owner_year IS NULL) = (owner_month IS NULL))
+  CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK ((owner_year IS NULL) = (owner_month IS NULL)),
+  CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK (is_yearly = 0 OR owner_year IS NULL)
 `;
 
 /** Per-envelope allocation for a movement. Every movement has ≥1 row; a split has several. The

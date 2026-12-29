@@ -333,6 +333,11 @@ export class ModalComponent {
    * detail): go back to it. A backdrop click still closes it all.
    */
   readonly back = input<() => void>();
+  /**
+   * Asks instead of "Discard changes?", when `dirty`: emits whether to leave. For one with more to offer
+   * than discarding. Opening another page still asks the usual question.
+   */
+  readonly askToLeave = input<() => Observable<boolean>>();
 
   protected readonly ref = inject(BrnDialogRef);
   protected readonly footerContent = contentChild(ModalFooter);
@@ -419,17 +424,20 @@ export class ModalComponent {
     }
     if (this.asking) return;
     this.asking = true;
-    this.notifications
-      .confirm({
-        title: 'Discard changes?',
-        text: 'The changes you made here will be lost.',
-        confirmText: 'Discard',
-        destructive: true,
-      })
-      .subscribe((discard) => {
-        this.asking = false;
-        if (discard) then();
-      });
+    const ask = this.askToLeave() ?? (() => this.askToDiscard());
+    ask().subscribe((leave) => {
+      this.asking = false;
+      if (leave) then();
+    });
+  }
+
+  private askToDiscard(): Observable<boolean> {
+    return this.notifications.confirm({
+      title: 'Discard changes?',
+      text: 'The changes you made here will be lost.',
+      confirmText: 'Discard',
+      destructive: true,
+    });
   }
 
   /** Close with a result, which the opener receives from the ref's `closed$`. Never asks. */

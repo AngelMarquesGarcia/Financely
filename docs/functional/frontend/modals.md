@@ -81,6 +81,7 @@ Make it its own component whose template is wrapped in `<app-modal>`, and open t
 | `dismissible` | on        | Whether Esc and a backdrop click close it. The × and the footer buttons always work.                                                                                                                                                   |
 | `dirty`       | off       | Unsaved changes: closing without a result asks "Discard changes?" first.                                                                                                                                                               |
 | `back`        | none      | A function that Cancel, × and Esc call instead of closing (see _Footer and closing_).                                                                                                                                                  |
+| `askToLeave`  | none      | A function that asks instead of "Discard changes?" when `dirty`, and emits whether to leave. For more options than discarding, as the group's form (`groups.md`). Opening another page still asks the usual one.                       |
 
 With no `header`, `footer` or `edge`, the modal is continuous (look 1).
 

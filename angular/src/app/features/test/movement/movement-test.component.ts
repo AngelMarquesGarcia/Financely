@@ -191,6 +191,11 @@ const DETAILS: {
     }),
   },
   {
+    label: 'In no group, so it can join one',
+    tags: [],
+    movement: movement(25, 'Karate fee', new Date(YEAR, 3, 5), 1, [[1, -4_500]]),
+  },
+  {
     label: 'Split envelope, periodic',
     tags: [WORK, SHARED],
     movement: movement(
@@ -320,6 +325,8 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
               (editRequested)="clicked('Edit')"
               (periodicOpened)="clicked($event.name)"
               (compoundOpened)="clicked($event.name)"
+              (groupCreationRequested)="clicked('Create group')"
+              (groupJoinRequested)="clicked('Add to existing group')"
             />
           </section>
         }
@@ -447,6 +454,8 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
           (editRequested)="clicked('Edit')"
           (periodicOpened)="clicked($event.name)"
           (compoundOpened)="clicked($event.name)"
+          (groupCreationRequested)="clicked('Create group')"
+          (groupJoinRequested)="clicked('Add to existing group')"
         />
       }
     </ng-template>

@@ -13,7 +13,16 @@ import {
 import { AppError } from '@shared/error-codes';
 import type { IpcResult } from '@shared/ipc-result';
 import type { DevFailure } from '@shared/interfaces';
-import type { MovementFilter, MovementT, PeriodicMovementT, PeriodicStartT } from '@shared/types';
+import type {
+  CompoundMembersEdit,
+  CompoundMovementT,
+  MovementFilter,
+  MovementT,
+  NewCompoundChild,
+  NewCompoundFields,
+  PeriodicMovementT,
+  PeriodicStartT,
+} from '@shared/types';
 
 /**
  * RxJS wrapper over the contextBridge API (see docs/functional/backend/API_CONTRACT.md). Grows as screens need
@@ -134,6 +143,25 @@ export class ElectronService {
 
   getCompoundMovements() {
     return this.call(window.compoundMovements.getAll(), (list) => list.map(CompoundMovement.from));
+  }
+
+  /** Creates a group with these movements: existing ones, and new ones created with it. Gives its id. */
+  createCompoundMovement(
+    fields: NewCompoundFields,
+    movementIds: number[],
+    newMovements: NewCompoundChild[],
+  ) {
+    return this.call(window.compoundMovements.create(fields, movementIds, newMovements), Number);
+  }
+
+  /** Saves a group's edit, its own data and its movements, all or nothing. */
+  saveCompoundEdit(compound: CompoundMovementT, members: CompoundMembersEdit) {
+    return this.call(window.compoundMovements.saveEdit(compound, members));
+  }
+
+  /** Adds existing movements to a group: all of them, or none. */
+  addToCompound(compoundId: number, movementIds: number[]) {
+    return this.call(window.compoundMovements.addMembers(compoundId, movementIds));
   }
 
   /**

@@ -448,13 +448,15 @@ See [`CompoundMovementT`](../../../shared/types.ts) and the design-decision reco
   additionally requires every child to share one envelope. Atomic (single transaction).
 - **Parameters:**
   - `fields: NewCompoundFields` — `{ name, isCancelable, isAnomalous, notes, ownerMonth? }`, where
-    `ownerMonth` is a `YearMonth` (`{ year, month }`, month 0-indexed). Omit it (`undefined`) to
-    default the owner month to the earliest child's month; pass `null` for "no re-attribution"; pass
+    `ownerMonth` is an `OwnerMonth`: a `YearMonth` (`{ year, month }`, month 0-indexed), `'yearly'` or
+    `null`. Omit it (`undefined`) to default to the earliest child's month; pass `'yearly'` for one that
+    counts in no month; `null` for "no re-attribution" (each child in its own month); or
     a `YearMonth` to pin an explicit owner month (any month, not necessarily a child's: year ≥ 1970,
     month 0–11).
   - `existingChildIds: number[]` — ids of pre-existing movements to fold in.
   - `newChildren: NewCompoundChild[]` — movements to create fresh as members (single-envelope only,
-    non-tentative; see [`NewCompoundChild`](../../../shared/types.ts)).
+    non-tentative; see [`NewCompoundChild`](../../../shared/types.ts)). Its `tagIds` are its tags,
+    none if left out.
 - **Returns:** `Promise<number | bigint>` — new compound id.
 - **Errors:**
   - `FIELD_REQUIRED` (CompoundMovement.name), `FIELD_INVALID` (CompoundMovement.isCancelable,
@@ -518,11 +520,22 @@ See [`CompoundMovementT`](../../../shared/types.ts) and the design-decision reco
 - **Errors:** `NOT_FOUND` (CompoundMovement, Movement), `COMPOUND_CHILD_NOT_MEMBER` (movement isn't
   actually a member of this compound).
 
+### `addMembers(compoundId, movementIds)`, `createMembers(compoundId, children)`, `removeMembers(compoundId, movementIds)`
+
+`compound:addMembers`, `compound:createMembers`, `compound:removeMembers`
+
+- **What they do:** the three above for several movements at once: all of them, or none if one is
+  refused. In a cancelable compound the new ones are checked against each other too. `removeMembers`
+  dissolves it if fewer than two are left.
+- **Returns:** `Promise<void>`; `createMembers`, the new ids in the same order.
+- **Errors:** those of the method for one, and `ID_INVALID` if the ids aren't a list of ids.
+
 ### `update(compound)`
 
 `compound:update`
 
-- **What it does:** Updates `name`/`notes`/`isCancelable`/`isAnomalous`/owner month. `accountId` is
+- **What it does:** Updates `name`/`notes`/`isCancelable`/`isAnomalous`/owner month, and only those: its
+  members have their own methods. `accountId` is
   FINAL (`FIELD_FINAL` if it differs from the stored one). Newly-anomalous forces all children
   anomalous (before the compound is written). Refreshes both the (possibly changed) owner-month periods and children's periods.
 - **Returns:** `Promise<boolean>`.
@@ -530,6 +543,21 @@ See [`CompoundMovementT`](../../../shared/types.ts) and the design-decision reco
   field errors of `create` (`FIELD_REQUIRED`, `FIELD_INVALID`),
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` (turning `isCancelable` on when children don't share an
   envelope).
+
+### `saveEdit(compound, members)`
+
+`compound:saveEdit`
+
+- **What it does:** Saves a whole edit at once, all or nothing: `update` with `compound`, and the members
+  that leave, join or are created. What has to be right is the result: every member can be replaced
+  without dissolving it, and it can become cancelable while the one in another envelope leaves. The ones
+  that leave aren't marked anomalous with it.
+- **Parameters:** `members: CompoundMembersEdit` — `{ addIds, newChildren, removeIds }`, each a list, empty
+  for none.
+- **The owner month** is the one given: it isn't moved, even if no member is in it (`removeMember` does).
+- **Returns:** `Promise<void>`.
+- **Errors:** those of `update`, `addMember`, `createMember` and `removeMember`, and
+  `COMPOUND_TOO_FEW_CHILDREN` if fewer than two would be left (it isn't dissolved).
 
 ### `delete(id, deleteChildren)`
 

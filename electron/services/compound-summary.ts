@@ -7,7 +7,8 @@ import { movementRepository } from '../repository/movement-repository.service';
  * "compound-adjusted" aggregates for a period without ever touching the ending-balance chain: a
  * compound with an owner month has its children's stats pulled out of the months they physically sit
  * in and collapsed into the owner month (a cancelable set as one net movement; a grouping as its
- * individual children). Only ever active for compounds with an owner month set.
+ * individual children). A yearly one counts in no month: its children are pulled out and collapsed
+ * nowhere. One with no owner month re-attributes nothing.
  *
  * Level rules: at ACCOUNT level (envelopeId = null) both grouping and cancelable compounds
  * re-attribute; at ENVELOPE level only cancelable ones do (a grouping's children keep counting in
@@ -61,7 +62,7 @@ function equalSummary(a: BasicSummary, b: BasicSummary): boolean {
   );
 }
 
-/** Whether a compound re-attributes statistics at the given level (D4/D6). Requires an owner month. */
+/** Whether a compound takes its children's statistics out of their months at the given level (D4/D6). */
 function reattributesAtLevel(compound: CompoundMovementT, envelopeId: number | null): boolean {
   if (compound.ownerMonth == null) return false;
   return envelopeId == null || compound.isCancelable;

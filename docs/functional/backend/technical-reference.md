@@ -32,7 +32,7 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
 - `movements(id, account_id, name, concept, quantity_cents, isPositive, date, category_id, additional_notes, template_id→periodic NO ACTION (FINAL), is_tentative, is_anomalous, parent_id→compound SET NULL)`
 - `movement_envelope(movement_id→movements CASCADE, envelope_id→envelopes NO ACTION, amount_cents>0, PK(movement,envelope))` — **the split allocation**; every movement has ≥1 row summing to `quantity_cents`.
 - `tags(id, type, name, color, UNIQUE(type,name))`, `movement_tags(movement_id, tag_id)`
-- `compound_movements(id, account_id CASCADE, name, is_cancelable, owner_year, owner_month, is_anomalous, notes)` — `owner_year`/`owner_month` are the `ownerMonth` `YearMonth`, null together
+- `compound_movements(id, account_id CASCADE, name, is_cancelable, owner_year, owner_month, is_yearly, is_anomalous, notes)` — `ownerMonth` in three columns: `owner_year`/`owner_month` are its `YearMonth`, null together, and always null if `is_yearly`
 - `periodic_movements(id, account_id CASCADE, name UNIQUE, quantity_cents, isPositive, day_of_month 1-31, category_id, active, start_year/month, last_created_year/month)` (`startMonth` and the cursor `lastCreatedMonth`, each a `YearMonth` in two columns) + `periodic_movement_envelope` (default split; envelope_id→envelopes NO ACTION) + `periodic_movement_tags`
 - `transfers(id, from_envelope_id, to_envelope_id (both →envelopes NO ACTION), account_id, quantity_cents>0, date, is_auto, notes)` — every column FINAL
 - `write_flags(name PK)` — empty except inside an envelope merge, which sets `'merge'` so the triggers let its FINAL writes through (`rules-enforcement.md`, _FINAL fields_)
@@ -137,9 +137,10 @@ Invariant **D1** (`DEC-5`; the D numbers are `CompoundMovement-spec.md`'s): a co
 balances/`netTransfers`/overflow — only the two `compound_adj_*` stat mirrors.
 `computeCompoundAdjusted(period, rawMovements)` → `{adjusted, adjustedWithoutAnomalies} | null`:
 
-- `reattributesAtLevel(c, envelopeId) = c.hasOwnerMonth() && (envelopeId == null || c.isCancelable)` —
+- `reattributesAtLevel(c, envelopeId) = c.ownerMonth != null && (envelopeId == null || c.isCancelable)` —
   at account level both grouping and cancelable re-attribute; at envelope level only cancelable (a
-  grouping's children keep counting in their real envelope, D4).
+  grouping's children keep counting in their real envelope, D4). A yearly one re-attributes too, but no
+  period owns it, so its children are removed and injected nowhere.
 - `getOwnedInPeriod(acct,y,m)` finds compounds anchored here; inject their children — a cancelable set
   as **one net** contribution (skipped if net 0), a grouping as **each child individually** (`amount =
 full at account level, envelope share otherwise`).
@@ -174,5 +175,5 @@ The full list, with codes, the writes that can break each rule and where it's en
 - `ending(P) = ending(P−1) + cashFlow(P) + netTransfers(P)`; balances identical with/without any
   compound or anomaly flag (D1).
 - One default per scope (partial unique indexes). Compound: ≥2 members, one account, cancelable ⇒ one
-  envelope, `ownerMonth` ∈ member months or null.
+  envelope, `ownerMonth` a month (any), `'yearly'` or null.
 - Transfers net to zero across an account (internal), so they never affect cash flow — only per-envelope balance.

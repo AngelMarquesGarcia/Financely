@@ -1153,6 +1153,40 @@ describe('PeriodSummaryService — compound re-attribution (Phase 2)', () => {
     ).toBeNull();
   });
 
+  it('a yearly compound counts in no month, and one with no month changes nothing', () => {
+    const { acc, env1 } = fresh('C7');
+    m(acc, env1, 'Groceries', 1000, false, APR);
+    const flight = m(acc, env1, 'Flight', 5000, false, APR);
+    const hotel = m(acc, env1, 'Hotel', 3000, false, MAY);
+    const id = Number(
+      compoundMovementService.create(compound({ ownerMonth: 'yearly' }), [flight, hotel]),
+    );
+    const at = (month: number, envelope: number | null = null) =>
+      periodSummaryService.getByPeriod(new Period(acc, envelope, 2026, month));
+
+    expect(at(3).summaryCompoundAdjusted).toEqual(
+      expect.objectContaining({ cashFlowCents: -1000, movementCount: 1 }),
+    );
+    expect(at(4).summaryCompoundAdjusted).toEqual(
+      expect.objectContaining({ cashFlowCents: 0, movementCount: 0 }),
+    );
+    // The real figures and the balance keep them (D1); so do the envelope's, for a grouping (D4).
+    expect(at(3)).toMatchObject({ cashFlowCents: -6000, endingBalanceCents: -6000 });
+    expect(at(4).endingBalanceCents).toBe(-9000);
+    expect(at(3, env1).summaryCompoundAdjusted).toBeNull();
+
+    const change = (over: Record<string, unknown>) =>
+      compoundMovementService.update({ ...compoundMovementService.getById(id)!, ...over });
+    // A cancelable one leaves the envelope's months too.
+    change({ isCancelable: true });
+    expect(at(3, env1).summaryCompoundAdjusted?.cashFlowCents).toBe(-1000);
+
+    change({ ownerMonth: null });
+    expect(at(3).summaryCompoundAdjusted).toBeNull();
+    expect(at(4).summaryCompoundAdjusted).toBeNull();
+    expect(at(3, env1).summaryCompoundAdjusted).toBeNull();
+  });
+
   it('an anomalous cancelable compound distinguishes the four statistical views', () => {
     const { acc, env1 } = fresh('C5');
     const dinner = m(acc, env1, 'Dinner', 12000, false, APR);

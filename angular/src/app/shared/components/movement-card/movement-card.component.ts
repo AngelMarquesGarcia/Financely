@@ -4,6 +4,7 @@ import { MoneyPipe } from '../../pipes/money.pipe';
 import { moneyColor } from '../../utils';
 import { CutTextComponent } from '../cut-text/cut-text.component';
 import { buildMovementRows } from '../movement-list/movement-rows';
+import { ChoosableCard, SELECTED_CARD } from './choosable-card';
 
 /**
  * One movement in a small space: name and amount, with the envelope and the date under the name unless
@@ -19,21 +20,8 @@ import { buildMovementRows } from '../movement-list/movement-rows';
   imports: [CutTextComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './movement-card.component.html',
-  host: {
-    role: 'button',
-    tabindex: '0',
-    '[attr.aria-haspopup]': "selected() === null ? 'dialog' : null",
-    '[attr.aria-pressed]': 'selected()',
-    class:
-      'relative flex cursor-pointer items-center gap-3 px-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ring)',
-    '[class]': "rowClass() + (details() ? ' py-2' : ' py-2.5')",
-    '(click)': 'activate()',
-    '(keydown.enter)': '$event.preventDefault(); activate()',
-    '(keydown.space)': '$event.preventDefault()',
-    '(keyup.space)': 'activate()',
-  },
 })
-export class MovementCardComponent {
+export class MovementCardComponent extends ChoosableCard {
   readonly movement = input.required<MovementT>();
   readonly envelopes = input.required<EnvelopeT[]>();
   /** The line under the name: "Groceries · 28 Apr". */
@@ -42,8 +30,6 @@ export class MovementCardComponent {
   readonly compounds = input<CompoundMovementT[]>([]);
   /** Where only some envelopes matter: a split movement shows only its part in them. */
   readonly onlyEnvelopes = input<readonly number[] | null>(null);
-  /** Where it's there to be chosen: whether it is. `null` where a click opens it. */
-  readonly selected = input<boolean | null>(null);
 
   /** Clicked, or Enter or Space pressed on it: open the movement. */
   readonly movementOpened = output<MovementT>();
@@ -62,10 +48,9 @@ export class MovementCardComponent {
       )[0],
   );
   /** Selected wins over tentative and greyed out, which the name's tooltip still says. */
-  protected readonly rowClass = computed(() =>
-    this.selected()
-      ? 'bg-selected-row hover:bg-selected-row shadow-[inset_3px_0_0_var(--color-info)]'
-      : this.row().rowClass,
+  protected readonly cardClass = computed(
+    () =>
+      `${this.selected() ? SELECTED_CARD : this.row().rowClass} ${this.details() ? 'py-2' : 'py-2.5'}`,
   );
   protected readonly amountColor = computed(() =>
     this.row().muted ? 'var(--muted-foreground)' : moneyColor(this.row().signedCents),

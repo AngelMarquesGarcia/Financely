@@ -57,6 +57,15 @@ import {
   upcomingState,
 } from './form-state';
 
+/** The group a new movement is created in, before it's saved. */
+export interface NewMovementGroup {
+  name: string;
+  isCancelable: boolean;
+  isAnomalous: boolean;
+  /** The envelope every movement of a cancelable one shares. `null` while it has none. */
+  envelopeId: number | null;
+}
+
 let nextId = 0;
 
 /**
@@ -110,6 +119,8 @@ export class MovementFormComponent implements OnInit {
   /** Where its periodic movement and its group are looked up. */
   readonly periodics = input<PeriodicMovementT[]>([]);
   readonly compounds = input<CompoundMovementT[]>([]);
+  /** Without `movement`: the group it will be created in, when that group is saved. */
+  readonly newInGroup = input<NewMovementGroup | null>(null);
   /** An instance that doesn't exist yet (`upcomingMovement`): only its date, amount and envelopes. */
   readonly upcoming = input(false);
   /** Names to offer for what's typed (`nameTyped`). */
@@ -150,9 +161,15 @@ export class MovementFormComponent implements OnInit {
   protected readonly periodic = computed(() =>
     this.periodics().find((p) => p.id === this.movement()?.templateId),
   );
-  protected readonly group = computed(() =>
-    this.compounds().find((c) => c.id === this.movement()?.parentId),
+  protected readonly group = computed(
+    () =>
+      this.newInGroup() ?? this.compounds().find((c) => c.id === this.movement()?.parentId) ?? null,
   );
+  /** In a cancelable group, the envelope is the others'. The first of a new one can choose it. */
+  protected readonly envelopeFixed = computed(() => {
+    const newGroup = this.newInGroup();
+    return !!this.group()?.isCancelable && (!newGroup || newGroup.envelopeId !== null);
+  });
   protected readonly category = computed(() =>
     this.categories().find((c) => c.id === this.form().categoryId),
   );
@@ -181,11 +198,17 @@ export class MovementFormComponent implements OnInit {
 
   ngOnInit(): void {
     const m = this.movement();
-    const state = m
-      ? this.stateToEdit(m)
-      : newState(this.envelopes(), this.categories(), this.today());
+    const state = m ? this.stateToEdit(m) : this.stateToCreate();
     this.initial.set(state);
     this.form.set(state);
+  }
+
+  private stateToCreate(): FormState {
+    const state = newState(this.envelopes(), this.categories(), this.today());
+    const group = this.newInGroup();
+    return group?.isCancelable && group.envelopeId !== null
+      ? { ...state, envelopeId: group.envelopeId }
+      : state;
   }
 
   private stateToEdit(m: MovementT): FormState {

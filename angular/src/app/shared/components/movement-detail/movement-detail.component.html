@@ -117,6 +117,34 @@
       </div>
     }
 
+    @if (canBeGrouped()) {
+      <div>
+        <p class="type-caption">This movement isn't part of a group:</p>
+        <div class="flex flex-wrap gap-x-6">
+          <button
+            hlmBtn
+            variant="link"
+            type="button"
+            class="h-auto max-w-full border-0 px-0 py-0.5 text-left wrap-break-word whitespace-normal"
+            (click)="groupCreationRequested.emit()"
+          >
+            Create group
+          </button>
+          @if (compounds().length) {
+            <button
+              hlmBtn
+              variant="link"
+              type="button"
+              class="h-auto max-w-full border-0 px-0 py-0.5 text-left wrap-break-word whitespace-normal"
+              (click)="groupJoinRequested.emit()"
+            >
+              Add to existing group
+            </button>
+          }
+        </div>
+      </div>
+    }
+
     @if (movement().isAnomalous) {
       <p class="type-caption">
         This movement is <strong class="text-foreground font-semibold">anomalous</strong>: it's left out of several

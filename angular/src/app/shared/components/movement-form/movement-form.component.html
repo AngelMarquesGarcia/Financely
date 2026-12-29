@@ -109,14 +109,14 @@
       [state]="form()"
       [envelopes]="envelopes()"
       [splittable]="!group()"
-      [disabled]="!!group()?.isCancelable"
+      [disabled]="envelopeFixed()"
       [errors]="errors()"
       (changed)="set($event)"
     >
-      @if (group(); as g) {
+      @if (group()) {
         <p class="type-caption">
           {{
-            g.isCancelable
+            envelopeFixed()
               ? 'Every movement of its group has to be in this envelope.'
               : "A group's movements can't be split."
           }}
@@ -144,7 +144,12 @@
       </p>
     }
 
-    @if (group(); as g) {
+    @if (newInGroup()) {
+      <p class="type-ui flex gap-2">
+        <ng-icon name="lucideInfo" class="text-info mt-0.5 shrink-0" />
+        <span>Part of the group you're editing. It will only be created once the group is saved.</span>
+      </p>
+    } @else if (group(); as g) {
       <p class="type-ui flex gap-2">
         <ng-icon name="lucideInfo" class="text-info mt-0.5 shrink-0" />
         <span class="min-w-0 wrap-break-word"
@@ -159,7 +164,7 @@
         <div class="flex items-center gap-2">
           <hlm-checkbox
             [inputId]="id + '-anomalous'"
-            [checked]="form().isAnomalous"
+            [checked]="form().isAnomalous || !!group()?.isAnomalous"
             [disabled]="!!group()?.isAnomalous"
             (checkedChange)="set({ isAnomalous: $event })"
           />
@@ -208,6 +213,8 @@
     >
       @if (upcoming()) {
         <ng-icon name="lucideCheck" /> Received with changes
+      } @else if (newInGroup()) {
+        <ng-icon name="lucideCheck" /> Add to the group
       } @else {
         <ng-icon name="lucideSave" /> {{ movement()?.isTentative ? 'Save and confirm' : 'Save' }}
       }

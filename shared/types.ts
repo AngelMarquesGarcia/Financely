@@ -31,10 +31,16 @@ export type MovementT = {
 export type YearMonth = { year: number; month: number };
 
 /**
+ * Where a compound's statistics count. A `YearMonth`: all of it in that month. `'yearly'`: in the year as
+ * a whole, and in no month. `null`: nothing is moved, each movement counts in its own month.
+ */
+export type OwnerMonth = YearMonth | 'yearly' | null;
+
+/**
  * A lightweight grouping of real, separately-existing movements that share a `parentId`. Two shapes:
  * a plain **grouping** (a trip — the children stay canonical) and an **`isCancelable`** set (a dinner
  * repaid by several Bizums — the compound's net is canonical). Never moves money; the `ownerMonth`
- * only re-attributes the set's *statistics* into one month (see PeriodSummary compound diffs). All
+ * only re-attributes the set's *statistics*, into one month or out of all of them (see PeriodSummary compound diffs). All
  * children share `accountId`; a cancelable compound additionally forces one envelope.
  */
 export type CompoundMovementT = {
@@ -44,9 +50,7 @@ export type CompoundMovementT = {
   name: string;
   /** true → children cancel out; the net is treated as a single movement in the owner month. */
   isCancelable: boolean;
-  /** Owner-month anchor. Non-null ⇒ the set's stats are re-attributed there; null ⇒ no
-   *  re-attribution (children ride their own months / anomaly flag). */
-  ownerMonth: YearMonth | null;
+  ownerMonth: OwnerMonth;
   /** true ⇒ every child is forced anomalous (a child may not opt out while this is true). */
   isAnomalous: boolean;
   notes: string | null;
@@ -58,8 +62,8 @@ export type NewCompoundFields = {
   isCancelable: boolean;
   isAnomalous: boolean;
   notes: string | null;
-  /** Owner month. `undefined` ⇒ default to the earliest child month; `null` ⇒ intentional no-owner. */
-  ownerMonth?: YearMonth | null;
+  /** `undefined` ⇒ the earliest child month. */
+  ownerMonth?: OwnerMonth;
 };
 
 /** A movement to create on the spot as a compound child (single-envelope, non-tentative, no split). */
@@ -73,6 +77,15 @@ export type NewCompoundChild = {
   envelopeIdMap: Map<number, number>;
   additionalNotes: string | null;
   isAnomalous?: boolean;
+  /** Its tags; none if left out. */
+  tagIds?: number[];
+};
+
+/** What an edit changes of a compound's children: those that join, those created in it, those that leave. */
+export type CompoundMembersEdit = {
+  addIds: number[];
+  newChildren: NewCompoundChild[];
+  removeIds: number[];
 };
 
 /** A recurring-movement blueprint. Not a real movement — it has a day-of-month, no date, and no

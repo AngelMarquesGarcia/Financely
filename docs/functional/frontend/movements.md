@@ -34,16 +34,18 @@ in `money-fields/`, shared with the periodic movement's form (`periodic-movement
 | Width | Fills its container; scrolls sideways when the columns don't fit     | Fills it up to 320px (288px without `details`), never under 224px |
 | Where | Wide spaces. Give each list its own `storageKey` (remembers columns) | Side columns: `minmax(14rem, 20rem)` in a grid                    |
 
+The table starts with the envelope column, or with `defaultColumns`, until the user picks others.
+
 Both sort the movements, most recent first, and scroll inside past 440px of height. The rows of
 both open their movement (`movementOpened`) on a click, Enter or Space.
 
 **Marks**, each explained in the name's tooltip:
 
-| Movement                                | Look                                                                                                            |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Tentative                               | Row tinted with the warning colour (`--tentative-tint`)                                                         |
-| Anomalous                               | Info dot before the name                                                                                        |
-| Of a group that counts in another month | Greyed out: `CompoundMovement-spec.md`, §6; the dashboard's figures still count it (`KI-25`). Needs `compounds` |
+| Movement                                           | Look                                                                                                            |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Tentative                                          | Row tinted with the warning colour (`--tentative-tint`)                                                         |
+| Anomalous                                          | Info dot before the name                                                                                        |
+| Of a group that counts in another month, or yearly | Greyed out: `CompoundMovement-spec.md`, §6; the dashboard's figures still count it (`KI-25`). Needs `compounds` |
 
 **A split movement** is one row, with its whole amount and how many envelopes it's in; in the table, hovering
 that shows each one's amount.
@@ -69,7 +71,8 @@ container, which should be at least 224px wide.
 
 **Where it's there to be chosen,** give it `selected` (true or false): a click then gives `selectToggled` instead of
 `movementOpened`, and a selected one takes the info colour (`--selected-tint`, and a bar at its left) over any
-other mark. What's put inside it goes at its end.
+other mark. What's put inside it goes at its end. That behaviour and look are in `choosable-card.ts`, which the group's
+card uses too (`groups.md`).
 
 ## Picker
 
@@ -120,6 +123,8 @@ over another_): the filters on the left, the movements that match on the right.
     (editRequested)="edit(m)"
     (periodicOpened)="openPeriodic($event)"
     (compoundOpened)="openGroup($event)"
+    (groupCreationRequested)="createGroup(m)"
+    (groupJoinRequested)="chooseGroup(m)"
   />
 </ng-template>
 ```
@@ -129,6 +134,10 @@ It's always a modal: a template opened with `BrnDialogService` (`modals.md`).
 Each part appears only when it applies: the envelopes' amounts in a split movement, the tags, the
 periodic movement and the group when `periodics` and `compounds` have them, a notice when it's
 anomalous, and the notes (collapsed until clicked).
+
+**Groups.** One in a group links to it. One in none offers to create one or to join one, if it can be in a group (not
+split, periodic, tentative or upcoming), and to join only if `compounds` has any. Both open over it: the group's form,
+with this movement in it, and the groups' picker (`groups.md`).
 
 **Upcoming movements.** A periodic movement's instance that doesn't exist yet can be shown too: build it
 with `upcomingMovement(template, dueDate)` (`movement-detail/upcoming-movement.ts`) and pass
@@ -140,9 +149,9 @@ it (below).
 **Banners** go at the top, across the whole modal: danger ones above warning ones, unless a rule says
 otherwise.
 
-**From its periodic movement's detail,** it takes its place in the same dialog, with `[fromPeriodic]="true"`:
-Close, × and Esc then emit `closed`, to go back, instead of closing. Its link to the periodic movement should go
-back too. The whole of it: `periodic-movements.md`.
+**From its periodic movement's or its group's detail,** it takes its place in the same dialog, with `[fromDetail]="true"`:
+Close, × and Esc then emit `closed`, to go back, instead of closing. Its link to the periodic movement or the group
+should go back too. The whole of it: `periodic-movements.md`.
 
 | Movement  | Banner                                                                                             |
 | --------- | -------------------------------------------------------------------------------------------------- |
@@ -192,6 +201,10 @@ call worked.
   or in excess.
 - **In a group** it can't be split, in a cancelable one the envelope is fixed, and in an anomalous one it has to
   be anomalous.
+
+**A new one inside a group** that's being edited (`newInGroup`): its button says "Add to the group", as it won't exist
+until the group is saved. It follows the group's rules, above. `isAnomalous` in `saved` is only what the user ticked, not
+what the group forces. The group's form uses it (`groups.md`).
 
 **From the detail,** Edit turns the detail into the form, in the same dialog:
 

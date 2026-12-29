@@ -49,6 +49,11 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/group',
+          loadComponent: () =>
+            import('./features/test/group/group-test.component').then((m) => m.GroupTestComponent),
+        },
+        {
           path: 'test/charts',
           loadComponent: () =>
             import('./features/test/charts/charts-test.component').then(

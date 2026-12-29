@@ -1,0 +1,294 @@
+<app-modal
+  #modal
+  header="brand"
+  size="lg"
+  [title]="compound() ? 'Edit group' : 'New group'"
+  [dirty]="dirty()"
+  [back]="back()"
+  [askToLeave]="askToLeave()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-x-6">
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-name'">Name</label>
+        <input
+          #name
+          hlmInput
+          autocomplete="off"
+          [id]="id + '-name'"
+          [forceInvalid]="!!errors().name"
+          [value]="form().name"
+          (input)="set({ name: name.value })"
+        />
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().name }" />
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-month'">Counts in</label>
+        <app-select-menu
+          size="default"
+          [buttonId]="id + '-month'"
+          [options]="ownerOptions()"
+          [value]="ownerKey()"
+          [disabled]="!rows().length"
+          (valueChange)="chooseMonth($event)"
+        />
+        <p class="type-caption">
+          @if (!rows().length) {
+            Add movements to choose one of their months.
+          } @else if (ownerMonth() === 'yearly') {
+            Its movements count in the year as a whole, and in no month.
+          } @else if (ownerMonth()) {
+            All its movements count in this month.
+          } @else {
+            Each movement counts in its own month.
+          }
+        </p>
+      </div>
+    </div>
+
+    <div role="status" class="empty:hidden">
+      @if (movedMonth(); as moved) {
+        <div class="text-on-warning type-ui flex gap-3 rounded-md bg-(--color-warning) px-3 py-2">
+          <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+          <p class="min-w-0">
+            None of its movements is in {{ moved.from }} any more, so the group now counts in
+            <strong>{{ moved.to }}</strong
+            >.
+          </p>
+        </div>
+      }
+    </div>
+
+    <div class="grid grid-cols-2 items-start gap-x-6">
+      <div>
+        <div class="flex items-center gap-2">
+          <hlm-checkbox
+            [inputId]="id + '-cancelable'"
+            [checked]="form().isCancelable"
+            (checkedChange)="set({ isCancelable: $event })"
+          />
+          <label class="type-ui cursor-pointer" [attr.for]="id + '-cancelable'"
+            >Its movements cancel each other out</label
+          >
+        </div>
+        <p class="type-caption mt-1 pl-6">
+          They count as only one, for the total. They all have to be in the same envelope.
+        </p>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <hlm-checkbox
+            [inputId]="id + '-anomalous'"
+            [checked]="form().isAnomalous"
+            (checkedChange)="set({ isAnomalous: $event })"
+          />
+          <label class="type-ui cursor-pointer" [attr.for]="id + '-anomalous'">Its movements are anomalous</label>
+        </div>
+        <p class="type-caption mt-1 pl-6">
+          {{
+            staysAnomalous()
+              ? 'The ones already marked stay anomalous: change them one by one.'
+              : 'Left out of the statistics without anomalies.'
+          }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="type-ui text-label-foreground" [attr.for]="id + '-notes'">Notes</label>
+      <textarea
+        #notes
+        hlmTextarea
+        class="bg-field max-h-40"
+        [id]="id + '-notes'"
+        [value]="form().notes"
+        (input)="set({ notes: notes.value })"
+      ></textarea>
+    </div>
+
+    <section class="flex flex-col gap-3 border-t border-(--divider) pt-4" [attr.aria-labelledby]="id + '-movements'">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="type-card-title" [id]="id + '-movements'">
+          Movements <span class="type-caption ml-1 font-mono">{{ rows().length }}</span>
+        </h3>
+        <div class="flex gap-2">
+          <button hlmBtn type="button" variant="outline" size="sm" data-add-movements (click)="openPicker()">
+            <ng-icon name="lucideListPlus" /> Add existing movements
+          </button>
+          <button hlmBtn type="button" variant="outline" size="sm" (click)="openNewMovement()">
+            <ng-icon name="lucidePlus" /> Add new movement
+          </button>
+        </div>
+      </div>
+      <p class="type-caption">
+        @if (onlyEnvelope(); as e) {
+          Only movements in “{{ e.name }}”, like the rest of the group.
+        }
+        Split, periodic and tentative movements can't be in a group, and none can be in two.
+      </p>
+
+      @if (mixesEnvelopes()) {
+        <p class="text-negative text-xs font-medium" role="alert">
+          Its movements are in several envelopes: to cancel each other out, they all have to be in the same one.
+        </p>
+      }
+      <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().movements }" />
+
+      <div role="status" class="empty:hidden">
+        @if (form().created.length) {
+          <div class="text-on-warning type-ui flex gap-3 rounded-md bg-(--color-warning) px-3 py-2">
+            <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+            <p class="min-w-0">The movements marked as “New” will only be created once the group is saved.</p>
+          </div>
+        }
+      </div>
+
+      <div class="max-h-80 overflow-y-auto rounded-md border border-border">
+        <table hlmTable class="table-fixed">
+          <thead hlmTHead class="bg-(--dlg-bg) sticky top-0 z-10">
+            <tr hlmTr>
+              <th hlmTh>Name</th>
+              <th hlmTh class="w-23">Date</th>
+              <th hlmTh class="w-32">Category</th>
+              <th hlmTh class="w-32">Envelope</th>
+              <th hlmTh class="w-32 text-end">Amount</th>
+              <th hlmTh class="w-11"><span class="sr-only">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (r of rows(); track r.id) {
+              <tr hlmTr>
+                <td hlmTd class="relative">
+                  @if (r.anomalous) {
+                    <span class="bg-info absolute top-1/2 left-1.5 size-1.5 -translate-y-1/2 rounded-full"></span>
+                  }
+                  <span class="flex items-center gap-2">
+                    <app-cut-text class="font-medium" [text]="r.name" [notes]="r.notes" />
+                    @if (r.id < 0) {
+                      <app-tag class="-my-1 shrink-0" [tag]="{ name: 'New' }" />
+                    }
+                  </span>
+                </td>
+                <td hlmTd class="text-muted-foreground font-mono text-xs">{{ r.date }}</td>
+                <td hlmTd>
+                  @if (r.category; as c) {
+                    <span class="flex items-center gap-2"
+                      ><span class="size-2 shrink-0" [style.background]="c.color"></span><app-cut-text [text]="c.label"
+                    /></span>
+                  }
+                </td>
+                <td hlmTd>
+                  @for (e of r.envelopes; track e.id) {
+                    <span class="flex items-center gap-2"
+                      ><span class="size-2 shrink-0" [style.background]="e.color"></span><app-cut-text [text]="e.name"
+                    /></span>
+                  }
+                </td>
+                <td hlmTd class="type-amount text-end" [style.color]="moneyColor(r.signedCents)">
+                  {{ r.signedCents | money: true }}
+                </td>
+                <td hlmTd class="px-1.5 text-center">
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    class="text-negative -my-2"
+                    data-remove-movement
+                    [attr.aria-label]="'Remove ' + r.name + ' from the group'"
+                    (click)="remove(r.id)"
+                  >
+                    <ng-icon name="lucideX" />
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr hlmTr class="hover:bg-transparent">
+                <td hlmTd class="text-muted-foreground" colspan="6">No movements yet: add at least two.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div appModalFooter>
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      class="border-border text-muted-foreground"
+      (click)="modal.dismiss()"
+    >
+      <ng-icon name="lucideX" /> {{ fromDetail() ? 'Cancel' : 'Close' }}
+    </button>
+    <button
+      hlmBtn
+      type="button"
+      class="modal-btn-primary bg-clip-border"
+      [disabled]="busy() || mixesEnvelopes()"
+      (click)="save()"
+    >
+      <ng-icon name="lucideSave" /> Save
+    </button>
+  </div>
+</app-modal>
+
+<ng-template #error let-text>
+  @if (text) {
+    <p class="text-negative text-xs font-medium" role="alert">{{ text }}</p>
+  }
+</ng-template>
+
+<ng-template #picker>
+  <app-movement-picker
+    multiple
+    [accounts]="[account()]"
+    [envelopes]="envelopes()"
+    [categories]="pickableCategories()"
+    [tags]="tags()"
+    [filter]="filter()"
+    [movements]="joinable()"
+    (filterApplied)="search($event)"
+    (picked)="add($event)"
+  />
+</ng-template>
+
+<ng-template #newMovement>
+  <app-movement-form
+    [newInGroup]="newMovementGroup()"
+    [envelopes]="envelopes()"
+    [categories]="categories()"
+    [tags]="tags()"
+    [nameSuggestions]="nameSuggestions()"
+    [today]="today()"
+    (nameTyped)="nameTyped.emit($event)"
+    (saved)="addNew($event)"
+  />
+</ng-template>
+
+<ng-template #leaving>
+  <app-modal #leave title="Leave without saving the group?" [closeButton]="false">
+    <p class="type-ui">
+      @if (form().created.length === 1) {
+        You created <strong>1 movement</strong> as part of this group. If you cancel now, you'll lose it.
+      } @else {
+        You created <strong>{{ form().created.length }} movements</strong> as part of this group. If you cancel now,
+        you'll lose them.
+      }
+      The other changes to the group are lost either way.
+    </p>
+    <div appModalFooter>
+      <button hlmBtn type="button" class="modal-btn-danger mr-auto" (click)="leave.close('lose')">
+        Cancel and lose {{ form().created.length === 1 ? 'it' : 'them' }}
+      </button>
+      <button hlmBtn type="button" class="modal-btn" (click)="leave.close('keep')">
+        Save {{ form().created.length === 1 ? 'it' : 'them' }} on {{ form().created.length === 1 ? 'its' : 'their' }}
+        own
+      </button>
+      <button hlmBtn type="button" class="modal-btn-primary" (click)="leave.close()">Back to the group</button>
+    </div>
+  </app-modal>
+</ng-template>

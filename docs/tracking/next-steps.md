@@ -158,6 +158,9 @@ Smaller tasks, not in _Order_ (its backlog step takes them up).
   balances add up to 50, not 100.").
 - **Compound movements in the lists:** `CompoundMovement-spec.md`, §6. The dashboard greys out the ones that count in
   another month and the detail shows their group; the single row in the owner month is still to do. After `KI-25`.
+- **Yearly summaries** (user, 2026-12-29). A summary of a whole year, which doesn't exist yet. It's where a yearly group
+  counts: for now it's only left out of the monthly ones (`CompoundMovement-spec.md`, §6). With or after the period
+  summaries rework (_Order_, 4).
 - Import the user's Excel data (CSVs in the July stash on `main`; never imported).
 - Low priority, a side goal rather than a step: once the logging has been used for a while, review
   the error classification in `functional/shared/logging.md`: each code's kind, and whether `content`

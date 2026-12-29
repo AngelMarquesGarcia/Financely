@@ -87,7 +87,7 @@ The detail, the form and a month's movement take turns in the same one:
 ```html
 <ng-template #detail>
   @if (movement(); as m) {
-  <app-movement-detail [fromPeriodic]="true" (closed)="movement.set(null)" … />
+  <app-movement-detail [fromDetail]="true" (closed)="movement.set(null)" … />
   } @else if (editing()) {
   <app-periodic-form [fromDetail]="true" (cancelled)="editing.set(false)" … />
   } @else {

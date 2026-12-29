@@ -1,5 +1,6 @@
 import { CompoundMovementT, MovementT, PeriodSummaryT } from '@shared/types';
 import { Movement, Period, PeriodSummary } from '@shared/domain';
+import { monthOfOwner } from '@shared/year-month';
 import { periodSummaryRepository } from '../repository/period-summary-repository.service';
 import { transferRepository } from '../repository/transfer-repository.service';
 import { movementRepository } from '../repository/movement-repository.service';
@@ -352,12 +353,14 @@ export class PeriodSummaryService {
   /**
    * Recomputes the owner-month period(s) of a compound so its collapsed statistics stay current when a
    * child changes elsewhere (the injection is cross-period). Account level always; the shared envelope
-   * too when cancelable. Stats-only (no balance re-chain, D1); no-op for a null-owner compound.
+   * too when cancelable. Stats-only (no balance re-chain, D1); no-op for a compound that counts in no
+   * particular month: only its children's own periods change.
    */
   touchCompoundOwnerPeriods(compound: CompoundMovementT): void {
-    if (compound.ownerMonth == null) return;
+    const owner = monthOfOwner(compound.ownerMonth);
+    if (owner == null) return;
     const { accountId } = compound;
-    const { year: y, month: mo } = compound.ownerMonth;
+    const { year: y, month: mo } = owner;
     this.markPeriodModifiedIfExists(new Period(accountId, null, y, mo));
     if (compound.isCancelable) {
       const children = movementRepository.getByParent(compound.id);

@@ -1,8 +1,13 @@
 import { Channels } from './channels';
-import { handle, validId } from './ipc-utils';
+import { handle, validId, validIds } from './ipc-utils';
 import { existing } from '../services/checks';
 import { compoundMovementService } from '../services/compound-movement.service';
-import { CompoundMovementT, NewCompoundChild, NewCompoundFields } from '@shared/types';
+import {
+  CompoundMembersEdit,
+  CompoundMovementT,
+  NewCompoundChild,
+  NewCompoundFields,
+} from '@shared/types';
 
 export function registerCompoundMovementHandlers(): void {
   handle(
@@ -51,6 +56,45 @@ export function registerCompoundMovementHandlers(): void {
         validId(arg?.compoundId, 'CompoundMovement'),
         validId(arg?.movementId, 'Movement'),
       ),
+  );
+
+  handle(
+    Channels.COMPOUND_ADD_MEMBERS,
+    (_event, arg: { compoundId: number; movementIds: number[] }) =>
+      compoundMovementService.addMembers(
+        validId(arg?.compoundId, 'CompoundMovement'),
+        validIds(arg?.movementIds, 'Movement'),
+      ),
+  );
+
+  handle(
+    Channels.COMPOUND_CREATE_MEMBERS,
+    (_event, arg: { compoundId: number; children: NewCompoundChild[] }) =>
+      compoundMovementService.createMembers(
+        validId(arg?.compoundId, 'CompoundMovement'),
+        arg.children,
+      ),
+  );
+
+  handle(
+    Channels.COMPOUND_REMOVE_MEMBERS,
+    (_event, arg: { compoundId: number; movementIds: number[] }) =>
+      compoundMovementService.removeMembers(
+        validId(arg?.compoundId, 'CompoundMovement'),
+        validIds(arg?.movementIds, 'Movement'),
+      ),
+  );
+
+  handle(
+    Channels.COMPOUND_SAVE_EDIT,
+    (_event, arg: { compound: CompoundMovementT; members: CompoundMembersEdit }) => {
+      validId(arg?.compound?.id, 'CompoundMovement');
+      return compoundMovementService.saveEdit(arg.compound, {
+        addIds: validIds(arg.members?.addIds, 'Movement'),
+        newChildren: arg.members.newChildren,
+        removeIds: validIds(arg.members.removeIds, 'Movement'),
+      });
+    },
   );
 
   handle(Channels.COMPOUND_UPDATE, (_event, compound: CompoundMovementT) => {

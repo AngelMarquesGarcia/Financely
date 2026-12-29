@@ -17,7 +17,7 @@ export interface MovementRow {
   notes: string[];
   /** A dot by its name. */
   anomalous: boolean;
-  /** Greyed out: its group counts in another month, so it doesn't count in its own. */
+  /** Greyed out: its group counts in another month or in the year, so it doesn't count in its own. */
   muted: boolean;
   /** The row's background: tinted when tentative. */
   rowClass: string;
@@ -33,16 +33,17 @@ export interface MovementRow {
   signedCents: number;
 }
 
-/** The group the movement belongs to, if that group counts in another month. */
+/** The group the movement belongs to and where it counts, if that isn't this movement's month. */
 function groupCountedElsewhere(
   m: MovementT,
   compounds: CompoundMovementT[],
-): { name: string; month: string } | null {
+): { name: string; where: string } | null {
   const group = compounds.find((c) => c.id === m.parentId);
   const owner = group?.ownerMonth;
   if (!owner) return null;
+  if (owner === 'yearly') return { name: group.name, where: 'the year as a whole' };
   if (owner.year === m.date.getFullYear() && owner.month === m.date.getMonth()) return null;
-  return { name: group.name, month: fmtMonthYear(owner.year, owner.month) };
+  return { name: group.name, where: fmtMonthYear(owner.year, owner.month) };
 }
 
 function markOf(
@@ -53,7 +54,7 @@ function markOf(
   const notes: string[] = [];
   if (m.isTentative) notes.push('Tentative: waiting to be confirmed.');
   if (m.isAnomalous) notes.push('Anomalous: left out of the statistics without anomalies.');
-  if (group) notes.push(`Part of "${group.name}", which counts in ${group.month} instead.`);
+  if (group) notes.push(`Part of "${group.name}", which counts in ${group.where} instead.`);
 
   let rowClass = 'hover:bg-hover';
   if (m.isTentative) rowClass = 'bg-tentative-row hover:bg-tentative-row';

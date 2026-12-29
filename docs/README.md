@@ -37,6 +37,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
 | `charts.md`                  | How to show a chart: the wrappers, TanStack's data contract, theme and pitfalls                                                                               |
 | `movements.md`               | How to show and edit movements: the lists, the card, their marks, the picker, the detail and the form                                                         |
+| `groups.md`                  | How to show, create and edit a group (compound movement), and add a movement to one: the detail, the form and the picker                                      |
 | `periodic-movements.md`      | How to show, create and edit a periodic movement: the detail with its calendar, and the form                                                                  |
 | `dashboard-cards.md`         | How to use the stat card, the envelope table and the tentative and upcoming list                                                                              |
 | `selectors.md`               | How to pick a month, an envelope, several tags…, and the movement filters                                                                                     |
@@ -109,6 +110,7 @@ angular/
 │   │   │   │   ├── donut-chart/, stacked-bar-chart/      # Charts, on TanStack Charts (see functional/frontend/charts.md)
 │   │   │   │   ├── movement-list/, movement-compact-list/, movement-card/, movement-picker/, movement-detail/, movement-form/
 │   │   │   │   ├── periodic-detail/, periodic-calendar/, periodic-form/   # See functional/frontend/periodic-movements.md
+│   │   │   │   ├── compound-detail/, compound-form/, compound-picker/      # See functional/frontend/groups.md
 │   │   │   │   ├── money-fields/                         # Amount and envelope fields, shared by both forms
 │   │   │   │   ├── envelope-summary/, stat-card/, cut-text/, tag/
 │   │   │   │   ├── chart-settings/                       # The gear in a chart's header: its look options

@@ -11,6 +11,7 @@ import type {
   TransferT,
   DirtyState,
   BasicSummary,
+  OwnerMonth,
   YearMonth,
 } from './types';
 
@@ -112,15 +113,10 @@ export class CompoundMovement implements CompoundMovementT {
     public readonly accountId: number,
     public readonly name: string,
     public readonly isCancelable: boolean,
-    public readonly ownerMonth: YearMonth | null,
+    public readonly ownerMonth: OwnerMonth,
     public readonly isAnomalous: boolean,
     public readonly notes: string | null,
   ) {}
-
-  /** True when the compound anchors its statistics to a specific month. */
-  hasOwnerMonth(): boolean {
-    return this.ownerMonth != null;
-  }
 
   static from(d: CompoundMovementT): CompoundMovement {
     return new CompoundMovement(

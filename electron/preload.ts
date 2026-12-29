@@ -17,6 +17,7 @@ import {
   CompoundMovementT,
   NewCompoundFields,
   NewCompoundChild,
+  CompoundMembersEdit,
   MovementDraftT,
 } from '../shared/types';
 import type { DevFailure } from '../shared/interfaces';
@@ -141,7 +142,15 @@ contextBridge.exposeInMainWorld('compoundMovements', {
     ipcRenderer.invoke(Channels.COMPOUND_CREATE_MEMBER, { compoundId, child }),
   removeMember: (compoundId: number, movementId: number) =>
     ipcRenderer.invoke(Channels.COMPOUND_REMOVE_MEMBER, { compoundId, movementId }),
+  addMembers: (compoundId: number, movementIds: number[]) =>
+    ipcRenderer.invoke(Channels.COMPOUND_ADD_MEMBERS, { compoundId, movementIds }),
+  createMembers: (compoundId: number, children: NewCompoundChild[]) =>
+    ipcRenderer.invoke(Channels.COMPOUND_CREATE_MEMBERS, { compoundId, children }),
+  removeMembers: (compoundId: number, movementIds: number[]) =>
+    ipcRenderer.invoke(Channels.COMPOUND_REMOVE_MEMBERS, { compoundId, movementIds }),
   update: (compound: CompoundMovementT) => ipcRenderer.invoke(Channels.COMPOUND_UPDATE, compound),
+  saveEdit: (compound: CompoundMovementT, members: CompoundMembersEdit) =>
+    ipcRenderer.invoke(Channels.COMPOUND_SAVE_EDIT, { compound, members }),
   delete: (id: number, deleteChildren: boolean) =>
     ipcRenderer.invoke(Channels.COMPOUND_DELETE, { id, deleteChildren }),
 });

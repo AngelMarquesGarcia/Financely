@@ -96,6 +96,12 @@ describe('buildMovementRows', () => {
       expect(row.notes).toEqual(['Part of "Trip", which counts in May 2026 instead.']);
     });
 
+    it('is greyed out when the group counts in the year', () => {
+      const row = build('yearly');
+      expect(row.muted).toBe(true);
+      expect(row.notes).toEqual(['Part of "Trip", which counts in the year as a whole instead.']);
+    });
+
     it('is a normal one in the month the group counts in, or without one', () => {
       expect(build({ year: 2026, month: 3 })).toMatchObject({ muted: false, notes: [] });
       expect(build(null)).toMatchObject({ muted: false, notes: [] });

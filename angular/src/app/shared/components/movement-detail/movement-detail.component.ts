@@ -67,8 +67,8 @@ export class MovementDetailComponent {
   /** Disables what changes the movement while a change is being saved. */
   readonly busy = input(false);
   readonly today = input(new Date());
-  /** It took the place of its periodic movement's detail: Close, × and Esc go back to it (`closed`). */
-  readonly fromPeriodic = input(false);
+  /** It took the place of its periodic movement's or its group's detail: Close, × and Esc go back to it (`closed`). */
+  readonly fromDetail = input(false);
 
   /** Accepting a tentative movement. */
   readonly confirmed = output<void>();
@@ -77,7 +77,10 @@ export class MovementDetailComponent {
   readonly editRequested = output<void>();
   readonly periodicOpened = output<PeriodicMovementT>();
   readonly compoundOpened = output<CompoundMovementT>();
-  /** Back to the periodic movement (`fromPeriodic`). */
+  /** Create a group with this movement in it, or add it to one that exists. */
+  readonly groupCreationRequested = output<void>();
+  readonly groupJoinRequested = output<void>();
+  /** Back to the detail it was opened from (`fromDetail`). */
   readonly closed = output<void>();
 
   protected readonly row = computed(
@@ -90,6 +93,17 @@ export class MovementDetailComponent {
   protected readonly compound = computed(() =>
     this.compounds().find((c) => c.id === this.movement().parentId),
   );
+  /** A split, periodic or tentative movement can't be in a group, nor one that's already in another. */
+  protected readonly canBeGrouped = computed(() => {
+    const m = this.movement();
+    return (
+      !this.upcoming() &&
+      !m.isTentative &&
+      m.templateId == null &&
+      m.parentId == null &&
+      m.envelopeIdMap.size === 1
+    );
+  });
   /** "it's due in 5 days", for the upcoming banner. */
   protected readonly due = computed(() => {
     const t = this.today();
@@ -106,7 +120,7 @@ export class MovementDetailComponent {
   });
 
   protected readonly back = computed(() =>
-    this.fromPeriodic() ? () => this.closed.emit() : undefined,
+    this.fromDetail() ? () => this.closed.emit() : undefined,
   );
 
   protected readonly moneyColor = moneyColor;

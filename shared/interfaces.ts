@@ -17,6 +17,7 @@ import {
   CompoundMovementT,
   NewCompoundFields,
   NewCompoundChild,
+  CompoundMembersEdit,
   MovementDraftT,
   ImportResultT,
 } from './types';
@@ -107,7 +108,17 @@ export interface CompoundMovements {
   addMember(compoundId: number, movementId: number): Promise<IpcResult<void>>;
   createMember(compoundId: number, child: NewCompoundChild): Promise<IpcResult<number | bigint>>;
   removeMember(compoundId: number, movementId: number): Promise<IpcResult<void>>;
+  /** The same for several at once: all of them or none. */
+  addMembers(compoundId: number, movementIds: number[]): Promise<IpcResult<void>>;
+  createMembers(
+    compoundId: number,
+    children: NewCompoundChild[],
+  ): Promise<IpcResult<(number | bigint)[]>>;
+  removeMembers(compoundId: number, movementIds: number[]): Promise<IpcResult<void>>;
+  /** Only the compound's own attributes. */
   update(compound: CompoundMovementT): Promise<IpcResult<boolean>>;
+  /** `update` and the changes to its members, all or nothing. It never dissolves the compound. */
+  saveEdit(compound: CompoundMovementT, members: CompoundMembersEdit): Promise<IpcResult<void>>;
   /** Deletes the compound; `deleteChildren` also removes its member movements. */
   delete(id: number, deleteChildren: boolean): Promise<IpcResult<boolean>>;
 }

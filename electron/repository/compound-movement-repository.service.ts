@@ -1,4 +1,5 @@
-import { CompoundMovementT } from '@shared/types';
+import { CompoundMovementT, OwnerMonth } from '@shared/types';
+import { monthOfOwner } from '@shared/year-month';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
@@ -10,9 +11,25 @@ type RawCompound = {
   isCancelable: number;
   ownerYear: number | null;
   ownerMonth: number | null;
+  isYearly: number;
   isAnomalous: number;
   notes: string | null;
 };
+
+function toOwner(r: RawCompound): OwnerMonth {
+  if (r.isYearly === 1) return 'yearly';
+  return r.ownerYear == null ? null : { year: r.ownerYear, month: r.ownerMonth! };
+}
+
+/** The three columns that hold the owner month. */
+function ownerColumns(owner: OwnerMonth) {
+  const month = monthOfOwner(owner);
+  return {
+    ownerYear: month?.year ?? null,
+    ownerMonth: month?.month ?? null,
+    isYearly: owner === 'yearly' ? 1 : 0,
+  };
+}
 
 function toCompound(r: RawCompound): CompoundMovementT {
   return {
@@ -20,7 +37,7 @@ function toCompound(r: RawCompound): CompoundMovementT {
     accountId: r.accountId,
     name: r.name,
     isCancelable: r.isCancelable === 1,
-    ownerMonth: r.ownerYear == null ? null : { year: r.ownerYear, month: r.ownerMonth! },
+    ownerMonth: toOwner(r),
     isAnomalous: r.isAnomalous === 1,
     notes: r.notes,
   };
@@ -35,21 +52,20 @@ export class CompoundMovementRepository {
 
   private readonly selectCols = `id, account_id as accountId, name,
     is_cancelable as isCancelable, owner_year as ownerYear, owner_month as ownerMonth,
-    is_anomalous as isAnomalous, notes`;
+    is_yearly as isYearly, is_anomalous as isAnomalous, notes`;
 
   insert(c: Omit<CompoundMovementT, 'id'>): number | bigint {
     return this.db
       .prepare(
         `INSERT INTO ${tables.compoundMovements}
-           (account_id, name, is_cancelable, owner_year, owner_month, is_anomalous, notes)
-         VALUES (:accountId, :name, :isCancelable, :ownerYear, :ownerMonth, :isAnomalous, :notes)`,
+           (account_id, name, is_cancelable, owner_year, owner_month, is_yearly, is_anomalous, notes)
+         VALUES (:accountId, :name, :isCancelable, :ownerYear, :ownerMonth, :isYearly, :isAnomalous, :notes)`,
       )
       .run({
         accountId: c.accountId,
         name: c.name,
         isCancelable: c.isCancelable ? 1 : 0,
-        ownerYear: c.ownerMonth?.year ?? null,
-        ownerMonth: c.ownerMonth?.month ?? null,
+        ...ownerColumns(c.ownerMonth),
         isAnomalous: c.isAnomalous ? 1 : 0,
         notes: c.notes ?? null,
       }).lastInsertRowid;
@@ -113,7 +129,7 @@ export class CompoundMovementRepository {
         .prepare(
           `UPDATE ${tables.compoundMovements} SET
              name = :name, is_cancelable = :isCancelable,
-             owner_year = :ownerYear, owner_month = :ownerMonth,
+             owner_year = :ownerYear, owner_month = :ownerMonth, is_yearly = :isYearly,
              is_anomalous = :isAnomalous, notes = :notes
            WHERE id = :id`,
         )
@@ -121,8 +137,7 @@ export class CompoundMovementRepository {
           id: c.id,
           name: c.name,
           isCancelable: c.isCancelable ? 1 : 0,
-          ownerYear: c.ownerMonth?.year ?? null,
-          ownerMonth: c.ownerMonth?.month ?? null,
+          ...ownerColumns(c.ownerMonth),
           isAnomalous: c.isAnomalous ? 1 : 0,
           notes: c.notes ?? null,
         }).changes > 0

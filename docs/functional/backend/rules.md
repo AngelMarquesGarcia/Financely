@@ -173,8 +173,8 @@ One row, holding the app-wide defaults (`DEC-20`).
 - `accountId`: NOT NULL, → Account, FINAL.
 - `name`: NOT NULL, NOT EMPTY.
 - `isCancelable`: NOT NULL, boolean.
-- `ownerMonth`: optional, a `YearMonth` (year `≥ 1970`, month `0–11`; one field since 2026-12-07,
-  so it can't be half set).
+- `ownerMonth`: optional, `'yearly'` or a `YearMonth` (year `≥ 1970`, month `0–11`; one field since
+  2026-12-07, so it can't be half set, nor yearly and a month at once).
 - `isAnomalous`: NOT NULL, boolean.
 - `notes`: optional.
 

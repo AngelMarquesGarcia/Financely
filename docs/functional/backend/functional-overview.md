@@ -159,21 +159,22 @@ Generated instances are born **tentative** (provisional, unreviewed); manual mov
 ### Compound movement
 
 A lightweight grouping of existing movements (they keep their `parentId`). **Never moves money** —
-it only re-attributes the group's _statistics_ into one owner month.
+it only re-attributes the group's _statistics_, into one owner month or out of every month.
 
 - **Two shapes** (`DEC-7`, `DEC-8`): _grouping_ (a trip — children stay individually canonical) and
   _cancelable_ (a dinner repaid by Bizums — the group's **net** is treated as one movement; requires
   one shared envelope).
 - **Owner month** (`DEC-9`): where the group's stats collapse to. Defaults to the earliest member's
-  month; user-overridable to any month (not necessarily a member's: it breaks nothing), or `null`
-  (no re-attribution).
+  month; user-overridable to any month (not necessarily a member's: it breaks nothing), to _yearly_ (it
+  counts in no month's statistics, as it belongs to the year) or to none (no re-attribution: each member
+  counts in its own month).
 - **Anomaly inheritance:** an anomalous compound forces all children anomalous; a child can't opt out
   while the parent is anomalous.
 - **Rules:** ≥2 members, all same account; members can't be split/periodic/tentative/already-grouped.
 - **Automatic:** dropping below 2 members auto-dissolves the compound (survivor un-parented). Any
   membership/attribute change refreshes the affected periods' compound-adjusted statistics.
-- **Manual:** create (from existing and/or on-the-spot movements), add/remove members, edit, delete
-  (with or without deleting members).
+- **Manual:** create (from existing and/or on-the-spot movements, with their tags), add/remove members,
+  edit (its attributes, or those and its members at once), delete (with or without deleting members).
 
 ### Period summary (the aggregation engine)
 
