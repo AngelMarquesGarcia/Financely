@@ -101,6 +101,14 @@ export type PeriodicMovementT = {
   lastCreatedMonth: YearMonth | null;
 };
 
+/** When a new periodic movement starts. In a past month, its movements up to today are created with it. */
+export type PeriodicStartT = {
+  /** This month or an earlier one. */
+  month: YearMonth;
+  /** Create the past ones as tentative instead of confirmed. */
+  asTentative?: boolean;
+};
+
 export type CategoryT = {
   id: number;
   name: string;
@@ -213,6 +221,10 @@ export type MovementFilter = {
   };
   categoryIds?: number[];
   envelopeIds?: number[];
+  /** Instances of these periodic movements. */
+  templateIds?: number[];
+  /** Members of these groups (compound movements). */
+  parentIds?: number[];
   isPositive?: boolean;
   /** System-owned, backend-set-only. Labels which anomaly variant a computed summary reflects (true =
    *  all-inclusive, false = anomalies excluded) so the two variants are distinct cache keys. Callers of

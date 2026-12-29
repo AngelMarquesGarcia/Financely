@@ -12,6 +12,7 @@ import {
   TransferT,
   PeriodSummaryT,
   PeriodicMovementT,
+  PeriodicStartT,
   FilterSummaryT,
   CompoundMovementT,
   NewCompoundFields,
@@ -59,9 +60,11 @@ export interface Movements {
 }
 
 export interface PeriodicMovements {
+  /** Without `start`, it starts this month. */
   create(
     template: Omit<PeriodicMovementT, 'id' | 'active' | 'lastCreatedMonth' | 'startMonth'>,
     tagIds: number[],
+    start?: PeriodicStartT,
   ): Promise<IpcResult<number | bigint>>;
   getAll(): Promise<IpcResult<PeriodicMovementT[]>>;
   getById(id: number): Promise<IpcResult<PeriodicMovementT>>;

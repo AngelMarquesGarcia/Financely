@@ -226,7 +226,7 @@ export class MovementService {
    * Tentatives form a suffix per account (`MOVEMENT_TENTATIVE_NOT_LAST`): a confirmed movement can't
    * be dated in a month after one that still has a tentative. `id` skips the movement itself.
    */
-  private assertNoEarlierTentative(accountId: number, date: Date, id: number | null): void {
+  assertNoEarlierTentative(accountId: number, date: Date, id: number | null): void {
     const monthStart = dateToISO(new Date(date.getFullYear(), date.getMonth(), 1));
     const tentative = movementRepository.firstTentativeBefore(accountId, monthStart, id);
     if (tentative == undefined) return;

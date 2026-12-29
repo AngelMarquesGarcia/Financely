@@ -778,3 +778,17 @@ describe('CompoundMovement — the database (raw writes)', () => {
     );
   });
 });
+
+describe('Movements of a group (MovementFilter.parentIds)', () => {
+  it("lists only its members, and any of several's", () => {
+    const { env1 } = refs();
+    const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((name) => mov(name, APR, env1));
+    mov('In no group', APR, env1);
+    const first = Number(compoundMovementService.create(fields(), [a, b], []));
+    const second = Number(compoundMovementService.create(fields(), [c, d], []));
+    const listed = (parentIds: number[]) => movementService.getAll({ parentIds }).map((m) => m.id);
+    expect(listed([first])).toEqual([a, b]);
+    expect(listed([first, second])).toEqual([a, b, c, d]);
+    expect(listed([])).toEqual([]);
+  });
+});

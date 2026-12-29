@@ -147,6 +147,14 @@ export class MovementRepository {
       );
       params['envelopeIds'] = JSON.stringify(filter.envelopeIds);
     }
+    if (filter?.templateIds) {
+      conditions.push('template_id IN (SELECT value FROM json_each(:templateIds))');
+      params['templateIds'] = JSON.stringify(filter.templateIds);
+    }
+    if (filter?.parentIds) {
+      conditions.push('parent_id IN (SELECT value FROM json_each(:parentIds))');
+      params['parentIds'] = JSON.stringify(filter.parentIds);
+    }
     if (filter?.text) {
       const { condition, field } = filter.text;
       const query = foldText(filter.text.query);

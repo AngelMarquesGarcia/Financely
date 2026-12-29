@@ -13,6 +13,7 @@ import {
   TagT,
   PeriodSummaryT,
   PeriodicMovementT,
+  PeriodicStartT,
   CompoundMovementT,
   NewCompoundFields,
   NewCompoundChild,
@@ -66,8 +67,8 @@ contextBridge.exposeInMainWorld('movements', {
 });
 
 contextBridge.exposeInMainWorld('periodicMovements', {
-  create: (template: NewPeriodicTemplate, tagIds: number[]) =>
-    ipcRenderer.invoke(Channels.PERIODIC_CREATE, { template, tagIds }),
+  create: (template: NewPeriodicTemplate, tagIds: number[], start?: PeriodicStartT) =>
+    ipcRenderer.invoke(Channels.PERIODIC_CREATE, { template, tagIds, start }),
   getAll: () => ipcRenderer.invoke(Channels.PERIODIC_GET_ALL),
   getById: (id: number) => ipcRenderer.invoke(Channels.PERIODIC_GET_BY_ID, id),
   getTagsForPeriodicMovement: (id: number) => ipcRenderer.invoke(Channels.PERIODIC_GET_TAGS, id),

@@ -123,8 +123,8 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 - **What it does:** Lists movements, optionally filtered.
 - **Parameters:** `filter?: MovementFilter` — `accountId`, `date: {from?, to?}` (ISO strings),
   `amount: {from?, to?}` (cents), `text: {query, condition: 'contains'|'startsWith'|'endsWith'|'exact', field: 'name'|'concept'|'notes'|'all'}`,
-  `tags: {ids, matchAll}`, `categoryIds`, `envelopeIds`, `isPositive`. Omit for all movements; what a
-  field leaves out doesn't filter.
+  `tags: {ids, matchAll}`, `categoryIds`, `envelopeIds`, `templateIds` (periodic movements), `parentIds`
+  (groups), `isPositive`. Omit for all movements; what a field leaves out doesn't filter.
   - **Lists of ids** match movements with any of them; an empty list matches none, so leave it out for "all".
   - **Text** is compared without case or accents, in the four conditions ("cafe" finds "CAFÉ", and "n" finds "ñ").
 
@@ -243,15 +243,20 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 
 Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts).
 
-### `create(template, tagIds)`
+### `create(template, tagIds, start?)`
 
 `periodic:create`
 
 - **What it does:** Creates a template. Validates name/amount/day-of-month/references (the
-  envelopes in its account), rejects a duplicate name, and checks its first instance (this month,
-  on `dayOfMonth`, clamped) isn't before its account's or envelopes' creation dates. `id`, `active` (forced `true`), `startMonth` (this month), and the generation
-  cursor `lastCreatedMonth` (`null`) are backend-managed — omit them from `template`.
-- **Parameters:** `template: Omit<PeriodicMovementT, 'id'|'active'|'lastCreatedMonth'|'startMonth'>`, `tagIds: number[]`.
+  envelopes in its account), rejects a duplicate name, and checks its first instance (the start month,
+  on `dayOfMonth`, clamped) isn't before its account's or envelopes' creation dates. `id`, `active` (forced `true`),
+  `startMonth` (from `start`) and the generation cursor `lastCreatedMonth` are backend-managed — omit
+  them from `template`.
+- **Parameters:** `template: Omit<PeriodicMovementT, 'id'|'active'|'lastCreatedMonth'|'startMonth'>`, `tagIds: number[]`,
+  `start?: PeriodicStartT` — `{ month, asTentative? }`. Without it, it starts this month.
+  - **Starting this month,** nothing else is created: its first instance comes from `runDue`, tentative.
+  - **Starting in a past month,** its instances up to today are created with it, one per month, this
+    month's too if its day has come. They're **confirmed**, or tentative with `asTentative`. All or nothing.
 - **Returns:** `Promise<number | bigint>` — new template id.
 - **Errors:**
   - `FIELD_REQUIRED` (PeriodicMovement.name) — blank name; (PeriodicMovement.envelopeIdMap) — split
@@ -263,10 +268,16 @@ Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts
   - `REFERENCE_CROSS_ACCOUNT` (PeriodicMovement.envelopeIdMap) — an envelope of another account.
   - `SPLIT_SUM_MISMATCH` (PeriodicMovement) — the shares don't add up to `quantityCents` (also
     re-checked on the written rows).
+  - `FIELD_REQUIRED` / `FIELD_INVALID` (PeriodicMovement.startMonth) — `start` without a month, or not a
+    valid one, or one after this month.
+  - `MOVEMENT_TENTATIVE_NOT_LAST` (Movement.date, the last one it would create; Movement.id, the
+    tentative one) — a past start, without `asTentative`, in an account with a tentative movement in a
+    month before the last one it would create. Nothing is created: ask the user whether to create them
+    as tentative (call again with `asTentative`) or not to create the periodic movement.
   - `DATE_BEFORE_START` (PeriodicMovement.startMonth, the first instance's date; then
     Account.creationDate or Envelope.creationDate) — the first instance would be dated before the
-    account or one of its envelopes was created (generating it would be refused). Create it on a
-    later day of the month, or move the creation date earlier.
+    account or one of its envelopes was created (generating it would be refused). Start it in a later
+    month, on a later day, or move the creation date earlier.
 
 ### `getAll()`
 
@@ -286,7 +297,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts
 
 - **What it does:** Same validation as `create`, plus existence and duplicate-name-on-rename checks,
   and the fields `create` manages (`active`; `startMonth` and the cursor `lastCreatedMonth`, each a
-  `YearMonth`: year ≥ 1970, month 0–11; the cursor may be `null`). `accountId` is FINAL. Replaces the template's tag set with
+  `YearMonth`: year ≥ 1970, month 0–11, the start not after this month; the cursor may be `null`). Moving
+  the start creates nothing; the form only shows it. `accountId` is FINAL. Replaces the template's tag set with
   `tagIds`.
 - **Returns:** `Promise<boolean>`.
 - **Errors:** Same as `create`, plus `NOT_FOUND` (PeriodicMovement) if `template.id` doesn't exist,

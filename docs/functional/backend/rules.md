@@ -200,7 +200,9 @@ One row, holding the app-wide defaults (`DEC-20`).
 - `startMonth`: NOT NULL, a `YearMonth` (year `≥ 1970`, month `0–11`), `DATE_BEFORE_START` (its first instance: the start month on its
   `dayOfMonth`, clamped to the month's last day; not before its account's and envelopes' creation
   dates, 2026-12-07). Otherwise the generation would create an instance the movement's own
-  `DATE_BEFORE_START` refuses.
+  `DATE_BEFORE_START` refuses. Not after the current month (`FIELD_INVALID`, 2026-12-29): receiving or
+  skipping this month's instance would leave the cursor before the start. Once created, the user can't
+  change it: the form only shows it, though the backend allows it, since nothing breaks.
 - `lastCreatedMonth` (the cursor): optional, a `YearMonth` (year `≥ 1970`, month `0–11`).
 - `tags`: any number, each → Tag.
 

@@ -649,6 +649,18 @@ export class DatabaseService {
        ${transferBeforeStart}`,
     );
 
+    // Periodic movement: it doesn't start after this month (docs/functional/backend/rules.md).
+    const startsInTheFuture = `ON ${tables.periodicMovements}
+       WHEN NEW.start_year * 12 + NEW.start_month >
+         CAST(strftime('%Y', 'now', 'localtime') AS INTEGER) * 12
+         + CAST(strftime('%m', 'now', 'localtime') AS INTEGER) - 1
+       BEGIN SELECT RAISE(ABORT, 'FIELD_INVALID:PeriodicMovement.startMonth'); END`;
+    trigger('periodic_start_future_insert', `BEFORE INSERT ${startsInTheFuture}`);
+    trigger(
+      'periodic_start_future_update',
+      `BEFORE UPDATE OF start_year, start_month ${startsInTheFuture}`,
+    );
+
     // Periodic movement: its first instance not before its account's, nor its envelopes' (so
     // generating it never meets the movement's triggers above). A year before 1970 is its CHECK's.
     trigger(

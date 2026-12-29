@@ -13,7 +13,7 @@ import {
 import { AppError } from '@shared/error-codes';
 import type { IpcResult } from '@shared/ipc-result';
 import type { DevFailure } from '@shared/interfaces';
-import type { MovementFilter, MovementT } from '@shared/types';
+import type { MovementFilter, MovementT, PeriodicMovementT, PeriodicStartT } from '@shared/types';
 
 /**
  * RxJS wrapper over the contextBridge API (see docs/functional/backend/API_CONTRACT.md). Grows as screens need
@@ -113,6 +113,19 @@ export class ElectronService {
 
   getPeriodicMovements() {
     return this.call(window.periodicMovements.getAll(), (list) => list.map(PeriodicMovement.from));
+  }
+
+  /**
+   * Saves a new periodic movement and its tags. Gives its id. With a `start` in the past, its movements
+   * up to today are created confirmed; if an earlier tentative one forbids it, it's refused with
+   * `MOVEMENT_TENTATIVE_NOT_LAST`, and nothing is created: `start.asTentative` creates them tentative.
+   */
+  createPeriodicMovement(
+    p: Omit<PeriodicMovementT, 'id' | 'active' | 'lastCreatedMonth' | 'startMonth'>,
+    tagIds: number[],
+    start?: PeriodicStartT,
+  ) {
+    return this.call(window.periodicMovements.create(p, tagIds, start), Number);
   }
 
   runDuePeriodicMovements() {

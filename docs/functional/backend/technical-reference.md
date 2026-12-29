@@ -114,12 +114,17 @@ A.creationDate` (so none of A's rows predates B).
 
 Cursor = `lastCreatedMonth`, a `YearMonth` (null ⇒ nothing generated). `generateDueForAll` (startup)
 walks each active template from `cursor+1` (or the start anchor) forward while `≤ current month`,
-generating one instance per month; the current month is skipped until `now ≥ expectedDate`. Instances
+generating one instance per month; the current month is skipped until `now ≥ expectedDate`. Before each
+one it reads the summaries, so a month isn't anchored on one with unread changes (`KI-1`). Instances
 are **tentative**, route through `movementService.create` (so summaries/overflow apply), and copy the
 template's tags. `expectedDate(y,m)` clamps `dayOfMonth` to the month length. Reactivation moves the
 cursor up to last month (no back-fill, but this month is generated, right away if due). Early/additional instantiation is **confirmed** and rejects future dates.
 Skipping the current month (`skipCurrentMonth`) sets the cursor to the current month without creating
 an instance; it fails if this month's instance already exists.
+
+**A start in the past** (`create` with `start`, 2026-12-29) runs the same loop at once, from the start
+month, so the cursor ends at the last month created. Its instances are **confirmed**, unless `asTentative`;
+confirmed, the guard below is checked against the last of them before writing anything.
 
 **Reconcile-first guard:** `create`/`confirm` of a _confirmed_ movement, and `update` of a confirmed
 one or that confirms it, asserts no earlier month of the account holds a tentative (`firstTentativeBefore`), else
