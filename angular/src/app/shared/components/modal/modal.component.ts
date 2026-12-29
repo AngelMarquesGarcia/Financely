@@ -325,8 +325,8 @@ export class ModalComponent {
   readonly colorScope = input<ModalColorScope>('accents');
   readonly size = input<ModalSize>('md');
   /**
-   * What Cancel, × and Esc do instead of closing, for a form that took the place of a detail: go back
-   * to it. A backdrop click still closes it all.
+   * What Cancel, × and Esc do instead of closing, for one that took the place of another (a form, of its
+   * detail): go back to it. A backdrop click still closes it all.
    */
   readonly back = input<() => void>();
 

@@ -1,0 +1,170 @@
+<app-modal
+  #modal
+  header="brand"
+  [title]="periodic() ? 'Edit periodic movement' : 'New periodic movement'"
+  [dirty]="dirty()"
+  [back]="back()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex min-w-0 flex-col gap-1.5">
+      <label class="type-ui text-label-foreground" [attr.for]="id + '-name'">Name</label>
+      <input
+        #name
+        hlmInput
+        autocomplete="off"
+        [id]="id + '-name'"
+        [forceInvalid]="!!errors().name"
+        [value]="form().name"
+        (input)="set({ name: name.value })"
+      />
+      <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().name }" />
+    </div>
+
+    <div class="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-x-6 gap-y-4">
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-concept'">Concept</label>
+        <input
+          #concept
+          hlmInput
+          autocomplete="off"
+          [id]="id + '-concept'"
+          [value]="form().concept"
+          (input)="set({ concept: concept.value })"
+        />
+      </div>
+
+      <app-amount-field [inputId]="id + '-amount'" [state]="form()" [error]="errors().amount" (changed)="set($event)" />
+
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" [attr.for]="id + '-category'">Category</label>
+        <app-search-select
+          [inputId]="id + '-category'"
+          [options]="categoryOptions()"
+          [value]="form().categoryId"
+          [invalid]="!!errors().category"
+          (valueChange)="set({ categoryId: $event })"
+        />
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().category }" />
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <div class="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
+          <label class="type-ui text-label-foreground" [attr.for]="id + '-day'">Happens on</label>
+          @if (periodic()) {
+            <span class="type-ui text-label-foreground">Starts in</span>
+          } @else {
+            <label class="type-ui text-label-foreground" [attr.for]="id + '-start'">Starts in</label>
+          }
+          <hlm-input-group>
+            <hlm-input-group-addon>day</hlm-input-group-addon>
+            <input
+              #day
+              hlmInputGroupInput
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="2"
+              [id]="id + '-day'"
+              [forceInvalid]="!!errors().day"
+              [value]="form().day"
+              (input)="set({ day: day.value })"
+              (focus)="day.select()"
+            />
+          </hlm-input-group>
+          @if (periodic()) {
+            <span class="type-ui self-center">{{ startText() }}</span>
+          } @else {
+            <app-month-select
+              [buttonId]="id + '-start'"
+              [value]="form().startMonth"
+              [max]="thisMonth()"
+              (valueChange)="$event && set({ startMonth: $event })"
+            />
+          }
+        </div>
+        @if (dayMayNotExist()) {
+          <p class="type-caption">In shorter months, on their last day.</p>
+        }
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().day }" />
+        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().startMonth }" />
+      </div>
+    </div>
+
+    <div role="status" class="empty:hidden">
+      @if (past(); as p) {
+        <div class="text-on-warning type-ui flex gap-3 rounded-md bg-(--color-warning) px-3 py-2">
+          <ng-icon name="lucideTriangleAlert" class="mt-0.5 shrink-0" />
+          <p class="min-w-0">
+            @if (p.count === 1) {
+              Saving also creates <strong>1 movement</strong>, already confirmed, on {{ fmtFullDate(p.first) }}.
+            } @else {
+              Saving also creates <strong>{{ p.count }} movements</strong>, already confirmed: one a month, from
+              {{ fmtFullDate(p.first) }} to {{ fmtFullDate(p.last) }}.
+            }
+          </p>
+        </div>
+      }
+    </div>
+
+    <app-envelope-field
+      [fieldId]="id"
+      [state]="form()"
+      [envelopes]="envelopes()"
+      [errors]="errors()"
+      (changed)="set($event)"
+    />
+
+    <app-multi-select
+      label="Tags"
+      [allowAll]="false"
+      [options]="tags()"
+      [value]="form().tagIds"
+      (valueChange)="setTags($event)"
+    />
+
+    <div class="flex flex-col gap-1.5">
+      <label class="type-ui text-label-foreground" [attr.for]="id + '-notes'">Notes</label>
+      <textarea
+        #notes
+        hlmTextarea
+        class="bg-field max-h-40"
+        [id]="id + '-notes'"
+        [value]="form().notes"
+        (input)="set({ notes: notes.value })"
+      ></textarea>
+    </div>
+
+    @if (periodic()) {
+      <p class="type-ui flex gap-2">
+        <ng-icon name="lucideInfo" class="text-info mt-0.5 shrink-0" />
+        <span>Movements already created don't change, only the ones created from now on.</span>
+      </p>
+    }
+  </div>
+
+  <div appModalFooter>
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      class="border-border text-muted-foreground"
+      (click)="modal.dismiss()"
+    >
+      <ng-icon name="lucideX" /> {{ fromDetail() ? 'Cancel' : 'Close' }}
+    </button>
+    <button
+      hlmBtn
+      type="button"
+      class="modal-btn-primary bg-clip-border"
+      [disabled]="busy() || doesNotAddUp()"
+      (click)="save()"
+    >
+      <ng-icon name="lucideSave" /> Save
+    </button>
+  </div>
+</app-modal>
+
+<ng-template #error let-text>
+  @if (text) {
+    <p class="text-negative text-xs font-medium" role="alert">{{ text }}</p>
+  }
+</ng-template>

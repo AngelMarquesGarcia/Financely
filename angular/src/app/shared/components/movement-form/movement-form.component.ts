@@ -15,10 +15,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCheck,
-  lucideCircleAlert,
   lucideInfo,
   lucideSave,
-  lucideTrash2,
   lucideTriangleAlert,
   lucideX,
 } from '@ng-icons/lucide';
@@ -27,9 +25,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCheckboxImports } from '@spartan-ng/helm/checkbox';
 import { HlmDatePickerImports } from '@spartan-ng/helm/date-picker';
 import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
-import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import type {
   CategoryT,
   CompoundMovementT,
@@ -40,30 +36,25 @@ import type {
 } from '@shared/types';
 import { filter } from 'rxjs';
 import { NotificationService } from '../../../core/notifications/notification.service';
-import { envelopeColor } from '../../chart-data';
-import { fmtFullDate, fmtMoney, moneyColor } from '../../utils';
+import { fmtFullDate, fmtMoney } from '../../utils';
 import { ModalImports } from '../modal/modal.component';
+import { AmountFieldComponent } from '../money-fields/amount-field.component';
+import { EnvelopeFieldComponent } from '../money-fields/envelope-field.component';
+import { splitRest } from '../money-fields/money-state';
 import { type EntitySelection, MultiSelectComponent } from '../multi-select/multi-select.component';
 import type { SearchOption } from '../search-select/search-options';
 import { SearchSelectComponent } from '../search-select/search-select.component';
 import {
   type FormState,
   type MovementEdit,
-  SPLIT,
-  type SplitRow,
-  chooseType,
   dateText,
   errorsOf,
-  hasContent,
   newState,
   parseDate,
   sameContent,
-  splitRest,
   stateOf,
   toEdit,
-  typeAmount,
   upcomingState,
-  withFreeRow,
 } from './form-state';
 
 let nextId = 0;
@@ -76,14 +67,14 @@ let nextId = 0;
 @Component({
   selector: 'app-movement-form',
   imports: [
+    AmountFieldComponent,
+    EnvelopeFieldComponent,
     HlmAutocompleteImports,
     HlmButtonImports,
     HlmCheckboxImports,
     HlmDatePickerImports,
-    HlmInputGroupImports,
     HlmInputImports,
     HlmTextareaImports,
-    HlmToggleGroupImports,
     ModalImports,
     MultiSelectComponent,
     NgIcon,
@@ -93,10 +84,8 @@ let nextId = 0;
   providers: [
     provideIcons({
       lucideCheck,
-      lucideCircleAlert,
       lucideInfo,
       lucideSave,
-      lucideTrash2,
       lucideTriangleAlert,
       lucideX,
     }),
@@ -153,8 +142,7 @@ export class MovementFormComponent implements OnInit {
   });
   private readonly found = computed(() => errorsOf(this.form()));
   protected readonly errors = computed(() => (this.tried() ? this.found() : {}));
-  protected readonly rest = computed(() => splitRest(this.form()));
-  protected readonly doesNotAddUp = computed(() => !!this.rest());
+  protected readonly doesNotAddUp = computed(() => !!splitRest(this.form()));
 
   protected readonly title = computed(() =>
     this.upcoming() ? 'Edit upcoming movement' : this.movement() ? 'Edit movement' : 'New movement',
@@ -168,7 +156,6 @@ export class MovementFormComponent implements OnInit {
   protected readonly category = computed(() =>
     this.categories().find((c) => c.id === this.form().categoryId),
   );
-  protected readonly amountColor = computed(() => moneyColor(this.form().isPositive ? 1 : -1));
 
   protected readonly categoryOptions = computed<SearchOption[]>(() =>
     this.categories().map((c) => ({
@@ -177,36 +164,13 @@ export class MovementFormComponent implements OnInit {
       color: c.color,
     })),
   );
-  private readonly envelopeList = computed<SearchOption[]>(() =>
-    this.envelopes().map((e) => ({
-      value: e.id,
-      label: e.name,
-      color: envelopeColor(this.envelopes(), e.id),
-      pinned: e.isDefault,
-    })),
-  );
-  /** A group's movements can't be split. */
-  protected readonly envelopeOptions = computed<SearchOption[]>(() => [
-    ...this.envelopeList(),
-    ...(this.group() ? [] : [{ value: SPLIT, label: 'Split…', pinned: true }]),
-  ]);
-
-  /** The banner's text, for a split that doesn't add up. */
-  protected readonly restText = computed(() => {
-    const rest = this.rest();
-    if (!rest) return '';
-    return `Totals don’t add up. ${rest > 0 ? 'Missing' : 'Excess'} ${fmtMoney(Math.abs(rest))}`;
-  });
-
   protected readonly back = computed(() =>
     this.fromDetail() ? () => this.cancelled.emit() : undefined,
   );
 
-  protected readonly SPLIT = SPLIT;
   protected readonly fmtFullDate = fmtFullDate;
   protected readonly dateText = dateText;
   protected readonly parseDate = parseDate;
-  protected readonly hasContent = hasContent;
 
   constructor() {
     // In the detail's place, the button that had the focus is gone.
@@ -253,44 +217,8 @@ export class MovementFormComponent implements OnInit {
     this.nameTyped.emit(name ?? '');
   }
 
-  protected typeAmount(event: Event): void {
-    const text = this.textOf(event);
-    const { isPositive } = this.form();
-    // An upcoming movement's type is its periodic movement's.
-    this.set(this.upcoming() ? chooseType(isPositive, text) : typeAmount(text, isPositive));
-  }
-
-  /** On entering the field, what's typed replaces the number and not its sign. */
-  protected selectNumber(event: Event): void {
-    const el = event.target as HTMLInputElement;
-    el.setSelectionRange(/^[-+]/.test(el.value) ? 1 : 0, el.value.length);
-  }
-
-  protected setType(type: unknown): void {
-    if (type === 'income' || type === 'expense')
-      this.set(chooseType(type === 'income', this.form().amount));
-  }
-
   protected setTags(tags: EntitySelection): void {
     if (tags !== 'all') this.set({ tagIds: [...tags] });
-  }
-
-  /** The envelopes a row can take: not the ones in the others. */
-  protected optionsFor(row: SplitRow): SearchOption[] {
-    const taken = new Set(this.form().split.map((r) => r.envelopeId));
-    return this.envelopeList().filter((o) => o.value === row.envelopeId || !taken.has(o.value));
-  }
-
-  protected setRow(key: number, changes: Partial<SplitRow>): void {
-    this.setRows(this.form().split.map((r) => (r.key === key ? { ...r, ...changes } : r)));
-  }
-
-  protected deleteRow(key: number): void {
-    this.setRows(this.form().split.filter((r) => r.key !== key));
-  }
-
-  private setRows(rows: SplitRow[]): void {
-    this.set({ split: withFreeRow(rows, this.envelopes().length) });
   }
 
   protected save(): void {

@@ -1,0 +1,95 @@
+<div class="flex items-center justify-between">
+  <button
+    hlmBtn
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    aria-label="Previous year"
+    [disabled]="shownYear() <= years().first"
+    (click)="year.set(shownYear() - 1)"
+  >
+    <ng-icon name="lucideChevronLeft" />
+  </button>
+  <span class="type-card-title font-mono" aria-live="polite">{{ shownYear() }}</span>
+  <button
+    hlmBtn
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    aria-label="Next year"
+    [disabled]="shownYear() >= years().last"
+    (click)="year.set(shownYear() + 1)"
+  >
+    <ng-icon name="lucideChevronRight" />
+  </button>
+</div>
+
+<ul class="grid grid-cols-3 gap-2">
+  @for (m of months(); track m.year * 12 + m.month) {
+    <li class="min-w-0">
+      @if (m.movements.length > 1) {
+        <hlm-popover #p="hlmPopover">
+          <button
+            type="button"
+            hlmPopoverTrigger
+            class="group block w-full cursor-pointer rounded-md outline-none"
+            [hlmTooltip]="m.mark.text"
+            [attr.aria-label]="m.mark.text"
+          >
+            <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: m }" />
+          </button>
+          <div hlmPopoverContent class="w-72 gap-0 p-0" *hlmPopoverPortal="let ctx">
+            <p class="type-label px-4 pt-3 pb-2">{{ m.title }}</p>
+            <ul class="max-h-64 overflow-y-auto pb-1">
+              @for (movement of m.movements; track movement.id) {
+                <li class="border-t border-(--divider)">
+                  <app-movement-card
+                    [movement]="movement"
+                    [envelopes]="envelopes()"
+                    (movementOpened)="p.close(); movementOpened.emit($event)"
+                  />
+                </li>
+              }
+            </ul>
+          </div>
+        </hlm-popover>
+      } @else if (m.movements.length) {
+        <button
+          type="button"
+          class="group block w-full cursor-pointer rounded-md outline-none"
+          [hlmTooltip]="m.mark.text"
+          [attr.aria-label]="m.mark.text"
+          (click)="movementOpened.emit(m.movements[0])"
+        >
+          <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: m }" />
+        </button>
+      } @else {
+        <div role="img" [hlmTooltip]="m.mark.text" [attr.aria-label]="m.mark.text">
+          <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: m }" />
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+<ng-template #cell let-m>
+  <span class="type-caption block text-center" [class.opacity-50]="m.state === 'before'">{{ m.name }}</span>
+  <span
+    class="group-hover:bg-hover group-focus-visible:outline-ring mt-0.5 flex h-7 items-center justify-center gap-1 rounded-md border-2 text-sm group-focus-visible:outline-2 group-focus-visible:outline-offset-2"
+    [class.border-dashed]="m.state === 'before'"
+    [class.opacity-50]="m.state === 'before' || m.state === 'future'"
+    [style.border-color]="m.mark.color"
+    [style.color]="m.mark.color"
+  >
+    @if (m.state !== 'before') {
+      @if (m.mark.icon) {
+        <ng-icon [name]="m.mark.icon" />
+      } @else {
+        <span class="font-mono font-semibold">?</span>
+      }
+      @if (m.mark.count) {
+        <span class="font-mono text-xs font-semibold">{{ m.mark.count }}</span>
+      }
+    }
+  </span>
+</ng-template>

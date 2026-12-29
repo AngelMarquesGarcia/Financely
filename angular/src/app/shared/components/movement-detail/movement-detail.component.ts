@@ -67,6 +67,8 @@ export class MovementDetailComponent {
   /** Disables what changes the movement while a change is being saved. */
   readonly busy = input(false);
   readonly today = input(new Date());
+  /** It took the place of its periodic movement's detail: Close, × and Esc go back to it (`closed`). */
+  readonly fromPeriodic = input(false);
 
   /** Accepting a tentative movement. */
   readonly confirmed = output<void>();
@@ -75,6 +77,8 @@ export class MovementDetailComponent {
   readonly editRequested = output<void>();
   readonly periodicOpened = output<PeriodicMovementT>();
   readonly compoundOpened = output<CompoundMovementT>();
+  /** Back to the periodic movement (`fromPeriodic`). */
+  readonly closed = output<void>();
 
   protected readonly row = computed(
     () => buildMovementRows([this.movement()], this.envelopes(), this.categories())[0],
@@ -100,6 +104,10 @@ export class MovementDetailComponent {
     if (days > 1) return `it's due in ${days} days`;
     return days === -1 ? 'it was due yesterday' : `it was due ${-days} days ago`;
   });
+
+  protected readonly back = computed(() =>
+    this.fromPeriodic() ? () => this.closed.emit() : undefined,
+  );
 
   protected readonly moneyColor = moneyColor;
 

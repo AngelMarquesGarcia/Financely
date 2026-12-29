@@ -1,0 +1,145 @@
+<app-modal #modal [title]="periodic().name" header="brand" size="lg">
+  @if (!periodic().active) {
+    <!-- Across the whole modal, right under the header, as in the movement's detail. -->
+    <div class="bg-hover -mx-6 -mt-4 mb-4 flex gap-3 px-6 py-3">
+      <ng-icon name="lucidePause" class="mt-0.5 shrink-0" />
+      <p class="type-ui">
+        Paused: its movements aren't being created. If you reactivate it, they're created again from this month on, and
+        the months in between stay without one.
+      </p>
+    </div>
+  }
+
+  <div class="grid grid-cols-[minmax(0,1fr)_17rem] items-start gap-6">
+    <div class="min-w-0 divide-y divide-(--divider) *:py-4 *:first:pt-0 *:last:pb-0">
+      <dl class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-3">
+        <dt class="type-caption">Concept</dt>
+        <dd class="type-ui wrap-break-word">{{ row().concept || '—' }}</dd>
+        <dt class="type-caption">Amount</dt>
+        <dd class="type-amount" [style.color]="moneyColor(row().signedCents)">{{ row().signedCents | money: true }}</dd>
+
+        <dt class="type-caption">Category</dt>
+        <dd class="type-ui wrap-break-word">
+          @if (row().category; as cat) {
+            <span class="mr-2 inline-block size-2" [style.background]="cat.color"></span>{{ cat.label }}
+          }
+        </dd>
+        <dt class="type-caption">Happens on</dt>
+        <dd class="type-ui">
+          the {{ day() }}
+          @if (dayMayNotExist()) {
+            <span class="type-caption">or the last day</span>
+          }
+        </dd>
+        <dt class="type-caption">Since</dt>
+        <dd class="type-ui">{{ since() }}</dd>
+      </dl>
+
+      <div>
+        <div class="flex items-baseline gap-3">
+          <span class="type-caption w-18 shrink-0">Envelope</span>
+          @if (row().envelopes.length > 1) {
+            <span class="type-ui">Split</span>
+          } @else {
+            @for (e of row().envelopes; track e.id) {
+              <span class="type-ui min-w-0 wrap-break-word">
+                <span class="mr-2 inline-block size-2" [style.background]="e.color"></span>{{ e.name }}
+              </span>
+            }
+          }
+        </div>
+        @if (row().envelopes.length > 1) {
+          <ul class="mt-3 grid gap-y-2 pl-4">
+            @for (e of row().envelopes; track e.id) {
+              <li class="flex items-baseline gap-2">
+                <span class="size-2 shrink-0" [style.background]="e.color"></span>
+                <span class="type-ui min-w-0 flex-1 wrap-break-word">{{ e.name }}</span>
+                <span class="type-amount shrink-0">{{ e.signedCents | money }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      @if (tags().length) {
+        <div class="flex gap-3">
+          <span class="type-caption w-18 shrink-0 leading-6">Tags</span>
+          <ul class="flex min-w-0 flex-wrap gap-1.5">
+            @for (t of tags(); track t.id) {
+              <li class="flex max-w-full"><app-tag [tag]="t" /></li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (periodic().additionalNotes; as notes) {
+        <div hlmCollapsible #c="brnCollapsible">
+          <button
+            hlmCollapsibleTrigger
+            type="button"
+            class="type-caption hover:text-foreground focus-visible:ring-ring flex w-full cursor-pointer items-center gap-1.5 rounded-sm outline-none focus-visible:ring-2"
+          >
+            Notes
+            <ng-icon name="lucideChevronRight" class="transition-transform" [class.rotate-90]="c.expanded()" />
+          </button>
+          <p hlmCollapsibleContent class="type-ui mt-2 wrap-break-word whitespace-pre-line">{{ notes }}</p>
+        </div>
+      }
+    </div>
+
+    <app-periodic-calendar
+      class="border-border rounded-lg border p-3"
+      [periodic]="periodic()"
+      [movements]="movements()"
+      [envelopes]="envelopes()"
+      [today]="today()"
+      [(year)]="year"
+      (movementOpened)="movementOpened.emit($event)"
+    />
+  </div>
+
+  <div appModalFooter>
+    <div class="mr-auto flex gap-3">
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        class="modal-btn"
+        [disabled]="busy()"
+        (click)="activeChanged.emit(!periodic().active)"
+      >
+        @if (periodic().active) {
+          <ng-icon name="lucidePause" /> Pause
+        } @else {
+          <ng-icon name="lucidePlay" /> Reactivate
+        }
+      </button>
+      <!-- Not `disabled`, which would leave it without its tooltip. -->
+      <button
+        hlmBtn
+        type="button"
+        class="modal-btn-danger"
+        [class]="movements().length ? 'cursor-not-allowed opacity-50 hover:bg-(--destructive)!' : ''"
+        [attr.aria-disabled]="movements().length > 0"
+        [disabled]="busy()"
+        hlmTooltip="Delete is disabled because the movement has instances"
+        [tooltipDisabled]="!movements().length"
+        (click)="askToDelete()"
+      >
+        <ng-icon name="lucideTrash2" /> Delete
+      </button>
+    </div>
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      class="border-border text-muted-foreground"
+      (click)="modal.dismiss()"
+    >
+      <ng-icon name="lucideX" /> Close
+    </button>
+    <button hlmBtn variant="outline" type="button" class="modal-btn" [disabled]="busy()" (click)="editRequested.emit()">
+      <ng-icon name="lucidePencil" /> Edit
+    </button>
+  </div>
+</app-modal>

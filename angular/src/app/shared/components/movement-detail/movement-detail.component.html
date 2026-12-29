@@ -1,4 +1,4 @@
-<app-modal #modal [title]="movement().name" header="brand">
+<app-modal #modal [title]="movement().name" header="brand" [back]="back()">
   <!-- Banners: across the whole modal, right under the header. Danger ones above warning ones. -->
   @if (upcoming()) {
     <div class="text-destructive-foreground bg-destructive -mx-6 -mt-4 mb-4 flex gap-3 px-6 py-3">

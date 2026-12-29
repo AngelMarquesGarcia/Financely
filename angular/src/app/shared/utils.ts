@@ -38,6 +38,11 @@ export function currentMonth(now = new Date()): MonthRef {
   return { year: now.getFullYear(), month: now.getMonth() };
 }
 
+/** That day of the month, or its last one if it doesn't have it. */
+export function dayInMonth({ year, month }: MonthRef, day: number): Date {
+  return new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
+}
+
 export function isInMonth(d: Date, r: MonthRef): boolean {
   return d.getFullYear() === r.year && d.getMonth() === r.month;
 }

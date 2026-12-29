@@ -5,7 +5,8 @@ the changes and passes the result back. Try them on the dev-only `/test/movement
 pages, which work in a plain browser.
 
 Code: `angular/src/app/shared/components/` (`movement-list/`, `movement-compact-list/`,
-`movement-card/`, `movement-detail/`, `movement-form/`, and `tag/`, the tag both use). What a row says and how it's marked is worked out in one place,
+`movement-card/`, `movement-detail/`, `movement-form/`, and `tag/`, the tag both use). The amount and envelope fields are
+in `money-fields/`, shared with the periodic movement's form (`periodic-movements.md`). What a row says and how it's marked is worked out in one place,
 `movement-list/movement-rows.ts`.
 
 ## Lists
@@ -101,6 +102,10 @@ it (below).
 
 **Banners** go at the top, across the whole modal: danger ones above warning ones, unless a rule says
 otherwise.
+
+**From its periodic movement's detail,** it takes its place in the same dialog, with `[fromPeriodic]="true"`:
+Close, × and Esc then emit `closed`, to go back, instead of closing. Its link to the periodic movement should go
+back too. The whole of it: `periodic-movements.md`.
 
 | Movement  | Banner                                                                                             |
 | --------- | -------------------------------------------------------------------------------------------------- |

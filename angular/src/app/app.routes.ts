@@ -42,6 +42,13 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/periodic-movement',
+          loadComponent: () =>
+            import('./features/test/periodic-movement/periodic-movement-test.component').then(
+              (m) => m.PeriodicMovementTestComponent,
+            ),
+        },
+        {
           path: 'test/charts',
           loadComponent: () =>
             import('./features/test/charts/charts-test.component').then(

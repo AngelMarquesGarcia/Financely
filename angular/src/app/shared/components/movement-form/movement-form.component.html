@@ -53,41 +53,13 @@
         }
       </div>
 
-      <div class="flex min-w-0 flex-col gap-1.5">
-        <label class="type-ui text-label-foreground" [attr.for]="id + '-amount'">Amount</label>
-        <div class="flex min-w-0 gap-2">
-          @if (!upcoming()) {
-            <hlm-toggle-group
-              type="single"
-              variant="outline"
-              class="shrink-0"
-              aria-label="Type"
-              [nullable]="false"
-              [value]="form().isPositive ? 'income' : 'expense'"
-              (valueChange)="setType($event)"
-            >
-              <button hlmToggleGroupItem value="expense">Expense</button>
-              <button hlmToggleGroupItem value="income">Income</button>
-            </hlm-toggle-group>
-          }
-          <hlm-input-group class="min-w-0 flex-1">
-            <input
-              hlmInputGroupInput
-              class="font-mono font-semibold"
-              inputmode="decimal"
-              autocomplete="off"
-              [id]="id + '-amount'"
-              [style.color]="amountColor()"
-              [forceInvalid]="!!errors().amount"
-              [value]="form().amount"
-              (input)="typeAmount($event)"
-              (focus)="selectNumber($event)"
-            />
-            <hlm-input-group-addon align="inline-end">€</hlm-input-group-addon>
-          </hlm-input-group>
-        </div>
-        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().amount }" />
-      </div>
+      <app-amount-field
+        [inputId]="id + '-amount'"
+        [state]="form()"
+        [fixedType]="upcoming()"
+        [error]="errors().amount"
+        (changed)="set($event)"
+      />
 
       <div class="flex min-w-0 flex-col gap-1.5">
         @if (upcoming()) {
@@ -132,84 +104,25 @@
       </div>
     </div>
 
-    <div>
-      <div class="flex min-w-0 flex-col gap-1.5">
-        <label class="type-ui text-label-foreground" [attr.for]="id + '-envelope'">Envelope</label>
-        <app-search-select
-          class="max-w-80"
-          [inputId]="id + '-envelope'"
-          [options]="envelopeOptions()"
-          [value]="form().envelopeId"
-          [disabled]="!!group()?.isCancelable"
-          [invalid]="!!errors().envelope"
-          (valueChange)="set({ envelopeId: $event })"
-        />
-        <ng-container [ngTemplateOutlet]="error" [ngTemplateOutletContext]="{ $implicit: errors().envelope }" />
-        @if (group(); as g) {
-          <p class="type-caption">
-            {{
-              g.isCancelable
-                ? 'Every movement of its group has to be in this envelope.'
-                : "A group's movements can't be split."
-            }}
-          </p>
-        }
-      </div>
-
-      @if (form().envelopeId === SPLIT) {
-        <ul class="mt-3 flex flex-col gap-2" aria-label="Split">
-          @for (row of form().split; track row.key; let i = $index) {
-            <li class="flex items-center gap-2">
-              <label class="sr-only" [attr.for]="id + '-row-' + row.key">Envelope {{ i + 1 }}</label>
-              <app-search-select
-                class="min-w-0 flex-1"
-                [inputId]="id + '-row-' + row.key"
-                [options]="optionsFor(row)"
-                [value]="row.envelopeId"
-                [invalid]="!!errors().split && row.envelopeId === null && hasContent(row)"
-                (valueChange)="setRow(row.key, { envelopeId: $event })"
-              />
-              <hlm-input-group class="w-36 shrink-0">
-                <input
-                  hlmInputGroupInput
-                  class="font-mono"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  [attr.aria-label]="'Amount ' + (i + 1)"
-                  [value]="row.amount"
-                  (input)="setRow(row.key, { amount: textOf($event) })"
-                />
-                <hlm-input-group-addon align="inline-end">€</hlm-input-group-addon>
-              </hlm-input-group>
-              <button
-                hlmBtn
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                [attr.aria-label]="'Delete envelope ' + (i + 1)"
-                [class.invisible]="!hasContent(row)"
-                (click)="deleteRow(row.key)"
-              >
-                <ng-icon name="lucideTrash2" />
-              </button>
-            </li>
-          }
-        </ul>
-        @if (errors().split; as e) {
-          <p class="text-negative mt-2 text-xs font-medium" role="alert">
-            {{ e }}
-          </p>
-        }
-        @if (doesNotAddUp()) {
-          <div
-            class="text-destructive-foreground bg-destructive type-ui mt-3 flex items-center gap-3 rounded-md px-3 py-2"
-            role="status"
-          >
-            <ng-icon name="lucideCircleAlert" class="shrink-0" /> {{ restText() }}
-          </div>
-        }
+    <app-envelope-field
+      [fieldId]="id"
+      [state]="form()"
+      [envelopes]="envelopes()"
+      [splittable]="!group()"
+      [disabled]="!!group()?.isCancelable"
+      [errors]="errors()"
+      (changed)="set($event)"
+    >
+      @if (group(); as g) {
+        <p class="type-caption">
+          {{
+            g.isCancelable
+              ? 'Every movement of its group has to be in this envelope.'
+              : "A group's movements can't be split."
+          }}
+        </p>
       }
-    </div>
+    </app-envelope-field>
 
     @if (!upcoming()) {
       <app-multi-select
