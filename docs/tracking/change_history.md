@@ -1009,3 +1009,14 @@ El detalle con un calendario del año, el formulario para crear y editar, y lo q
 - **Backend:** los movimientos se pueden filtrar por periódico y por grupo. El inicio en el pasado usa el mismo código que pone la app al día al arrancar, que ahora lee los resúmenes antes de cada mes, así que ya no provoca uno de los errores conocidos de los saldos (`KI-1`). El arreglo se hizo porque era sencillo: los resúmenes se van a rehacer.
 - **Campos compartidos:** el importe y el reparto entre sobres salen del formulario de movimientos a componentes propios, que usan los dos formularios.
 - **Fuera de esta parte:** la lista completa de periódicos se hará con la página que la contenga, y el formulario no avisa de un nombre repetido hasta que el backend lo rechaza al guardar (queda como error conocido).
+
+### Modales unos sobre otros y selector de movimientos
+
+En una sesión aparte, en paralelo a la parte 4 (grupos), que necesita las dos cosas: el formulario de un grupo tiene que abrir otra ventana para elegir sus movimientos.
+
+- **Modales apilados:** hasta ahora solo podía haber uno abierto, y abrir otro daba un error. Era una regla propia, para no tener que llevar la cuenta de varios, pero spartan ya los apila. Ahora uno se abre sobre otro y solo se puede cerrar el de arriba; intentar cerrar uno tapado desde el código da un error. Al cambiar de página se cierran todos, preguntando una sola vez si alguno tiene cambios. La decisión queda en `DEC-47`. Los detalles que se convierten en su formulario siguen haciéndolo en la misma ventana.
+- **Selector de movimientos:** los filtros a la izquierda y los movimientos que los cumplen a la derecha. Para elegir uno, al pulsarlo se cierra; para elegir varios, cada pulsación lo selecciona o lo quita, y lo seleccionado se ve en su propia lista aunque el filtro ya no lo incluya. Muestra los 30 más recientes, en vez de una lista sin fin: para el resto están los filtros.
+- **Dónde va lo seleccionado:** se probaron cuatro sitios, dentro de la columna de la lista o en una fila propia, y encima o debajo. El usuario eligió la columna, debajo.
+- **Qué se puede elegir** lo decide quien lo abre: el selector muestra lo que recibe y devuelve lo seleccionado.
+- **Ver el detalle desde el selector:** no se puede por ahora, porque pulsar ya selecciona. Se descartó el doble clic: habría que retrasar cada pulsación para distinguirlos, y no tiene equivalente con el teclado.
+- **Color de lo seleccionado:** el de información, suave y con una barra a la izquierda. Más fuerte, los importes se leían mal.

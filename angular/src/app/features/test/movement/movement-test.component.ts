@@ -32,6 +32,7 @@ import {
   MultiSelectComponent,
 } from '../../../shared/components/multi-select/multi-select.component';
 import { devTheme } from '../dev-theme';
+import { MovementPickerDemoComponent } from './movement-picker-demo.component';
 
 const envelope = (id: number, name: string): EnvelopeT => ({
   id,
@@ -247,8 +248,8 @@ DETAILS.push({
 const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, SHARED] };
 
 /**
- * Dev-only page (route /test/movement): the movement's detail, in the page and as a modal, and the
- * versions of the movement list, in boxes whose width can be changed. With made-up data, so it works
+ * Dev-only page (route /test/movement): the movement's detail, in the page and as a modal, the picker,
+ * and the versions of the movement list, in boxes whose width can be changed. With made-up data, so it works
  * in a plain browser.
  */
 @Component({
@@ -262,6 +263,7 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
     MovementCompactListComponent,
     MovementDetailComponent,
     MovementListComponent,
+    MovementPickerDemoComponent,
     MultiSelectComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -322,6 +324,15 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
           </section>
         }
       </div>
+
+      <h2 class="type-card-title mt-4">Picker</h2>
+      <app-movement-picker-demo
+        [examples]="examples"
+        [envelopes]="envelopes"
+        [categories]="categories"
+        [compounds]="compounds"
+        [tagsByMovement]="tags"
+      />
 
       <h2 class="type-card-title mt-4">Lists and card</h2>
       <section
@@ -477,6 +488,7 @@ export class MovementTestComponent {
   protected readonly cards = computed(() =>
     this.movements().filter((m) => [12, 4, 11, 8].includes(m.id)),
   );
+  protected readonly examples = MOVEMENTS;
   protected readonly envelopes = ENVELOPES;
   protected readonly categories = CATEGORIES;
   protected readonly tags = TAGS;

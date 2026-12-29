@@ -82,7 +82,7 @@ createAskingTentative(this.notifications, (asTentative) =>
 
 ## In one dialog
 
-A modal can't open another, so the detail, the form and a month's movement take turns in the same one:
+The detail, the form and a month's movement take turns in the same one:
 
 ```html
 <ng-template #detail>

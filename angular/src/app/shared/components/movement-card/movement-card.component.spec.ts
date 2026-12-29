@@ -32,6 +32,15 @@ describe('MovementCardComponent', () => {
     expect(opened).toEqual([m, m, m]);
   });
 
+  it('with selected, a click selects it instead of opening it', () => {
+    const m = movement({});
+    const { el, opened } = setup(m, { selected: false });
+    el.click();
+    expect(opened).toEqual([]);
+    expect(el.getAttribute('aria-pressed')).toBe('false');
+    expect(el.hasAttribute('aria-haspopup')).toBe(false);
+  });
+
   it('shows the envelope and the date, unless details is off', () => {
     expect(setup(movement({})).el.textContent).toContain('Food');
     expect(setup(movement({}), { details: false }).el.textContent).not.toContain('Food');

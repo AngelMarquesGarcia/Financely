@@ -131,23 +131,24 @@ first; add a role only when nothing here means the same thing.
 
 **Surfaces and text**
 
-| Role                                 | Used for                                               | Café                                                     | Neon              |
-| ------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------- | ----------------- | ---- |
-| `--background`                       | Page background                                        | cream                                                    | night             |
-| `--foreground`                       | Main text                                              | espresso                                                 | paper             |
-| $1                                   | `--card-shadow`                                        | Card shadow                                              | soft small        | none |
-| `--popover` / `--popover-foreground` | Popovers, hover cards                                  | light cream / espresso                                   | ink / paper       |
-| `--field`                            | Input backgrounds                                      | white                                                    | ink               |
-| `--muted`                            | Muted backgrounds (spartan)                            | cream                                                    | ink               |
-| `--muted-foreground`                 | Secondary text, labels, hints                          | mocha                                                    | stone dark        |
-| `--accent` / `--accent-foreground`   | Hover backgrounds (spartan's name)                     | cream / espresso                                         | ink hover / paper |
-| `--hover`                            | Hover background (rows, nav items)                     | cream                                                    | ink hover         |
-| `--label-foreground`                 | Form labels                                            | sage                                                     | lime              |
-| `--highlight-bg` / `--highlight-fg`  | Highlight surfaces (hero balance card)                 | sage / white                                             | raised ink / lime |
-| `--highlight-label`                  | Labels on a highlight surface                          | sage on                                                  | stone dark        |
-| `--tentative-tint`                   | How much warning colour a tentative movement's row has | 25%                                                      | 20%               |
-| `--on-light`                         | Dark text on light fills of any colour                 | espresso                                                 | ink               |
-| $1                                   | `--on-warning`                                         | Text on a warning-colour fill (white doesn't read on it) | espresso          | ink  |
+| Role                                 | Used for                                                 | Café                   | Neon              |
+| ------------------------------------ | -------------------------------------------------------- | ---------------------- | ----------------- | ---- |
+| `--background`                       | Page background                                          | cream                  | night             |
+| `--foreground`                       | Main text                                                | espresso               | paper             |
+| $1                                   | `--card-shadow`                                          | Card shadow            | soft small        | none |
+| `--popover` / `--popover-foreground` | Popovers, hover cards                                    | light cream / espresso | ink / paper       |
+| `--field`                            | Input backgrounds                                        | white                  | ink               |
+| `--muted`                            | Muted backgrounds (spartan)                              | cream                  | ink               |
+| `--muted-foreground`                 | Secondary text, labels, hints                            | mocha                  | stone dark        |
+| `--accent` / `--accent-foreground`   | Hover backgrounds (spartan's name)                       | cream / espresso       | ink hover / paper |
+| `--hover`                            | Hover background (rows, nav items)                       | cream                  | ink hover         |
+| `--label-foreground`                 | Form labels                                              | sage                   | lime              |
+| `--highlight-bg` / `--highlight-fg`  | Highlight surfaces (hero balance card)                   | sage / white           | raised ink / lime |
+| `--highlight-label`                  | Labels on a highlight surface                            | sage on                | stone dark        |
+| `--tentative-tint`                   | How much warning colour a tentative movement's row has   | 25%                    | 20%               |
+| `--selected-tint`                    | How much info colour a selected movement's row has       | 18%                    | 20%               |
+| `--on-light`                         | Dark text on light fills of any colour                   | espresso               | ink               |
+| `--on-warning`                       | Text on a warning-colour fill (white doesn't read on it) | espresso               | ink               |
 
 **Brand and actions**
 
@@ -260,8 +261,9 @@ modal with `colorScope="all"` recolours them all (see `modals.md`).
 
 Computed from the values above (the design page computes them live). Minimum for normal text is
 4.5:1; large text (24px, or 18.7px bold) can go down to 3:1; borders that identify a control, 3:1.
-Accepted exception: the amounts on a tentative row (the red: 4.0:1 in Café, 3.9:1 in Neon), so
-that the tint can be told from a greyed out row.
+Accepted exceptions: the amounts on a tentative row (the red: 4.0:1 in Café, 3.9:1 in Neon), so
+that the tint can be told from a greyed out row; and on a selected one (the red: 4.0:1 in Café, 4.1:1
+in Neon; the secondary text, 4.4:1 in Café), which also has a bar in the info colour at its left.
 
 | Café pair                          | Ratio  |     | Neon pair                  | Ratio  |
 | ---------------------------------- | ------ | --- | -------------------------- | ------ |

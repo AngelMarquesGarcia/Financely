@@ -105,6 +105,27 @@ describe('closeOverlaysGuard', () => {
     expect(router.url).toBe('/b');
   });
 
+  it('closes every modal, asking once if any is dirty, and none if the changes are kept', async () => {
+    openModal(true);
+    await settle();
+    openModal();
+    await settle();
+    const kept = router.navigateByUrl('/b');
+    await settle();
+    expect(document.body.textContent).toContain('closes these windows');
+    $('.nd-btn:not(.nd-confirm)')!.click(); // keep editing
+    expect(await kept).toBe(false);
+    await settle();
+    expect(document.querySelectorAll('app-modal')).toHaveLength(2);
+
+    const discarded = router.navigateByUrl('/b');
+    await settle();
+    $('.nd-confirm')!.click(); // discard
+    expect(await discarded).toBe(true);
+    await settle();
+    expect($('app-modal')).toBeNull();
+  });
+
   it('closes an open alert, confirm or prompt as cancelled', async () => {
     const answer = firstValueFrom(
       TestBed.inject(NotificationService).confirm({ title: 'Sure?', text: 'Really?' }),

@@ -86,7 +86,8 @@ export type FiltersLayout = 'horizontal' | 'scrollable';
   providers: [provideIcons({ lucideChevronRight })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './movement-filters.component.html',
-  host: { class: 'block' },
+  // A column, so in a limited height its fields shrink and scroll.
+  host: { class: 'flex flex-col' },
 })
 export class MovementFiltersComponent {
   readonly accounts = input.required<AccountT[]>();

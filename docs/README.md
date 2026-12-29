@@ -36,7 +36,7 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
 | `charts.md`                  | How to show a chart: the wrappers, TanStack's data contract, theme and pitfalls                                                                               |
-| `movements.md`               | How to show and edit movements: the two lists, the card, their marks, the detail and the form                                                                 |
+| `movements.md`               | How to show and edit movements: the lists, the card, their marks, the picker, the detail and the form                                                         |
 | `periodic-movements.md`      | How to show, create and edit a periodic movement: the detail with its calendar, and the form                                                                  |
 | `dashboard-cards.md`         | How to use the stat card, the envelope table and the tentative and upcoming list                                                                              |
 | `selectors.md`               | How to pick a month, an envelope, several tags…, and the movement filters                                                                                     |
@@ -107,7 +107,7 @@ angular/
 │   │   │   ├── components/                       # Our reusable components
 │   │   │   │   ├── modal/                        # <app-modal> frame (see functional/frontend/modals.md)
 │   │   │   │   ├── donut-chart/, stacked-bar-chart/      # Charts, on TanStack Charts (see functional/frontend/charts.md)
-│   │   │   │   ├── movement-list/, movement-compact-list/, movement-card/, movement-detail/, movement-form/
+│   │   │   │   ├── movement-list/, movement-compact-list/, movement-card/, movement-picker/, movement-detail/, movement-form/
 │   │   │   │   ├── periodic-detail/, periodic-calendar/, periodic-form/   # See functional/frontend/periodic-movements.md
 │   │   │   │   ├── money-fields/                         # Amount and envelope fields, shared by both forms
 │   │   │   │   ├── envelope-summary/, stat-card/, cut-text/, tag/
@@ -467,7 +467,7 @@ Three distinct test runners cover three layers. Each lives where its code lives.
 - **Setup**: `angular/src/vitest.setup.ts` initializes Angular's `TestBed` with the dynamic browser platform and pulls in `@testing-library/jest-dom` matchers.
 - **Convention**: tests are **co-located** alongside their source file, e.g. `app.component.spec.ts` next to `app.component.ts`.
 - **Shared fixtures / mocks**: `angular/src/testing/` (`fixtures.ts`).
-- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the charts' settings and how they're saved, the dashboard's data shaping, the selectors and the movement filters, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
+- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the charts' settings and how they're saved, the dashboard's data shaping, the selectors, the movement filters and the movement picker, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
 
 Run them with:
 

@@ -324,8 +324,9 @@ const LOOKS: { label: string; header?: ModalHeader; footer?: ModalSection; edge?
             <button hlmBtn variant="outline" (click)="openDirty()">Unsaved changes</button>
           </div>
           <p class="type-caption">
-            The form modals also have buttons to try a confirm over the modal, a second modal (which
-            must fail) and a popover inside the modal (Esc closes only the popover).
+            The form modals also have buttons to try a confirm over the modal, a second modal over
+            it (and a third over that…; Esc closes them one by one) and a popover inside the modal
+            (Esc closes only the popover).
           </p>
         </div>
       </section>
@@ -689,11 +690,7 @@ export class OverlaysTestComponent {
   }
 
   protected secondModal(): void {
-    try {
-      this.dialog.open(this.demo(), undefined, { title: 'Second', content: 'form' });
-    } catch (e) {
-      this.notifications.popupError('Second modal refused', (e as Error).message);
-    }
+    this.dialog.open(this.demo(), undefined, { title: 'Over another modal', content: 'form' });
   }
 
   protected valueOf(event: Event): string {

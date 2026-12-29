@@ -121,6 +121,9 @@ side).
 **Modal frame** — `<app-modal>`: the shared wrapper of every modal, carrying its look and behaviour as
 inputs.
 
+**Modal stack** — The modals open at once, each over the one that opened it. Only the **top** one can be
+used or closed.
+
 **Brand colour** — The theme's main colour: sage in Café, lime in Neon. Called `--brand`
 everywhere (app, design HTML, the modal's `header="brand"`); spartan already uses `--accent` for hover
 backgrounds.
@@ -145,8 +148,9 @@ has a temporary Café/Neon selector until there's a theme setting.
   different outcomes are different emitted values. If the chosen component library has its own result
   API, use that rather than wrapping it.
 - Esc closes only the topmost overlay.
-- Opening a new page (e.g. a link inside a modal) closes every open dialog; a dirty modal
-  asks first (see unsaved changes under Modals), and keeping the changes cancels the navigation. An
+- Opening a new page (e.g. a link inside a modal) closes every open dialog; if any modal is dirty, it
+  asks first, once for all of them (see unsaved changes under Modals), and keeping the changes cancels the
+  navigation and closes none. An
   open alert, confirm or prompt closes as if cancelled. Toasts and popups stay: they're about what
   just happened, wherever the user goes next. (A guard on the root route, `closeOverlaysGuard`.)
 
@@ -204,9 +208,10 @@ They block the page, so:
   `beforeDismiss` guard.
 - A form that took the place of a detail in the same modal goes back to it with Cancel, × and Esc; only the
   backdrop closes it all (`back`, in `modals.md`).
-- At most one modal and one blocking preset open at a time: a modal can't open another modal
-  (a second one throws, as with the presets), but a preset can open over it. Toasts, popups, tooltips
-  and popovers are unrestricted, on a modal or anywhere else.
+- A modal can open another over it (**modal stack**, `DEC-47`). Only the top one can be closed, and closing
+  it goes back to the one below, as it was; closing a covered one from code throws. A preset can open over
+  them, still one at a time. Toasts, popups, tooltips and popovers are unrestricted, on a modal or anywhere
+  else.
 - Looks (design HTML, section 06, all ten kept there). Two inputs style header and footer
   independently, each `none` (default), `band`, `line` or `hairline`, so any combination is allowed;
   `header` also takes `brand` (look 9). An `edge` attribute adds the brand top edge (look 10). With
@@ -260,7 +265,7 @@ Everything is built on spartan/ui (`DEC-12`). One service and three sets of rule
   rules); **how to write one** (inputs, examples, pitfalls) is in the usage docs in the table; the
   **look** is in the design HTML (sections 05 notifications, 06 modals, 07 tooltips and popovers) and
   in theme roles in `tailwind.css` (`--dlg-*`, `--toast-*`, `--popover-*`, `--raised*`,
-  `--brand*`). Rules the code can check are enforced there (one modal at a time, one preset at a time,
+  `--brand*`). Rules the code can check are enforced there (only the top modal closes, one preset at a time,
   toast clicks never closing a dialog, the `dirty` prompt) and covered by tests.
 - Every overlay, look and behaviour can be tried on the dev-only `/test/overlays` page, in any theme.
 
@@ -281,8 +286,8 @@ per-call corner.
 - **Modals:** components open them with spartan's `BrnDialogService` directly (not
   `HlmDialogService`, which can't render templates and adds spartan's own box and ×). The content is
   wrapped in our **modal frame**, `<app-modal>`, which carries the look and the behaviour as inputs
-  (×, `dismissible`, `dirty`, footer, colour, size) and enforces the rules the code can check (one
-  modal at a time, toast clicks ignored).
+  (×, `dismissible`, `dirty`, footer, colour, size) and enforces the rules the code can check (only the
+  top modal closes, toast clicks ignored).
 - **Popovers, tooltips, hover cards:** declared in the template with spartan's directives, so they
   need no opening call; spartan's files are restyled for the themes, and the popover gained `side`.
 - **Rules:** the Modals, Popovers, Tooltips and Hover cards sections above, with usage in `modals.md`

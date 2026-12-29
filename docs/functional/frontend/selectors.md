@@ -137,6 +137,9 @@ In a modal, turn its buttons off and put them in the modal's footer:
 | `horizontal` | Three rows. The default.                                                                                                                                                                                                                              | A modal `xl`, or a popover about 960px |
 | `scrollable` | One column that scrolls, with the buttons always in view. Its sections close: Date and those with something set start open, and a closed one says how many filters it has, or that its amount is wrong. They're spartan's collapsible (`shared/ui/`). | A modal `md`, or a popover about 380px |
 
+In a limited height (a flex column, with `class="min-h-0"`), the `scrollable` fields shrink and scroll, as in the
+movement picker (`movements.md`).
+
 How it filters:
 
 - **One account, always.** Changing it starts the envelopes again, since they belong to an account.

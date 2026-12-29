@@ -163,6 +163,7 @@
   --emphasis-border: var(--color-taupe);
   --hover: var(--color-cream); /* hover background for rows and nav items */
   --tentative-tint: 25%; /* how much warning a tentative movement's row has */
+  --selected-tint: 18%; /* how much info a selected movement's row has */
   --label-foreground: var(--color-sage); /* form labels */
   --on-semantic: var(--color-white); /* text on a meaning colour (positive, negative...) */
   --on-warning: var(--color-espresso); /* text on the warning colour, which white doesn't read on */
@@ -276,6 +277,7 @@
   --emphasis-border: var(--color-paper);
   --hover: var(--color-ink-hover);
   --tentative-tint: 20%;
+  --selected-tint: 20%;
   --label-foreground: var(--color-lime);
   --on-semantic: var(--color-ink);
   --on-warning: var(--color-ink);
@@ -371,6 +373,7 @@
     var(--color-warning) var(--tentative-tint),
     transparent
   );
+  --color-selected-row: color-mix(in oklab, var(--color-info) var(--selected-tint), transparent);
   --color-label-foreground: var(--label-foreground);
   --color-on-semantic: var(--on-semantic);
   --color-on-warning: var(--on-warning);

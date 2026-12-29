@@ -194,7 +194,7 @@ const suggest = (typed: string): string[] => {
 
 /**
  * A movement's window as a page will put it together: the detail, which turns into the form with
- * Edit. Both go in the same dialog, since a modal can't open another. Keeps the changes only here.
+ * Edit. Both go in the same dialog. Keeps the changes only here.
  */
 @Component({
   selector: 'app-movement-dialog-demo',

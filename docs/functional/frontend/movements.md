@@ -1,11 +1,11 @@
-# Movements: lists, card, detail and form
+# Movements: lists, card, picker, detail and form
 
 How to show and edit movements. Every component here only shows and asks: whoever uses it loads the data, makes
 the changes and passes the result back. Try them on the dev-only `/test/movement` and `/test/movement-form`
 pages, which work in a plain browser.
 
 Code: `angular/src/app/shared/components/` (`movement-list/`, `movement-compact-list/`,
-`movement-card/`, `movement-detail/`, `movement-form/`, and `tag/`, the tag both use). The amount and envelope fields are
+`movement-card/`, `movement-picker/`, `movement-detail/`, `movement-form/`, and `tag/`, the tag both use). The amount and envelope fields are
 in `money-fields/`, shared with the periodic movement's form (`periodic-movements.md`). What a row says and how it's marked is worked out in one place,
 `movement-list/movement-rows.ts`.
 
@@ -66,6 +66,43 @@ the movements: pass the ones `movement:getAll` gives for the same envelopes.
 One movement, as a row of the thin list, which is made of them: same marks, `details`, `compounds`,
 `onlyEnvelopes` and `movementOpened`. It has no frame, so on its own it goes in an `hlmCard`. It fills its
 container, which should be at least 224px wide.
+
+**Where it's there to be chosen,** give it `selected` (true or false): a click then gives `selectToggled` instead of
+`movementOpened`, and a selected one takes the info colour (`--selected-tint`, and a bar at its left) over any
+other mark. What's put inside it goes at its end.
+
+## Picker
+
+```html
+<ng-template #picker>
+  <app-movement-picker
+    [accounts]="[account]"
+    [envelopes]="envelopes"
+    [categories]="categories"
+    [tags]="tags"
+    [filter]="filter()"
+    [movements]="matching()"
+    [multiple]="true"
+    (filterApplied)="load($event)"
+    (picked)="add($event)"
+  />
+</ng-template>
+```
+
+To choose one movement, or several with `multiple`. Always a modal, usually over another one (`modals.md`, _A modal
+over another_): the filters on the left, the movements that match on the right.
+
+- **Choosing one,** a click gives it and closes. **Choosing several,** a click selects it, another unselects it, and
+  the button at the bottom gives them all. `picked` always gives a list, and the picker closes itself.
+- **It lists the 30 most recent** (`PICKER_MOVEMENTS_SHOWN`, or `limit`) and says there are more: the filters find
+  the rest. No infinite scroll.
+- **It doesn't load anything.** On `filterApplied`, call `getMovements` with that filter, and pass back both the filter
+  and all its movements; the picker sorts and cuts them.
+- **It shows whatever it's given.** Which movements can be chosen is up to whoever opens it: pass only those.
+- **What's selected** has its own list under the others, from the first one on, where a click unselects it. It stays
+  when the filter leaves it out. Closing with something selected asks first.
+- **A movement's detail can't be opened from it:** a click selects.
+- **For one account's movements** (a group's), pass only that account: the filters then offer no other.
 
 ## Detail
 
@@ -156,7 +193,7 @@ call worked.
 - **In a group** it can't be split, in a cancelable one the envelope is fixed, and in an anomalous one it has to
   be anomalous.
 
-**From the detail,** Edit turns the detail into the form, in the same dialog, since a modal can't open another:
+**From the detail,** Edit turns the detail into the form, in the same dialog:
 
 ```html
 <ng-template #detail>
@@ -174,6 +211,9 @@ close the modal, as it exists now with an id. `MovementDialogDemo`, in the test 
 
 ## Pitfalls
 
+- **With the selected ones above,** the list moves down as they're added, so a quick second click lands on another
+  movement. Below, it stays where it was.
+
 - **`outline-none` also hides the focus outline** in Tailwind 4, even with `focus-visible:outline-2`: leave it
   out of the rows, or nobody sees where the keyboard is.
 - **Open it with the focus on the modal itself,** `open(detail, undefined, undefined, { autoFocus: 'dialog' })`.
@@ -186,7 +226,6 @@ close the modal, as it exists now with an id. `MovementDialogDemo`, in the test 
 - **Confirm doesn't close the modal.** Pass the updated movement and the banner goes away. Received,
   once saved, should close it: the movement it showed now exists, with an id.
 - **`movement:update` returns nothing:** reload the movement after changing it (`API_CONTRACT.md`).
-- **A modal can't open another:** what the links and Edit open has to replace the detail or be a page.
 - **spartan's autocomplete opens on typing,** before the names arrive, so the form's list is always there and
   hidden while empty: under an `@if` it doesn't open. It also empties the field on Escape with the list closed,
   which the form undoes.
