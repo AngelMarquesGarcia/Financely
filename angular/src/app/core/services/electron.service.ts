@@ -13,7 +13,7 @@ import {
 import { AppError } from '@shared/error-codes';
 import type { IpcResult } from '@shared/ipc-result';
 import type { DevFailure } from '@shared/interfaces';
-import type { MovementFilter } from '@shared/types';
+import type { MovementFilter, MovementT } from '@shared/types';
 
 /**
  * RxJS wrapper over the contextBridge API (see docs/functional/backend/API_CONTRACT.md). Grows as screens need
@@ -67,6 +67,42 @@ export class ElectronService {
     );
   }
 
+  /** Saves a new movement and its tags. Gives its id. */
+  createMovement(
+    m: Omit<MovementT, 'id' | 'templateId' | 'isTentative' | 'parentId'>,
+    tagIds: number[],
+  ) {
+    return this.call(
+      window.movements.create(
+        m.accountId,
+        m.name,
+        m.concept,
+        m.quantityCents,
+        m.isPositive,
+        m.date,
+        m.categoryId,
+        m.envelopeIdMap,
+        m.additionalNotes,
+        m.isAnomalous,
+        tagIds,
+      ),
+      Number,
+    );
+  }
+
+  /**
+   * Saves a movement and its tags (without `tagIds` they stay). With `isTentative: false` on a
+   * tentative one, it confirms it too. It doesn't give the movement back: ask for it again.
+   */
+  updateMovement(movement: MovementT, tagIds?: number[]) {
+    return this.call(window.movements.update(movement, tagIds), () => undefined);
+  }
+
+  /** Names already used in the account that contain the text, the most used first. */
+  suggestMovementNames(text: string, accountId: number) {
+    return this.call(window.movements.suggestNames(text, accountId));
+  }
+
   confirmMovement(id: number) {
     return this.call(window.movements.confirm(id));
   }
@@ -83,12 +119,14 @@ export class ElectronService {
     return this.call(window.periodicMovements.runDue());
   }
 
-  /** Creates this month's instance now, born confirmed ("received"). */
   getCompoundMovements() {
     return this.call(window.compoundMovements.getAll(), (list) => list.map(CompoundMovement.from));
   }
 
-  /** Without overrides: dated today, with the template's amount and envelopes. */
+  /**
+   * Creates this month's instance now, born confirmed ("received"). Without overrides: dated today, with
+   * the template's amount and envelopes.
+   */
   receivePeriodicEarly(
     id: number,
     date?: Date,

@@ -53,6 +53,14 @@ export class TagRepository {
       .run(movementId, tagId);
   }
 
+  /** Replaces the movement's tags with these. */
+  setTagsForMovement(movementId: number, tagIds: number[]): void {
+    this.db.transaction(() => {
+      this.db.prepare(`DELETE FROM ${tables.movementTags} WHERE movement_id = ?`).run(movementId);
+      for (const tagId of tagIds) this.addTagToMovement(tagId, movementId);
+    })();
+  }
+
   getTagsForMovement(movementId: number): TagT[] {
     return this.db
       .prepare(

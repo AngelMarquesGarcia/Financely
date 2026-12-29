@@ -85,7 +85,7 @@ Full flow in [`error-handling.md`](../shared/error-handling.md). Every handler i
 
 The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 
-### `create(accountId, name, concept, quantityCents, isPositive, date, categoryId, envelopeIdMap, additionalNotes, isAnomalous)`
+### `create(accountId, name, concept, quantityCents, isPositive, date, categoryId, envelopeIdMap, additionalNotes, isAnomalous, tagIds?)`
 
 `movement:create`
 
@@ -93,18 +93,19 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
   account (the frontend fills it from the selected account; required since 2026-12-07, before every
   manual movement went to the default account). Validates the fields and the split, creates or
   dirties every affected envelope-period, and — for confirmed income — fires the overflow-redirect
-  check on each affected period.
+  check on each affected period. `tagIds` are its tags, saved in the same transaction; none if left out.
 - **Returns:** `Promise<number | bigint>` — the new movement's id.
 - **Use when:** Any manual movement entry (income or expense) from a form.
 - **Errors** (details in `error-handling.md`, _Error details_):
   - `FIELD_REQUIRED` (Movement.accountId, name, date, categoryId, envelopeIdMap) — missing; a blank
     name or an empty `envelopeIdMap`.
-  - `REFERENCE_INVALID` (Movement.accountId, categoryId, envelopeIdMap) — no such account, category
-    or envelope.
+  - `REFERENCE_INVALID` (Movement.accountId, categoryId, envelopeIdMap, tags) — no such account, category,
+    envelope or tag.
   - `REFERENCE_CROSS_ACCOUNT` (Movement.accountId, Envelope.accountId) — an envelope from another
     account.
   - `FIELD_INVALID` (Movement.quantityCents, envelopeIdMap) — not a whole number of cents, at least
-    1; (Movement.date) not a valid `Date`; (Movement.isPositive, isAnomalous) not a boolean.
+    1; (Movement.date) not a valid `Date`; (Movement.isPositive, isAnomalous) not a boolean;
+    (Movement.tags) not a list of ids.
   - `SPLIT_SUM_MISMATCH` (Movement) — the allocations don't add up to `quantityCents`.
   - `DATE_BEFORE_START` (Movement.date, then Account.creationDate or Envelope.creationDate) — the
     date is before the account's creation date or one of its envelopes'.
@@ -143,7 +144,7 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 - **Errors:** `NOT_FOUND` (Movement).
 - **Use when:** Loading a single movement for a detail view or edit form.
 
-### `update(movement)`
+### `update(movement, tagIds?)`
 
 `movement:update`
 
@@ -152,20 +153,23 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
   parent, can't become split, can't change envelope under a cancelable compound). Recomputes every
   period the movement's old _and_ new split touch; re-chains later balances only if amount, sign,
   month, or split actually changed (a metadata-only edit — category, notes, anomalous flag — refreshes
-  the period's mirror without re-chaining). Re-checks overflow redirect if the stored movement is
+  the period's mirror without re-chaining). Re-checks overflow redirect if the movement ends up
   confirmed positive income. Refreshes the parent compound's owner-month stats if parented.
+- **Tags:** `tagIds` replaces the movement's tags; an empty list removes them, and without it they stay as
+  they are.
+- **Confirming:** `isTentative: false` on a tentative movement also confirms it, by calling `confirm`
+  once the rest is written. All in one transaction: if anything is refused, nothing is saved.
 - **⚠️ Known discrepancy:** the handler ([`electron/ipc/movements.handler.ts`](../../../electron/ipc/movements.handler.ts))
   calls `movementService.update(...)` as a statement, **discarding the returned boolean** — the IPC
   call always resolves to `undefined`, not the `boolean` the `Movements` interface declares. Do not
   branch on this call's resolved value; refetch (`getById`/`getAll`) to confirm the write.
 - **Errors:**
   - `NOT_FOUND` (Movement) — no movement with that id.
-  - The field errors of `create` (now including the category and the envelopes' account).
-  - `FIELD_FINAL` (Movement.accountId, templateId) — changed; (Movement.isTentative) set to false:
-    that's `confirm`'s job.
+  - The field errors of `create` (now including the category, the envelopes' account and the tags).
+  - `FIELD_FINAL` (Movement.accountId, templateId) — changed.
   - `MOVEMENT_NOT_TENTATIVE` (Movement.id) — set `isTentative` back to true on a confirmed movement.
-  - `MOVEMENT_TENTATIVE_NOT_LAST` — a confirmed movement's new date falls after a month with a
-    tentative.
+  - `MOVEMENT_TENTATIVE_NOT_LAST` — the movement is confirmed, or this confirms it, and its date falls
+    after a month with a tentative.
   - `COMPOUND_ANOMALY_CHILD_CONFLICT` — tried to un-flag `isAnomalous` while the parent compound is anomalous.
   - `COMPOUND_CHILD_SPLIT` — tried to turn a compound child into a multi-envelope split.
   - `COMPOUND_CANCELABLE_MULTI_ENVELOPE` — tried to change a cancelable-compound child's envelope.
@@ -206,12 +210,14 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
   - `MOVEMENT_NOT_TENTATIVE` (Movement.id) — already confirmed.
   - `MOVEMENT_TENTATIVE_NOT_LAST` — an earlier month still has a tentative.
 
-### `suggestNames(prefix, limit?)`
+### `suggestNames(text, accountId, limit?)`
 
 `movement:suggestNames`
 
-- **Returns:** `Promise<string[]>` — distinct movement names matching `prefix`, alphabetical,
-  capped at `limit` (repository default applies if omitted).
+- **Returns:** `Promise<string[]>` — the names of the account's movements that contain `text`, ignoring
+  case and accents, each once: the most used first, then the most recent. At most `limit` (20 if omitted);
+  none for a blank text. How much a name is used is counted from the movements on each call.
+- **Errors:** `ID_INVALID` (Account.id) — `accountId` isn't a positive integer.
 - **Use when:** Autocomplete on the movement name field.
 
 ### `getFilterSummary(filter)`

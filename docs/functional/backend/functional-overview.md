@@ -110,7 +110,7 @@ The atomic income/expense record.
 - **Anomalous:** a user flag ("bought a car") that excludes it from "without anomalies" statistics —
   never from balances.
 - **Automatic:** every create/update/delete keeps the affected period summaries current (see below).
-- **Manual:** CRUD, bulk delete, name autocomplete, rich filtering (date/amount/text/tags/category/
+- **Manual:** CRUD (tags included), bulk delete, name autocomplete (the account's most used first), rich filtering (date/amount/text/tags/category/
   envelope/sign), mark anomalous, confirm (if tentative).
 
 ### Transfer
@@ -149,6 +149,7 @@ Generated instances are born **tentative** (provisional, unreviewed); manual mov
 - **Rule (reconcile-first):** a _confirmed_ movement can't be created in a month while the account's
   **previous** month still holds any tentative — you must review last month first.
 - **Manual — confirm:** clears the flag; overflow redirect (deferred while tentative) fires on confirm.
+  Saving an edit can confirm it too, in one go (it calls the same confirm).
 - Tentative amounts still count in balances; a period is flagged `tentative` for display only.
 
 ### Compound movement

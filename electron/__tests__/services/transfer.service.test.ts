@@ -356,6 +356,36 @@ describe('TransferService', () => {
     expect(transfers[0].quantityCents).toBe(10000);
   });
 
+  it('redirects a tentative income only when it is confirmed, also when an edit confirms it', () => {
+    const acc = defaultAccountId();
+    const capped = Number(createEnvelope('Capped', acc, 0, 30000, 60000)); // threshold 90000
+    const id = Number(
+      movementService.create(
+        acc,
+        'Income',
+        null,
+        50000,
+        true,
+        new Date(2026, 3, 10),
+        firstCategoryId(),
+        one(capped, 50000),
+        null,
+        false,
+        null,
+        true,
+      ),
+    );
+    const edited = Movement.from({
+      ...movementService.getById(id)!,
+      quantityCents: 100000,
+      envelopeIdMap: one(capped, 100000),
+    });
+    movementService.update(edited);
+    expect(transferService.getAll()).toHaveLength(0);
+    movementService.update(Movement.from({ ...edited, isTentative: false }));
+    expect(transferService.getAll().map((t) => t.quantityCents)).toEqual([10000]);
+  });
+
   it('redirects when an income movement is edited upward over the threshold', () => {
     const acc = defaultAccountId();
     const capped = Number(createEnvelope('Capped', acc, 0, 30000, 60000)); // threshold 90000

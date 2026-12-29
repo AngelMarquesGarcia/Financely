@@ -456,16 +456,22 @@ export class MovementRepository {
     })(ids);
   }
 
-  suggestNames(prefix: string, limit = 20): string[] {
-    const trimmed = prefix.trim();
-    if (!trimmed) return [];
-    const escaped = trimmed.replace(/[%_\\]/g, '\\$&');
+  /**
+   * The names of the account's movements that contain `text`, ignoring case and accents: the most used
+   * first, then the most recent. Counted from the movements each time, so there's nothing to keep.
+   */
+  suggestNames(text: string, accountId: number, limit = 20): string[] {
+    const query = foldText(text.trim());
+    if (!query) return [];
     const rows = this.db
       .prepare(
-        `SELECT DISTINCT name FROM ${tables.movements}
-         WHERE name LIKE ? ESCAPE '\\' ORDER BY name LIMIT ?`,
+        `SELECT name FROM ${tables.movements}
+         WHERE account_id = ? AND instr(fold_text(name), ?) > 0
+         GROUP BY name
+         ORDER BY COUNT(*) DESC, MAX(date) DESC, name
+         LIMIT ?`,
       )
-      .all(`%${escaped}%`, limit) as { name: string }[];
+      .all(accountId, query, limit) as { name: string }[];
     return rows.map((r) => r.name);
   }
 }

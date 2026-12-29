@@ -6,6 +6,7 @@ import { Movement, Period } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import { categoryRepository } from '../repository/category-repository.service';
 import { envelopeRepository } from '../repository/envelope-repository.service';
+import { tagRepository } from '../repository/tag-repository.service';
 import { dateToISO } from '../repository/date-utils';
 import { periodSummaryService } from './period-summary.service';
 import { transferService } from './transfer.service';
@@ -16,6 +17,7 @@ import {
   checkInteger,
   checkNotBeforeStart,
   checkText,
+  detailValue,
   existing,
   referenceInvalid,
 } from './checks';
@@ -55,6 +57,22 @@ function checkFields(m: MovementFields, id: number | null): void {
   checkBoolean(m.isAnomalous, 'Movement', 'isAnomalous');
   checkAllocations(m.envelopeIdMap, m.accountId, m.quantityCents, id);
   checkNotBeforeStarts(m.date, 'Movement', 'date', account, m.envelopeIdMap.keys());
+}
+
+/** The tags to save with a movement: a list of ids, each one's tag existing. */
+function checkTags(tagIds: unknown): void {
+  if (!Array.isArray(tagIds)) {
+    throw new AppError(AppErrorCode.FIELD_INVALID, {
+      details: [{ entity: 'Movement', field: 'tags', value: detailValue(tagIds) }],
+      reason: 'a list of tags',
+    });
+  }
+  for (const id of tagIds as unknown[]) {
+    checkInteger(id, 'Movement', 'tags');
+    if (tagRepository.getTagById(id as number) == undefined) {
+      throw referenceInvalid('Movement', 'tags', id as number, 'Tag');
+    }
+  }
 }
 
 /**
@@ -136,6 +154,7 @@ export class MovementService {
     isAnomalous = false,
     templateId: number | null = null,
     isTentative = false,
+    tagIds: number[] = [],
   ): number | bigint {
     checkFields(
       {
@@ -151,6 +170,7 @@ export class MovementService {
       },
       null,
     );
+    checkTags(tagIds);
     const movement = new Movement(
       -1,
       accountId,
@@ -169,6 +189,7 @@ export class MovementService {
     // A confirmed movement may not open a new month while the previous one still has tentatives.
     if (!isTentative) this.assertNoEarlierTentative(accountId, date, null);
     const returnValue = movementRepository.insertMovement(movement);
+    tagRepository.setTagsForMovement(Number(returnValue), tagIds);
     // Every envelope the movement is split across gets its period created/dirtied.
     const periods = movement.getPeriods();
     for (const period of periods) periodSummaryService.periodTouched(period);
@@ -258,7 +279,11 @@ export class MovementService {
     return movementRepository.getMovementsByPeriod(period);
   }
 
-  update(movement: Movement): boolean {
+  /**
+   * Saves an edit. Of a tentative movement, `isTentative: false` also confirms it, through `confirm`:
+   * nothing else changes that. `tagIds` replaces its tags; without it they stay as they are.
+   */
+  update(movement: Movement, tagIds?: number[]): boolean {
     const stored = existing(
       movementRepository.getMovementById(movement.id),
       'Movement',
@@ -266,8 +291,7 @@ export class MovementService {
     );
     // Nothing owned by an account moves to another (docs/functional/backend/rules.md); the database's trigger
     // is the fallback. The template is FINAL (the compound changes through its service: update never
-    // writes parent_id), and isTentative changes only through confirm (never back:
-    // MOVEMENT_NOT_TENTATIVE).
+    // writes parent_id), and isTentative only goes from true to false (MOVEMENT_NOT_TENTATIVE).
     checkFinal(stored.accountId, movement.accountId, 'Movement', 'accountId');
     checkFinal(stored.templateId, movement.templateId, 'Movement', 'templateId');
     if (!stored.isTentative && movement.isTentative) {
@@ -275,14 +299,10 @@ export class MovementService {
         details: [{ entity: 'Movement', field: 'id', value: movement.id }],
       });
     }
-    if (stored.isTentative && !movement.isTentative) {
-      throw new AppError(AppErrorCode.FIELD_FINAL, {
-        details: [{ entity: 'Movement', field: 'isTentative', value: false }],
-        message: 'isTentative changes through confirm',
-      });
-    }
     checkFields(movement, movement.id);
-    if (!stored.isTentative)
+    if (tagIds !== undefined) checkTags(tagIds);
+    // confirm checks it again: refusing here is what leaves nothing written.
+    if (!movement.isTentative)
       this.assertNoEarlierTentative(stored.accountId, movement.date, movement.id);
 
     // The split (and thus the affected envelopes) may change, so collect both the old and new
@@ -302,16 +322,17 @@ export class MovementService {
     collect(movement.getPeriods());
 
     const result = movementRepository.updateMovement(movement);
+    if (tagIds !== undefined) tagRepository.setTagsForMovement(movement.id, tagIds);
     for (const period of affected.values()) periodSummaryService.periodTouched(period, rechain);
     // A compound child's edit shifts its compound's owner-month collapsed stats (cross-period).
     this.touchCompoundOwner(stored.parentId);
 
     // Editing income (e.g. raising it) may push an envelope over its cap — re-check the redirect.
-    // Gate on the STORED tentative state (update never changes it): a still-tentative instance
-    // must not trigger a redirect before it is confirmed.
+    // Gate on the STORED tentative state: a tentative one waits until confirm, which applies it.
     if (movement.isPositive && !stored.isTentative) {
       for (const period of movement.getPeriods()) transferService.redirectOverflowIfNeeded(period);
     }
+    if (stored.isTentative && !movement.isTentative) this.confirm(movement.id);
     return result;
   }
 
@@ -417,8 +438,8 @@ export class MovementService {
     if (compound != undefined) periodSummaryService.touchCompoundOwnerPeriods(compound);
   }
 
-  suggestNames(prefix: string, limit?: number): string[] {
-    return movementRepository.suggestNames(prefix, limit);
+  suggestNames(text: string, accountId: number, limit?: number): string[] {
+    return movementRepository.suggestNames(text, accountId, limit);
   }
 }
 

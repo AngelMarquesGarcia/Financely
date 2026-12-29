@@ -38,17 +38,21 @@ export interface Movements {
     envelopeIdMap: Map<number, number>,
     additionalNotes: string | null,
     isAnomalous: boolean,
+    tagIds?: number[],
   ): Promise<IpcResult<number | bigint>>;
   getAll(filter?: MovementFilter): Promise<IpcResult<MovementT[]>>;
   getById(id: number): Promise<IpcResult<MovementT>>;
-  update(movement: MovementT): Promise<IpcResult<boolean>>;
+  /** Saves an edit; with `isTentative: false` on a tentative one, it confirms it too. `tagIds` replaces
+   *  its tags; left out, they stay. */
+  update(movement: MovementT, tagIds?: number[]): Promise<IpcResult<boolean>>;
   delete(id: number): Promise<IpcResult<boolean>>;
   /** Bulk delete. Returns the number of rows removed. Atomic (single transaction). */
   deleteMany(ids: number[]): Promise<IpcResult<number>>;
   /** Clears the tentative flag on a generated instance (review approved). */
   confirm(id: number): Promise<IpcResult<boolean>>;
-  /** Returns distinct movement names matching the prefix, alphabetical, capped at `limit`. */
-  suggestNames(prefix: string, limit?: number): Promise<IpcResult<string[]>>;
+  /** The names of the account's movements that contain the text (no case or accents), the most used
+   *  first, capped at `limit`. */
+  suggestNames(text: string, accountId: number, limit?: number): Promise<IpcResult<string[]>>;
   /** On-the-fly BasicSummary of movements matching `filter`, over the month-granular interval derived
    *  from `filter.date` (defaults to the current month). Never stored. */
   getFilterSummary(filter: MovementFilter): Promise<IpcResult<FilterSummaryT>>;

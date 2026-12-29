@@ -122,7 +122,7 @@ Skipping the current month (`skipCurrentMonth`) sets the cursor to the current m
 an instance; it fails if this month's instance already exists.
 
 **Reconcile-first guard:** `create`/`confirm` of a _confirmed_ movement, and `update` of a confirmed
-one, asserts no earlier month of the account holds a tentative (`firstTentativeBefore`), else
+one or that confirms it, asserts no earlier month of the account holds a tentative (`firstTentativeBefore`), else
 `MOVEMENT_TENTATIVE_NOT_LAST` (2026-12-07; before, only the previous month was checked). The
 triggers `movement_tentative_not_last_*` check the same on any write.
 
