@@ -97,6 +97,14 @@ export function moneyColor(cents: number): string {
       : 'var(--foreground)';
 }
 
+/**
+ * A figure's colour. A change (`signed`) by its sign; a level (a balance, a budget), only when it's
+ * negative: the sign and the colour always agree.
+ */
+export function figureColor(cents: number | null, signed: boolean): string {
+  return cents == null || (!signed && cents > 0) ? 'var(--foreground)' : moneyColor(cents);
+}
+
 export function signedCents(m: MovementT): number {
   return m.isPositive ? m.quantityCents : -m.quantityCents;
 }

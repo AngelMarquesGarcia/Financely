@@ -5,7 +5,7 @@ import { BrnDialogService } from '@spartan-ng/brain/dialog';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { MoneyPipe } from '../../pipes/money.pipe';
-import { fmtMoney, moneyColor } from '../../utils';
+import { figureColor, fmtMoney } from '../../utils';
 import { ModalImports } from '../modal/modal.component';
 
 export interface StatRow {
@@ -55,8 +55,7 @@ export class StatCardComponent {
     this.dialog.open(this.breakdown());
   }
 
-  /** Negative balances and budgets are still red: the sign and the colour always agree. */
   protected colorOf(cents: number | null): string {
-    return cents == null || (!this.signed() && cents > 0) ? 'var(--foreground)' : moneyColor(cents);
+    return figureColor(cents, this.signed());
   }
 }

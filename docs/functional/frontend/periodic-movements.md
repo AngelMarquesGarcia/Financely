@@ -1,12 +1,11 @@
-# Periodic movements: detail, calendar and form
+# Periodic movements: detail, calendar, form and pending list
 
 How to show, create and edit a periodic movement. As with movements (`movements.md`), the components only show and
 ask: whoever uses them loads the data, saves, and passes the result back. Try them on the dev-only
 `/test/periodic-movement` page, which works in a plain browser.
 
-Code: `angular/src/app/shared/components/` (`periodic-detail/`, `periodic-calendar/`, `periodic-form/`). What the
-form shares with the movement's is in `money-fields/`. The list of the ones that need an answer is another
-component: `dashboard-cards.md`.
+Code: `angular/src/app/shared/components/` (`periodic-detail/`, `periodic-calendar/`, `periodic-form/`,
+`tentative-upcoming-list/`). What the form shares with the movement's is in `money-fields/`.
 
 ## Detail
 
@@ -98,8 +97,45 @@ The detail, the form and a month's movement take turns in the same one:
 
 Closing the movement or cancelling the form goes back to the detail. A click on the backdrop closes it all.
 
+## Tentative and upcoming
+
+The periodic movements that need an answer: the ones already generated, to confirm, and the ones still to come this
+month.
+
+```html
+<app-tentative-upcoming-list
+  [tentatives]="tentatives"
+  [upcoming]="upcoming"
+  [busy]="saving"
+  (viewTentative)="openDetail($event)"
+  (viewUpcoming)="openUpcoming($event)"
+  (confirmTentative)="confirm($event)"
+  (cancelTentative)="askAndDelete($event)"
+  (receiveUpcoming)="receive($event)"
+  (skipUpcoming)="askAndSkip($event)"
+/>
+```
+
+| Section              | Takes                                  | Yes                                      | No                                  | Emits           |
+| -------------------- | -------------------------------------- | ---------------------------------------- | ----------------------------------- | --------------- |
+| Pending confirmation | `TentativeItem[]`                      | Confirm: it stops being tentative        | Cancel: the movement is deleted     | The movement id |
+| Upcoming             | `UpcomingItem[]` (`upcomingPeriodics`) | Received: created now, already confirmed | Skip: it isn't generated this month | The template id |
+
+View opens the movement's detail (`movements.md`).
+
+- **`compact`** (on by default): the buttons as icons with tooltips. With `[compact]="false"` they're text, twice as
+  wide (about 210px instead of 104), so give the card more room.
+- **`busy`** disables the actions while one is being saved. View stays available.
+- **`today`** is what "in 6 days", "today" or "overdue" is counted from.
+
 ## Pitfalls
 
+- **The tentative and upcoming list doesn't ask before Cancel or Skip:** it emits on the click. Whoever uses it asks first
+  (`NotificationService.confirm`), as the dashboard does. Received doesn't ask, on purpose: it's meant to be quick (in the
+  movement's detail it does).
+- **Nor does it say it's done:** the dashboard shows a toast once each action is saved.
+- **Two kinds of id.** An upcoming movement doesn't exist yet, so its outputs give its template's id; the tentative
+  ones, the movement's.
 - **Bind `year`,** or the calendar goes back to this year each time something takes the detail's place.
 - **Open it with the focus on the modal itself** (`{ autoFocus: 'dialog' }`), as the movement's detail (`movements.md`).
 - **Delete isn't natively `disabled`,** since a disabled button doesn't show its tooltip: it has `aria-disabled`, and

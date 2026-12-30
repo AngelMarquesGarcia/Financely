@@ -253,6 +253,7 @@ export type BasicSummary = {
   avgIncomeCents: number;
   avgMovementAmountCents: number; // average ignoring sign
   movementCount: number;
+  incomeCount: number; // of them, the positive ones; the rest are expenses
   filters?: MovementFilter; // cache/deduplication key
 };
 
@@ -293,10 +294,20 @@ export type PeriodSummaryT = {
   avgIncomeCents: number;
   avgMovementAmountCents: number;
   movementCount: number;
+  incomeCount: number; // of them, the positive ones; the rest are expenses
   // Period-specific
   endingBalanceCents: number;
   /** Net of internal transfers in this period (incoming − outgoing); folded into endingBalance. */
   netTransfersCents: number;
+  /** The period's internal transfers, with the figures a `BasicSummary` has for movements. All 0 at
+   *  account level. */
+  transfersInCents: number;
+  transfersOutCents: number; // positive, like totalExpenseCents
+  avgTransferInCents: number;
+  avgTransferOutCents: number;
+  avgTransferAmountCents: number; // average ignoring direction
+  transferCount: number;
+  transferInCount: number; // of them, the incoming ones
   budgetCents?: number;
   maxSavingsCents?: number;
   notes?: string;

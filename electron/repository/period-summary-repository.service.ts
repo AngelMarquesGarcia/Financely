@@ -19,8 +19,16 @@ export class PeriodSummaryRepository {
     avg_income_cents          AS avgIncomeCents,
     avg_movement_amount_cents AS avgMovementAmountCents,
     movement_count            AS movementCount,
+    income_count              AS incomeCount,
     ending_balance_cents      AS endingBalanceCents,
     net_transfers_cents       AS netTransfersCents,
+    transfers_in_cents        AS transfersInCents,
+    transfers_out_cents       AS transfersOutCents,
+    avg_transfer_in_cents     AS avgTransferInCents,
+    avg_transfer_out_cents    AS avgTransferOutCents,
+    avg_transfer_amount_cents AS avgTransferAmountCents,
+    transfer_count            AS transferCount,
+    transfer_in_count         AS transferInCount,
     budget_cents              AS budgetCents,
     max_savings_cents         AS maxSavingsCents,
     notes,
@@ -33,6 +41,7 @@ export class PeriodSummaryRepository {
     without_anom_avg_income_cents          AS woAvgIncomeCents,
     without_anom_avg_movement_amount_cents AS woAvgMovementAmountCents,
     without_anom_movement_count            AS woMovementCount,
+    without_anom_income_count              AS woIncomeCount,
     compound_adj_cash_flow_cents           AS caCashFlowCents,
     compound_adj_total_income_cents        AS caTotalIncomeCents,
     compound_adj_total_expense_cents       AS caTotalExpenseCents,
@@ -40,13 +49,15 @@ export class PeriodSummaryRepository {
     compound_adj_avg_income_cents          AS caAvgIncomeCents,
     compound_adj_avg_movement_amount_cents AS caAvgMovementAmountCents,
     compound_adj_movement_count            AS caMovementCount,
+    compound_adj_income_count              AS caIncomeCount,
     compound_adj_wo_anom_cash_flow_cents           AS cawoCashFlowCents,
     compound_adj_wo_anom_total_income_cents        AS cawoTotalIncomeCents,
     compound_adj_wo_anom_total_expense_cents       AS cawoTotalExpenseCents,
     compound_adj_wo_anom_avg_expense_cents         AS cawoAvgExpenseCents,
     compound_adj_wo_anom_avg_income_cents          AS cawoAvgIncomeCents,
     compound_adj_wo_anom_avg_movement_amount_cents AS cawoAvgMovementAmountCents,
-    compound_adj_wo_anom_movement_count            AS cawoMovementCount
+    compound_adj_wo_anom_movement_count            AS cawoMovementCount,
+    compound_adj_wo_anom_income_count              AS cawoIncomeCount
   `;
 
   insert(s: PeriodSummaryT): number | bigint {
@@ -56,38 +67,48 @@ export class PeriodSummaryRepository {
           account_id, account_name, envelope_id, envelope_name, year, month,
           cash_flow_cents, total_income_cents, total_expense_cents,
           avg_expense_cents, avg_income_cents, avg_movement_amount_cents,
-          movement_count, ending_balance_cents, net_transfers_cents,
+          movement_count, income_count, ending_balance_cents, net_transfers_cents,
+          transfers_in_cents, transfers_out_cents, avg_transfer_in_cents,
+          avg_transfer_out_cents, avg_transfer_amount_cents, transfer_count, transfer_in_count,
           budget_cents, max_savings_cents, notes, dirty_state, tentative,
           without_anom_cash_flow_cents, without_anom_total_income_cents,
           without_anom_total_expense_cents, without_anom_avg_expense_cents,
           without_anom_avg_income_cents, without_anom_avg_movement_amount_cents,
           without_anom_movement_count,
+          without_anom_income_count,
           compound_adj_cash_flow_cents, compound_adj_total_income_cents,
           compound_adj_total_expense_cents, compound_adj_avg_expense_cents,
           compound_adj_avg_income_cents, compound_adj_avg_movement_amount_cents,
           compound_adj_movement_count,
+          compound_adj_income_count,
           compound_adj_wo_anom_cash_flow_cents, compound_adj_wo_anom_total_income_cents,
           compound_adj_wo_anom_total_expense_cents, compound_adj_wo_anom_avg_expense_cents,
           compound_adj_wo_anom_avg_income_cents, compound_adj_wo_anom_avg_movement_amount_cents,
-          compound_adj_wo_anom_movement_count
+          compound_adj_wo_anom_movement_count,
+          compound_adj_wo_anom_income_count
         ) VALUES (
           :accountId, :accountName, :envelopeId, :envelopeName, :year, :month,
           :cashFlowCents, :totalIncomeCents, :totalExpenseCents,
           :avgExpenseCents, :avgIncomeCents, :avgMovementAmountCents,
-          :movementCount, :endingBalanceCents, :netTransfersCents,
+          :movementCount, :incomeCount, :endingBalanceCents, :netTransfersCents,
+          :transfersInCents, :transfersOutCents, :avgTransferInCents,
+          :avgTransferOutCents, :avgTransferAmountCents, :transferCount, :transferInCount,
           :budgetCents, :maxSavingsCents, :notes, :dirtyState, :tentative,
           :woCashFlowCents, :woTotalIncomeCents,
           :woTotalExpenseCents, :woAvgExpenseCents,
           :woAvgIncomeCents, :woAvgMovementAmountCents,
           :woMovementCount,
+          :woIncomeCount,
           :caCashFlowCents, :caTotalIncomeCents,
           :caTotalExpenseCents, :caAvgExpenseCents,
           :caAvgIncomeCents, :caAvgMovementAmountCents,
           :caMovementCount,
+          :caIncomeCount,
           :cawoCashFlowCents, :cawoTotalIncomeCents,
           :cawoTotalExpenseCents, :cawoAvgExpenseCents,
           :cawoAvgIncomeCents, :cawoAvgMovementAmountCents,
-          :cawoMovementCount
+          :cawoMovementCount,
+          :cawoIncomeCount
         )`,
       )
       .run(toRow(s)).lastInsertRowid;
@@ -206,8 +227,16 @@ export class PeriodSummaryRepository {
             avg_income_cents = :avgIncomeCents,
             avg_movement_amount_cents = :avgMovementAmountCents,
             movement_count = :movementCount,
+            income_count = :incomeCount,
             ending_balance_cents = :endingBalanceCents,
             net_transfers_cents = :netTransfersCents,
+            transfers_in_cents = :transfersInCents,
+            transfers_out_cents = :transfersOutCents,
+            avg_transfer_in_cents = :avgTransferInCents,
+            avg_transfer_out_cents = :avgTransferOutCents,
+            avg_transfer_amount_cents = :avgTransferAmountCents,
+            transfer_count = :transferCount,
+            transfer_in_count = :transferInCount,
             budget_cents = :budgetCents,
             max_savings_cents = :maxSavingsCents,
             notes = :notes,
@@ -220,6 +249,7 @@ export class PeriodSummaryRepository {
             without_anom_avg_income_cents = :woAvgIncomeCents,
             without_anom_avg_movement_amount_cents = :woAvgMovementAmountCents,
             without_anom_movement_count = :woMovementCount,
+            without_anom_income_count = :woIncomeCount,
             compound_adj_cash_flow_cents = :caCashFlowCents,
             compound_adj_total_income_cents = :caTotalIncomeCents,
             compound_adj_total_expense_cents = :caTotalExpenseCents,
@@ -227,13 +257,15 @@ export class PeriodSummaryRepository {
             compound_adj_avg_income_cents = :caAvgIncomeCents,
             compound_adj_avg_movement_amount_cents = :caAvgMovementAmountCents,
             compound_adj_movement_count = :caMovementCount,
+            compound_adj_income_count = :caIncomeCount,
             compound_adj_wo_anom_cash_flow_cents = :cawoCashFlowCents,
             compound_adj_wo_anom_total_income_cents = :cawoTotalIncomeCents,
             compound_adj_wo_anom_total_expense_cents = :cawoTotalExpenseCents,
             compound_adj_wo_anom_avg_expense_cents = :cawoAvgExpenseCents,
             compound_adj_wo_anom_avg_income_cents = :cawoAvgIncomeCents,
             compound_adj_wo_anom_avg_movement_amount_cents = :cawoAvgMovementAmountCents,
-            compound_adj_wo_anom_movement_count = :cawoMovementCount
+            compound_adj_wo_anom_movement_count = :cawoMovementCount,
+            compound_adj_wo_anom_income_count = :cawoIncomeCount
            WHERE account_id = :accountId
              AND year = :year
              AND month = :month
@@ -298,8 +330,16 @@ type RawRow = {
   avgIncomeCents: number;
   avgMovementAmountCents: number;
   movementCount: number;
+  incomeCount: number;
   endingBalanceCents: number;
   netTransfersCents: number;
+  transfersInCents: number;
+  transfersOutCents: number;
+  avgTransferInCents: number;
+  avgTransferOutCents: number;
+  avgTransferAmountCents: number;
+  transferCount: number;
+  transferInCount: number;
   budgetCents: number | null;
   maxSavingsCents: number | null;
   notes: string | null;
@@ -312,6 +352,7 @@ type RawRow = {
   woAvgIncomeCents: number | null;
   woAvgMovementAmountCents: number | null;
   woMovementCount: number | null;
+  woIncomeCount: number | null;
   caCashFlowCents: number | null;
   caTotalIncomeCents: number | null;
   caTotalExpenseCents: number | null;
@@ -319,6 +360,7 @@ type RawRow = {
   caAvgIncomeCents: number | null;
   caAvgMovementAmountCents: number | null;
   caMovementCount: number | null;
+  caIncomeCount: number | null;
   cawoCashFlowCents: number | null;
   cawoTotalIncomeCents: number | null;
   cawoTotalExpenseCents: number | null;
@@ -326,12 +368,14 @@ type RawRow = {
   cawoAvgIncomeCents: number | null;
   cawoAvgMovementAmountCents: number | null;
   cawoMovementCount: number | null;
+  cawoIncomeCount: number | null;
 };
 
 /** Folds a prefixed group of raw columns back into a BasicSummary, or null when the group is unset
- *  (all seven columns are written together, so a null count means "not stored"). */
+ *  (all eight columns are written together, so a null count means "not stored"). */
 function toBasic(
   count: number | null,
+  incomeCount: number | null,
   cashFlow: number | null,
   income: number | null,
   expense: number | null,
@@ -349,6 +393,7 @@ function toBasic(
         avgIncomeCents: avgIncome!,
         avgMovementAmountCents: avgAmount!,
         movementCount: count,
+        incomeCount: incomeCount!,
       };
 }
 
@@ -367,16 +412,25 @@ function toSummary(r: RawRow): PeriodSummaryT {
     avgIncomeCents: r.avgIncomeCents,
     avgMovementAmountCents: r.avgMovementAmountCents,
     movementCount: r.movementCount,
+    incomeCount: r.incomeCount,
     endingBalanceCents: r.endingBalanceCents,
     netTransfersCents: r.netTransfersCents,
+    transfersInCents: r.transfersInCents,
+    transfersOutCents: r.transfersOutCents,
+    avgTransferInCents: r.avgTransferInCents,
+    avgTransferOutCents: r.avgTransferOutCents,
+    avgTransferAmountCents: r.avgTransferAmountCents,
+    transferCount: r.transferCount,
+    transferInCount: r.transferInCount,
     budgetCents: r.budgetCents ?? undefined,
     maxSavingsCents: r.maxSavingsCents ?? undefined,
     notes: r.notes ?? undefined,
     dirtyState: r.dirtyState as DirtyState,
     tentative: r.tentative === 1,
-    // Each mirror's seven columns are written together, so a null count means "no mirror stored".
+    // Each mirror's eight columns are written together, so a null count means "no mirror stored".
     summaryWithoutAnomalies: toBasic(
       r.woMovementCount,
+      r.woIncomeCount,
       r.woCashFlowCents,
       r.woTotalIncomeCents,
       r.woTotalExpenseCents,
@@ -386,6 +440,7 @@ function toSummary(r: RawRow): PeriodSummaryT {
     ),
     summaryCompoundAdjusted: toBasic(
       r.caMovementCount,
+      r.caIncomeCount,
       r.caCashFlowCents,
       r.caTotalIncomeCents,
       r.caTotalExpenseCents,
@@ -395,6 +450,7 @@ function toSummary(r: RawRow): PeriodSummaryT {
     ),
     summaryCompoundAdjustedWithoutAnomalies: toBasic(
       r.cawoMovementCount,
+      r.cawoIncomeCount,
       r.cawoCashFlowCents,
       r.cawoTotalIncomeCents,
       r.cawoTotalExpenseCents,
@@ -420,8 +476,16 @@ function toRow(s: PeriodSummaryT): Record<string, unknown> {
     avgIncomeCents: s.avgIncomeCents,
     avgMovementAmountCents: s.avgMovementAmountCents,
     movementCount: s.movementCount,
+    incomeCount: s.incomeCount,
     endingBalanceCents: s.endingBalanceCents,
     netTransfersCents: s.netTransfersCents ?? 0,
+    transfersInCents: s.transfersInCents,
+    transfersOutCents: s.transfersOutCents,
+    avgTransferInCents: s.avgTransferInCents,
+    avgTransferOutCents: s.avgTransferOutCents,
+    avgTransferAmountCents: s.avgTransferAmountCents,
+    transferCount: s.transferCount,
+    transferInCount: s.transferInCount,
     budgetCents: s.budgetCents ?? null,
     maxSavingsCents: s.maxSavingsCents ?? null,
     notes: s.notes ?? null,
@@ -434,6 +498,7 @@ function toRow(s: PeriodSummaryT): Record<string, unknown> {
     woAvgIncomeCents: s.summaryWithoutAnomalies?.avgIncomeCents ?? null,
     woAvgMovementAmountCents: s.summaryWithoutAnomalies?.avgMovementAmountCents ?? null,
     woMovementCount: s.summaryWithoutAnomalies?.movementCount ?? null,
+    woIncomeCount: s.summaryWithoutAnomalies?.incomeCount ?? null,
     caCashFlowCents: s.summaryCompoundAdjusted?.cashFlowCents ?? null,
     caTotalIncomeCents: s.summaryCompoundAdjusted?.totalIncomeCents ?? null,
     caTotalExpenseCents: s.summaryCompoundAdjusted?.totalExpenseCents ?? null,
@@ -441,6 +506,7 @@ function toRow(s: PeriodSummaryT): Record<string, unknown> {
     caAvgIncomeCents: s.summaryCompoundAdjusted?.avgIncomeCents ?? null,
     caAvgMovementAmountCents: s.summaryCompoundAdjusted?.avgMovementAmountCents ?? null,
     caMovementCount: s.summaryCompoundAdjusted?.movementCount ?? null,
+    caIncomeCount: s.summaryCompoundAdjusted?.incomeCount ?? null,
     cawoCashFlowCents: s.summaryCompoundAdjustedWithoutAnomalies?.cashFlowCents ?? null,
     cawoTotalIncomeCents: s.summaryCompoundAdjustedWithoutAnomalies?.totalIncomeCents ?? null,
     cawoTotalExpenseCents: s.summaryCompoundAdjustedWithoutAnomalies?.totalExpenseCents ?? null,
@@ -449,6 +515,7 @@ function toRow(s: PeriodSummaryT): Record<string, unknown> {
     cawoAvgMovementAmountCents:
       s.summaryCompoundAdjustedWithoutAnomalies?.avgMovementAmountCents ?? null,
     cawoMovementCount: s.summaryCompoundAdjustedWithoutAnomalies?.movementCount ?? null,
+    cawoIncomeCount: s.summaryCompoundAdjustedWithoutAnomalies?.incomeCount ?? null,
   };
 }
 

@@ -223,6 +223,36 @@ describe('TransferService', () => {
     expect(m.endingBalanceCents).toBe(-44700); // -94700 + 50000
   });
 
+  it('stores the transfers of the month with the same figures as the movements', () => {
+    const acc = defaultAccountId();
+    const savings = envByName('Savings').id;
+    const target = Number(createEnvelope('Target', acc));
+    const day = (d: number) => new Date(2026, 3, d);
+    transferService.create(savings, target, 30000, day(1));
+    transferService.create(savings, target, 10001, day(2));
+    transferService.create(target, savings, 5000, day(30));
+    transferService.create(savings, target, 99999, new Date(2026, 4, 1)); // another month
+
+    const month = new Period(acc, target, 2026, 3);
+    const figures = {
+      transferCount: 3,
+      transferInCount: 2,
+      transfersInCents: 40001,
+      transfersOutCents: 5000,
+      netTransfersCents: 35001,
+      avgTransferInCents: 20001, // rounded to whole cents
+      avgTransferOutCents: 5000,
+      avgTransferAmountCents: 15000,
+    };
+    expect(periodSummaryService.getByPeriod(month)).toMatchObject(figures);
+    // Re-anchoring its balance (an earlier month changes) keeps them.
+    transferService.create(savings, target, 100, new Date(2026, 2, 1));
+    expect(periodSummaryService.getByPeriod(month)).toMatchObject({
+      ...figures,
+      endingBalanceCents: 35101,
+    });
+  });
+
   it('a transfer into a movement-less envelope creates its summary', () => {
     const acc = defaultAccountId();
     const savings = envByName('Savings').id;

@@ -32,18 +32,37 @@
                 }
               </span>
             </td>
-            <td hlmTd class="type-amount text-end" [style.color]="moneyColor(e.cashFlowCents)">
+            <td hlmTd class="type-amount text-end" [style.color]="figureColor(e.cashFlowCents, true)">
               {{ e.cashFlowCents | money: true : false }}
             </td>
-            <td hlmTd class="type-amount text-end" [style.color]="levelColor(e.balanceCents)">
+            <td hlmTd class="type-amount text-end" [style.color]="figureColor(e.balanceCents, false)">
               {{ e.balanceCents | money: false : false }}
             </td>
-            <td hlmTd class="type-amount text-end" [style.color]="levelColor(e.budgetLeftCents)">
+            <td hlmTd class="type-amount text-end" [style.color]="figureColor(e.budgetLeftCents, false)">
               {{ e.budgetLeftCents | money: false : false }}
             </td>
           </tr>
         }
       </tbody>
+      @if (showTotal()) {
+        <!-- Always in sight, like the headers. Its line isn't a border: that would stay behind on scrolling. -->
+        <tfoot
+          hlmTFoot
+          class="bg-card sticky -bottom-px border-t-0 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-(--emphasis-border)"
+        >
+          <tr hlmTr class="hover:bg-card">
+            <td hlmTd class="font-semibold">Total</td>
+            <td hlmTd class="type-amount text-end" [style.color]="figureColor(totals().cashFlowCents, true)">
+              {{ totals().cashFlowCents | money: true : false }}
+            </td>
+            <td hlmTd class="type-amount text-end" [style.color]="figureColor(totals().balanceCents, false)">
+              {{ totals().balanceCents | money: false : false }}
+            </td>
+            <!-- An account has no budget. -->
+            <td hlmTd class="type-amount text-end">—</td>
+          </tr>
+        </tfoot>
+      }
     </table>
   </div>
 </section>

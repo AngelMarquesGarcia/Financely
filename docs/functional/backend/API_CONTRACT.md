@@ -423,7 +423,7 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
 
 `transfer:delete`
 
-- **What it does:** Deletes the transfer, refreshes both periods' `netTransfers`.
+- **What it does:** Deletes the transfer, refreshes the transfers' figures of both periods.
 - **Returns:** `Promise<boolean>`.
 - **Errors:** `NOT_FOUND` (Transfer).
 - **Note:** deleting a transfer created by the auto-overflow redirect does **not** reverse the

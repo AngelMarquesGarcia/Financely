@@ -25,6 +25,11 @@ import {
   pastMovements,
 } from '../../../shared/components/periodic-form/periodic-form-state';
 import { PeriodicFormComponent } from '../../../shared/components/periodic-form/periodic-form.component';
+import {
+  type TentativeItem,
+  TentativeUpcomingListComponent,
+  type UpcomingItem,
+} from '../../../shared/components/tentative-upcoming-list/tentative-upcoming-list.component';
 import { currentMonth, dayInMonth, shiftMonth } from '../../../shared/utils';
 import { devTheme } from '../dev-theme';
 
@@ -193,8 +198,22 @@ const EXAMPLES: Example[] = [
   example('New, without movements', periodic(4, 'Gym', [[1, 3_490]], 0, null), []),
 ];
 
+/** The day the list of tentative and upcoming ones is seen on. */
+const TODAY = new Date(2026, 11, 22);
+const TENTATIVES: TentativeItem[] = [
+  { movementId: 1, name: 'Karate fee', date: new Date(2026, 10, 5), signedCents: -4_500 },
+  { movementId: 2, name: 'Monthly salary', date: new Date(2026, 11, 1), signedCents: 220_000 },
+];
+/** Overdue, today, tomorrow and later. */
+const UPCOMING: UpcomingItem[] = [
+  { templateId: 1, name: 'Gym', dueDate: new Date(2026, 11, 10), signedCents: -3_500 },
+  { templateId: 2, name: 'Streaming subscription', dueDate: TODAY, signedCents: -1_299 },
+  { templateId: 3, name: 'Rent', dueDate: new Date(2026, 11, 23), signedCents: -65_000 },
+  { templateId: 4, name: 'Bonus', dueDate: new Date(2026, 11, 30), signedCents: 50_000 },
+];
+
 /**
- * Dev-only page (route /test/periodic-movement): the periodic movement's detail and form, in the page
+ * Dev-only page (route /test/periodic-movement): the detail, the form and the list of tentative and upcoming ones, in the page
  * and as a modal. Nothing is saved: the changes stay in the page. With made-up data around today, so it works in a plain browser.
  */
 @Component({
@@ -206,6 +225,7 @@ const EXAMPLES: Example[] = [
     MovementDetailComponent,
     PeriodicDetailComponent,
     PeriodicFormComponent,
+    TentativeUpcomingListComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -300,6 +320,28 @@ const EXAMPLES: Example[] = [
           </section>
         }
       </div>
+
+      <h2 class="type-card-title">Tentative and upcoming</h2>
+      <p class="type-caption -mt-4">
+        Icons, text, busy, and nothing to show. The actions only say they were clicked.
+      </p>
+      <div class="grid grid-cols-3 items-start gap-4">
+        @for (l of lists; track $index) {
+          <app-tentative-upcoming-list
+            [tentatives]="l.tentatives"
+            [upcoming]="l.upcoming"
+            [today]="today"
+            [compact]="l.compact"
+            [busy]="l.busy"
+            (viewTentative)="clicked('View')"
+            (viewUpcoming)="clicked('View')"
+            (confirmTentative)="clicked('Confirm')"
+            (cancelTentative)="clicked('Cancel')"
+            (receiveUpcoming)="clicked('Received')"
+            (skipUpcoming)="clicked('Skip')"
+          />
+        }
+      </div>
     </main>
 
     <ng-template #create>
@@ -368,6 +410,13 @@ export class PeriodicMovementTestComponent {
   protected readonly categories = CATEGORIES;
 
   protected readonly tags = TAGS;
+  protected readonly today = TODAY;
+  protected readonly lists = [
+    { tentatives: TENTATIVES, upcoming: UPCOMING, compact: true, busy: false },
+    { tentatives: TENTATIVES, upcoming: UPCOMING, compact: false, busy: false },
+    { tentatives: TENTATIVES, upcoming: UPCOMING, compact: true, busy: true },
+    { tentatives: [], upcoming: [], compact: true, busy: false },
+  ];
   protected readonly forms = [
     { label: 'New', example: null },
     { label: 'Editing one that is split, on the 31st', example: EXAMPLES[1] },

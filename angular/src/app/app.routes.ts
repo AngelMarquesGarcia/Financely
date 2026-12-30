@@ -28,6 +28,13 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/summaries',
+          loadComponent: () =>
+            import('./features/test/summaries/summaries-test.component').then(
+              (m) => m.SummariesTestComponent,
+            ),
+        },
+        {
           path: 'test/movement',
           loadComponent: () =>
             import('./features/test/movement/movement-test.component').then(

@@ -246,22 +246,27 @@ Never edited, only created and deleted: every field is FINAL.
 - `avgIncomeCents`: NOT NULL, whole cents, `≥ 0`.
 - `avgMovementAmountCents`: NOT NULL, whole cents, `≥ 0`.
 - `movementCount`: NOT NULL, integer, `≥ 0`.
+- `incomeCount`: NOT NULL, integer, between 0 and `movementCount`: the positive ones.
 - `endingBalanceCents`: NOT NULL, whole cents.
 - `netTransfersCents`: NOT NULL, whole cents.
+- `transfersInCents`, `transfersOutCents`, `avgTransferInCents`, `avgTransferOutCents`,
+  `avgTransferAmountCents`: NOT NULL, whole cents, `≥ 0`.
+- `transferCount`: NOT NULL, integer, `≥ 0`.
+- `transferInCount`: NOT NULL, integer, between 0 and `transferCount`: the incoming ones.
 - `budgetCents`: optional, whole cents, (new) `≥ 0`.
 - `maxSavingsCents`: optional, whole cents, (new) `≥ 0`.
 - `notes`: optional. The only field the user edits.
 - `dirtyState`: NOT NULL, one of `CLEAN`, `MODIFIED`, `DIRTY`.
 - `tentative`: NOT NULL, boolean.
 - `summaryWithoutAnomalies`, `summaryCompoundAdjusted`, `summaryCompoundAdjustedWithoutAnomalies`
-  (the statistics mirrors): optional; each holds the seven values from `cashFlowCents` to
-  `movementCount`, with the same rules.
+  (the statistics mirrors): optional; each holds the eight values from `cashFlowCents` to
+  `incomeCount`, with the same rules.
 
 **General:**
 
 - `UNIQUE(accountId, envelopeId, year, month)` (a null `envelopeId` counts as a value).
 - (new) `FIELDS_INCOMPLETE(envelopeId, envelopeName)`.
-- (new) `FIELDS_INCOMPLETE` for each mirror: stored as seven columns, all set or all null.
+- (new) `FIELDS_INCOMPLETE` for each mirror: stored as eight columns, all set or all null.
 - (new) `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID(envelopeId, netTransfersCents, budgetCents,
 maxSavingsCents)`.
 - (proposed) Every account and envelope has a summary for every month from its creation date to the

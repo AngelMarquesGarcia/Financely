@@ -178,8 +178,16 @@ export const PeriodSummarySchema = `
   avg_income_cents INTEGER NOT NULL CHECK(avg_income_cents >= 0),
   avg_movement_amount_cents INTEGER NOT NULL CHECK(avg_movement_amount_cents >= 0),
   movement_count INTEGER NOT NULL DEFAULT 0 CHECK(movement_count >= 0),
+  income_count INTEGER NOT NULL CHECK(income_count BETWEEN 0 AND movement_count),
   ending_balance_cents INTEGER NOT NULL,
   net_transfers_cents INTEGER NOT NULL DEFAULT 0,
+  transfers_in_cents INTEGER NOT NULL CHECK(transfers_in_cents >= 0),
+  transfers_out_cents INTEGER NOT NULL CHECK(transfers_out_cents >= 0),
+  avg_transfer_in_cents INTEGER NOT NULL CHECK(avg_transfer_in_cents >= 0),
+  avg_transfer_out_cents INTEGER NOT NULL CHECK(avg_transfer_out_cents >= 0),
+  avg_transfer_amount_cents INTEGER NOT NULL CHECK(avg_transfer_amount_cents >= 0),
+  transfer_count INTEGER NOT NULL CHECK(transfer_count >= 0),
+  transfer_in_count INTEGER NOT NULL CHECK(transfer_in_count BETWEEN 0 AND transfer_count),
   budget_cents INTEGER,
   max_savings_cents INTEGER,
   notes TEXT,
@@ -192,6 +200,7 @@ export const PeriodSummarySchema = `
   without_anom_avg_income_cents INTEGER,
   without_anom_avg_movement_amount_cents INTEGER,
   without_anom_movement_count INTEGER,
+  without_anom_income_count INTEGER,
   compound_adj_cash_flow_cents INTEGER,
   compound_adj_total_income_cents INTEGER,
   compound_adj_total_expense_cents INTEGER,
@@ -199,13 +208,15 @@ export const PeriodSummarySchema = `
   compound_adj_avg_income_cents INTEGER,
   compound_adj_avg_movement_amount_cents INTEGER,
   compound_adj_movement_count INTEGER,
+  compound_adj_income_count INTEGER,
   compound_adj_wo_anom_cash_flow_cents INTEGER,
   compound_adj_wo_anom_total_income_cents INTEGER,
   compound_adj_wo_anom_total_expense_cents INTEGER,
   compound_adj_wo_anom_avg_expense_cents INTEGER,
   compound_adj_wo_anom_avg_income_cents INTEGER,
   compound_adj_wo_anom_avg_movement_amount_cents INTEGER,
-  compound_adj_wo_anom_movement_count INTEGER
+  compound_adj_wo_anom_movement_count INTEGER,
+  compound_adj_wo_anom_income_count INTEGER
 `;
 
 export const MovementTagSchema = `

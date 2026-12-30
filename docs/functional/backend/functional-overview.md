@@ -179,7 +179,8 @@ it only re-attributes the group's _statistics_, into one owner month or out of e
 ### Period summary (the aggregation engine)
 
 A stored monthly snapshot per `(account, envelope, year, month)`: totals, averages, count, cash flow,
-`endingBalance`, `netTransfers`, budget/savings snapshots, notes, plus three alternate stat views
+`endingBalance`, the transfers (count, in, out, net and averages, all 0 for an account), budget/savings
+snapshots, notes, plus three alternate stat views
 (without-anomalies, compound-adjusted, compound-adjusted-without-anomalies).
 
 - **Ending-balance chain:** `ending(P) = ending(P−1) + cashFlow(P) + netTransfers(P)`, anchored on the

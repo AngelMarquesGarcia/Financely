@@ -57,6 +57,7 @@ export function computeBasicSummary(
 
   return {
     movementCount,
+    incomeCount,
     totalIncomeCents,
     totalExpenseCents,
     cashFlowCents,

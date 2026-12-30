@@ -40,6 +40,7 @@ function aggregate(contribs: Contribution[]): BasicSummary {
   const movementCount = contribs.length;
   return {
     movementCount,
+    incomeCount,
     totalIncomeCents,
     totalExpenseCents,
     cashFlowCents: totalIncomeCents - totalExpenseCents,
@@ -53,6 +54,7 @@ function aggregate(contribs: Contribution[]): BasicSummary {
 function equalSummary(a: BasicSummary, b: BasicSummary): boolean {
   return (
     a.movementCount === b.movementCount &&
+    a.incomeCount === b.incomeCount &&
     a.totalIncomeCents === b.totalIncomeCents &&
     a.totalExpenseCents === b.totalExpenseCents &&
     a.cashFlowCents === b.cashFlowCents &&

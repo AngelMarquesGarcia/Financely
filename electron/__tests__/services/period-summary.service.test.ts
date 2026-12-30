@@ -83,6 +83,7 @@ describe('PeriodSummaryService', () => {
     expect(stored.totalIncomeCents).toBe(0);
     expect(stored.totalExpenseCents).toBe(94700);
     expect(stored.movementCount).toBe(5);
+    expect(stored.incomeCount).toBe(0);
     expect(stored.avgExpenseCents).toBe(18940);
     expect(stored.avgIncomeCents).toBe(0);
     expect(stored.avgMovementAmountCents).toBe(18940);
@@ -949,6 +950,8 @@ describe('PeriodSummaryService', () => {
     transferService.create(def, other, 4000, new Date(2026, 3, 5));
     const accSummary = periodSummaryService.getByPeriod(new Period(acc, null, 2026, 3));
     expect(accSummary.netTransfersCents).toBe(0);
+    expect(accSummary.transferCount).toBe(0);
+    expect(accSummary.transfersInCents).toBe(0);
     expect(accSummary.endingBalanceCents).toBe(10000); // transfer moves nothing at account level
   });
 
@@ -1079,11 +1082,13 @@ describe('PeriodSummaryService — compound re-attribution (Phase 2)', () => {
     // base (all-inclusive): two movements netting -2000.
     expect(apr.cashFlowCents).toBe(-2000);
     expect(apr.movementCount).toBe(2);
+    expect(apr.incomeCount).toBe(1);
     // compound-adjusted: the same net, but as ONE movement.
     expect(apr.summaryCompoundAdjusted).toEqual(
       expect.objectContaining({
         cashFlowCents: -2000,
         movementCount: 1,
+        incomeCount: 0,
         totalExpenseCents: 2000,
         totalIncomeCents: 0,
       }),

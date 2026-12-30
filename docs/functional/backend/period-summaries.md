@@ -15,7 +15,7 @@ period (`Movement.getPeriods()`). A transfer lands in two envelope periods (from
 account level: it moves money between envelopes, so the account's total doesn't change.
 
 A **summary** is the stored row for one period, and exists only for periods with activity. Its
-fields come from four places:
+fields come from five places:
 
 - **Aggregates**, computed from the period's own movements: totals, averages, count, cash flow, plus
   three statistics mirrors (without anomalies, compound-adjusted, both).
@@ -23,6 +23,9 @@ fields come from four places:
   ending balance of the latest earlier summary of the same account and envelope, skipping months that
   have none (**gaps**); if there's no earlier summary, the envelope's (or account's)
   `startingBalance`. So each balance depends on every earlier one: the **chain**.
+- **The transfers' figures**, computed from the envelope's transfers of the month: `netTransfers` and,
+  since 2026-12-30, the ones movements have (in, out, their averages and how many). Only the net enters
+  the balance. All 0 at account level.
 - **Snapshots** of the envelope's settings, envelope-level summaries only (account-level ones have
   none): `budgetCents` and `maxSavingsCents`, as the envelope had them when the summary was created.
   A recompute keeps them, so a past month keeps the budget it had back then even after the envelope's

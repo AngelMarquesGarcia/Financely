@@ -27,6 +27,14 @@ function toTransfer(r: RawTransfer): TransferT {
   };
 }
 
+/** An envelope's transfers in a month, by direction. */
+export type EnvelopeTransfers = {
+  inCents: number;
+  outCents: number;
+  inCount: number;
+  outCount: number;
+};
+
 export class TransferRepository {
   private readonly db = DatabaseService.getInstance().db;
 
@@ -81,27 +89,23 @@ export class TransferRepository {
   }
 
   /**
-   * Sums the transfers in/out of an envelope for a given (year, month). `net = inCents − outCents`;
-   * presence (`inCents + outCents > 0`) tells callers whether any transfer exists for the period.
+   * Sums and counts the transfers in/out of an envelope for a given (year, month). `net = inCents − outCents`.
    * Uses the same strftime month filter as movement queries (month is 0-indexed).
    */
-  netForEnvelopePeriod(
-    envelopeId: number,
-    year: number,
-    month: number,
-  ): { inCents: number; outCents: number } {
-    const row = this.db
+  netForEnvelopePeriod(envelopeId: number, year: number, month: number): EnvelopeTransfers {
+    return this.db
       .prepare(
         `SELECT
            COALESCE(SUM(CASE WHEN to_envelope_id = :env THEN quantity_cents ELSE 0 END), 0) AS inCents,
-           COALESCE(SUM(CASE WHEN from_envelope_id = :env THEN quantity_cents ELSE 0 END), 0) AS outCents
+           COALESCE(SUM(CASE WHEN from_envelope_id = :env THEN quantity_cents ELSE 0 END), 0) AS outCents,
+           COUNT(CASE WHEN to_envelope_id = :env THEN 1 END) AS inCount,
+           COUNT(CASE WHEN from_envelope_id = :env THEN 1 END) AS outCount
          FROM ${tables.transfers}
          WHERE (from_envelope_id = :env OR to_envelope_id = :env)
            AND CAST(strftime('%Y', date) AS INTEGER) = :year
            AND CAST(strftime('%m', date) AS INTEGER) - 1 = :month`,
       )
-      .get({ env: envelopeId, year, month }) as { inCents: number; outCents: number };
-    return { inCents: row.inCents, outCents: row.outCents };
+      .get({ env: envelopeId, year, month }) as EnvelopeTransfers;
   }
 }
 

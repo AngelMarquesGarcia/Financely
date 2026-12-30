@@ -228,26 +228,30 @@ export class PeriodSummaryService {
     const movements = movementService.getByPeriod(period);
 
     // Internal transfers apply only to envelope-level summaries.
-    let inCents = 0;
-    let outCents = 0;
-    if (period.envelopeId != null) {
-      ({ inCents, outCents } = transferRepository.netForEnvelopePeriod(
-        period.envelopeId,
-        period.year,
-        period.month,
-      ));
-    }
-    const hasTransfers = inCents + outCents > 0;
+    const { inCents, outCents, inCount, outCount } =
+      period.envelopeId == null
+        ? { inCents: 0, outCents: 0, inCount: 0, outCount: 0 }
+        : transferRepository.netForEnvelopePeriod(period.envelopeId, period.year, period.month);
+    const transferCount = inCount + outCount;
 
     // A summary exists only if the period has at least one movement or transfer.
     // Thrown as a signal that cleaning catches to delete the summary (bug 1 in
     // docs/functional/backend/period-summaries.md; left for the rework).
-    if (movements.length === 0 && !hasTransfers) {
+    if (movements.length === 0 && transferCount === 0) {
       throw new AppError(AppErrorCode.PERIODSUMMARY_PERIOD_EMPTY);
     }
 
     const result = this.buildSummary(period, movements);
-    result.netTransfersCents = inCents - outCents;
+    Object.assign(result, {
+      netTransfersCents: inCents - outCents,
+      transfersInCents: inCents,
+      transfersOutCents: outCents,
+      avgTransferInCents: average(inCents, inCount),
+      avgTransferOutCents: average(outCents, outCount),
+      avgTransferAmountCents: average(inCents + outCents, transferCount),
+      transferCount,
+      transferInCount: inCount,
+    } satisfies Partial<PeriodSummaryT>);
 
     // Budget + savings-cap snapshots: freeze an existing summary's snapshot on recalc; otherwise
     // stamp the envelope's current values at first creation. Account-level summaries have neither.
@@ -289,7 +293,7 @@ export class PeriodSummaryService {
   /**
    * Builds a summary skeleton from the period identity and its movements. Movements may be empty
    * (a period can exist solely because of transfers); aggregates are then all zero. The caller
-   * stamps netTransfers, the budget/savings snapshots, and the ending balance.
+   * stamps the transfers' figures, the budget/savings snapshots, and the ending balance.
    */
   private buildSummary(period: Period, movements: MovementT[]): PeriodSummaryT {
     const account = accountService.getById(period.accountId);
@@ -337,8 +341,17 @@ export class PeriodSummaryService {
       avgIncomeCents: sum.avgIncomeCents,
       avgMovementAmountCents: sum.avgMovementAmountCents,
       movementCount: sum.movementCount,
+      incomeCount: sum.incomeCount,
       endingBalanceCents: 0, // set by calculatePeriodSummary
-      netTransfersCents: 0, // set by calculatePeriodSummary
+      // The transfers' figures, set by calculatePeriodSummary.
+      netTransfersCents: 0,
+      transfersInCents: 0,
+      transfersOutCents: 0,
+      avgTransferInCents: 0,
+      avgTransferOutCents: 0,
+      avgTransferAmountCents: 0,
+      transferCount: 0,
+      transferInCount: 0,
       budgetCents: undefined, // stamped by calculatePeriodSummary (freeze existing vs. envelope)
       maxSavingsCents: undefined, // stamped by calculatePeriodSummary (freeze existing vs. envelope)
       notes: undefined,
@@ -378,6 +391,11 @@ export class PeriodSummaryService {
 }
 
 export const periodSummaryService = new PeriodSummaryService();
+
+/** In whole cents; 0 for none. */
+function average(totalCents: number, count: number): number {
+  return count === 0 ? 0 : Math.round(totalCents / count);
+}
 
 /** A period for a log message: ids and the month only. */
 function describePeriod(period: Period): string {
