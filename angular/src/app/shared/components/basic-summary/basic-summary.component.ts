@@ -6,7 +6,12 @@ import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmPopoverImports } from '@spartan-ng/helm/popover';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { FiguresTableComponent } from '../figures-table/figures-table.component';
-import { type Figures, averageRow, totalRow } from '../figures-table/figures';
+import {
+  type Figures,
+  averageRow,
+  excludeAnomaliesLabel,
+  totalRow,
+} from '../figures-table/figures';
 import { type FilterLine, filterTitle } from './describe-filter';
 
 /** What some movements add up to: in, out and total, and their averages. */
@@ -38,6 +43,10 @@ export class BasicSummaryComponent {
 
   protected readonly id = `basic-summary-${nextId++}`;
   protected readonly hideAnomalies = signal(false);
+  protected readonly anomaliesLabel = computed(() => {
+    const without = this.withoutAnomalies();
+    return without && excludeAnomaliesLabel(this.figures(), without);
+  });
   protected readonly subject = computed(() => this.title() ?? filterTitle(this.filters()));
   protected readonly shown = computed(
     () => (this.hideAnomalies() && this.withoutAnomalies()) || this.figures(),

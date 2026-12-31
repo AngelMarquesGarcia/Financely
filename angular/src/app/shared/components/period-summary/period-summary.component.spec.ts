@@ -129,11 +129,36 @@ describe('PeriodSummaryComponent', () => {
     expect(text).not.toMatch(/Budget|ransfers/);
   });
 
-  it('changes only the movements without anomalies', () => {
+  it('leaves the anomalous movements out of the cash flow and the budget, until asked', () => {
     const { el, button, text } = render({ movementsWithoutAnomalies: add(20_000, -10_000) });
+    expect(text()).toContain('Exclude 1 anomalous movement');
+    expect(text(button('Cash flow'))).toBe('Cash flow +100 €');
+    expect(text(button('Budget'))).toBe('Budget 200 €');
     el.querySelector<HTMLElement>('hlm-checkbox button')!.click();
     TestBed.tick();
-    expect(text(button('Cash flow'))).toBe('Cash flow +100 €');
+    expect(text(button('Cash flow'))).toBe('Cash flow −200 €');
     expect(text(button('Budget'))).toBe('Budget −100 €');
+  });
+
+  it('never leaves them out of the balances', () => {
+    const { text } = render(
+      { movementsWithoutAnomalies: add(20_000, -10_000) },
+      { view: 'columns' },
+    );
+    expect(text()).toContain('Start 100 € Change −50 € End 50 €');
+  });
+
+  it('counts them, with no checkbox, if it isn’t offered or there are none', () => {
+    const { el, button, text } = render(
+      { movementsWithoutAnomalies: add(20_000, -10_000) },
+      { anomalies: false },
+    );
+    expect(el.querySelector('hlm-checkbox')).toBeNull();
+    expect(text(button('Budget'))).toBe('Budget −100 €');
+    expect(render().el.querySelector('hlm-checkbox')).toBeNull();
+  });
+
+  it('says there are no others when every movement is anomalous', () => {
+    expect(render({ movementsWithoutAnomalies: add() }).text()).toContain('No other movements');
   });
 });

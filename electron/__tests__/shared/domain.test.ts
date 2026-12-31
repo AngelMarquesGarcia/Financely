@@ -136,10 +136,15 @@ describe('PeriodSummary', () => {
     expect(PeriodSummary.from(sampleSummaryT)).toEqual(sampleSummaryT);
   });
 
-  it('getAvailableBudget is the budget minus the expenses, or null without a budget', () => {
+  it('getAvailableBudget leaves out the anomalous expenses, and is null without a budget', () => {
     expect(PeriodSummary.from(sampleSummaryT).getAvailableBudget()).toBe(3500);
     const overspent = { ...sampleSummaryT, totalExpenseCents: 6000 };
     expect(PeriodSummary.from(overspent).getAvailableBudget()).toBe(-1000);
+    const anomalous = {
+      ...overspent,
+      summaryWithoutAnomalies: { ...sampleSummaryT, totalExpenseCents: 1000 },
+    };
+    expect(PeriodSummary.from(anomalous).getAvailableBudget()).toBe(4000);
     const noBudget = { ...sampleSummaryT, budgetCents: undefined };
     expect(PeriodSummary.from(noBudget).getAvailableBudget()).toBeNull();
   });

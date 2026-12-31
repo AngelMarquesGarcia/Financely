@@ -58,7 +58,7 @@ const USUAL: DemoCard[] = [
     rows: [row('Unassigned (default)', 30_000, true), row('Monthly Expenses', -500)],
     total: false,
     footnote:
-      'Budget minus this month’s expenses. There is no account-level budget, so the card shows the default envelope; this list shows every envelope with a budget.',
+      'Budget minus this month’s expenses, except the anomalous ones. There is no account-level budget, so the card shows the default envelope; this list shows every envelope with a budget.',
   },
   {
     title: 'Cash flow',

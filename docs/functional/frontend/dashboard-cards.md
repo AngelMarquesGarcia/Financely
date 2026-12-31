@@ -31,7 +31,7 @@ One figure and what it covers. A click opens a modal with its breakdown.
   [total]="false"
   [warning]="warning"
   [rows]="[{ label: 'Unassigned (default)', cents: 30000, bold: true }]"
-  footnote="Budget minus this month's expenses."
+  footnote="Budget minus this month's expenses, except the anomalous ones."
 />
 ```
 
@@ -79,7 +79,8 @@ The simple one has no decimals; the collapsible one does, since its rows have to
 
 ## Envelope table
 
-Each envelope's month: cash flow, balance at the end of it, and what's left of its budget.
+Each envelope's month: cash flow, balance at the end of it, and what's left of its budget, on which
+anomalous expenses don't count (`DEC-29`).
 
 ```html
 <app-envelope-summary monthLabel="Dec 2026" [envelopes]="figures" />

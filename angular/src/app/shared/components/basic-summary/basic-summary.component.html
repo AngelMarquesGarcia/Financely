@@ -41,10 +41,10 @@
     </span>
   </div>
   <app-figures-table [rows]="rows()" [decimals]="decimals()" />
-  @if (withoutAnomalies()) {
+  @if (anomaliesLabel(); as label) {
     <div class="border-(--divider) flex items-center gap-2 border-t px-4 py-2.5">
       <hlm-checkbox [inputId]="id" [checked]="hideAnomalies()" (checkedChange)="hideAnomalies.set($event)" />
-      <label class="type-caption cursor-pointer" [for]="id">Without anomalies</label>
+      <label class="type-caption cursor-pointer" [for]="id">{{ label }}</label>
     </div>
   }
 </section>

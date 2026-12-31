@@ -7,7 +7,13 @@ import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import { type AmountCell, AmountComponent } from '../amount/amount.component';
-import { type Figures, type FiguresRow, averageRow, totalRow } from '../figures-table/figures';
+import {
+  type Figures,
+  type FiguresRow,
+  averageRow,
+  excludeAnomaliesLabel,
+  totalRow,
+} from '../figures-table/figures';
 
 /** An envelope's month, or an account's. */
 export interface PeriodFigures {
@@ -65,7 +71,7 @@ export class PeriodSummaryComponent {
   readonly view = input<PeriodView>('list');
   /** In a section, closed at first. */
   readonly averages = input(true);
-  /** Offers the figures without anomalies, if there are any. The balance and the budget don't change. */
+  /** If there are anomalous movements, they're left out until a checkbox adds them. The balance always has them. */
   readonly anomalies = input(true);
   /** Without them, hovering an amount shows it whole. */
   readonly decimals = input(false);
@@ -73,13 +79,18 @@ export class PeriodSummaryComponent {
   readonly arrow = input(false);
 
   protected readonly id = `period-summary-${nextId++}`;
-  protected readonly hideAnomalies = signal(false);
+  protected readonly hideAnomalies = signal(true);
   protected readonly averagesOpen = signal(false);
   private readonly opened = signal<ReadonlySet<string>>(new Set());
 
   protected readonly movements = computed(() => {
     const f = this.figures();
     return (this.anomalies() && this.hideAnomalies() && f.movementsWithoutAnomalies) || f.movements;
+  });
+  protected readonly anomaliesLabel = computed(() => {
+    const { movements, movementsWithoutAnomalies } = this.figures();
+    if (!this.anomalies() || !movementsWithoutAnomalies) return null;
+    return excludeAnomaliesLabel(movements, movementsWithoutAnomalies);
   });
   protected readonly hasMovements = computed(() => this.movements().count > 0);
   /** `null` for a whole account. */
@@ -89,23 +100,26 @@ export class PeriodSummaryComponent {
   });
   /** What there's none of: it's said, not left out. */
   protected readonly none = computed(() => [
-    ...(this.hasMovements() ? [] : ['No movements']),
+    ...(this.hasMovements()
+      ? []
+      : [this.figures().movements.count ? 'No other movements' : 'No movements']),
     ...(this.hasTransfers() === false ? ['No transfers'] : []),
   ]);
 
   /**
-   * The month's, spent and remaining: this last one green within the budget, red over it. Always with every
-   * movement: the money was spent. `null` for a whole account.
+   * The month's, spent and remaining: this last one green within the budget, red over it. Spent is what the
+   * cash flow says is out, so without the anomalous ones unless asked (`DEC-29`). `null` for a whole account.
    */
   protected readonly budget = computed<FiguresRow | null>(() => {
-    const { transfers, budgetCents, movements } = this.figures();
+    const { transfers, budgetCents } = this.figures();
     if (!transfers) return null;
-    const remaining = budgetCents == null ? null : budgetCents - movements.outCents;
+    const spent = this.movements().outCents;
+    const remaining = budgetCents == null ? null : budgetCents - spent;
     return {
       label: 'Budget',
       cells: [
         { cents: budgetCents },
-        { cents: 0 - movements.outCents, color: 'var(--foreground)' },
+        { cents: 0 - spent, color: 'var(--foreground)' },
         {
           cents: remaining,
           color: remaining != null && remaining >= 0 ? 'var(--color-positive)' : undefined,

@@ -24,7 +24,7 @@ A table with in, out and total, and the average of each. The average under "Tota
 | Input              | What it does                                                                                  |
 | ------------------ | --------------------------------------------------------------------------------------------- |
 | `figures`          | `Figures`: how many, in, out, net and the averages. `outCents` is positive, as in the backend |
-| `withoutAnomalies` | The same without the anomalous movements. If given, a checkbox changes to them                |
+| `withoutAnomalies` | The same without the anomalous movements. If given, a checkbox changes to them, off at first  |
 | `filters`          | The active filters, from `filterLines()`. A click on the title lists them                     |
 | `title`            | What it's of: "Summary for …". Without it, it comes from the filters                          |
 | `warning`          | A warning icon, with this text on hover                                                       |
@@ -67,7 +67,7 @@ Two views of the same:
 | `figures`   | `PeriodFigures`: both balances, the movements (and without anomalies), the transfers, the budget |
 | `view`      | `list` or `columns`                                                                              |
 | `averages`  | On by default. A section with the averages, closed at first                                      |
-| `anomalies` | On by default. If there are figures without anomalies, a checkbox changes to them                |
+| `anomalies` | On by default. Leaves the anomalous movements out, if any, until a checkbox adds them            |
 | `decimals`  | Off by default. Without them, hovering an amount shows it whole                                  |
 | `arrow`     | Off by default. In `columns`, an arrow before the last one                                       |
 | `warning`   | A warning icon, with this text on hover                                                          |
@@ -75,7 +75,8 @@ Two views of the same:
 - **A whole account** has neither transfers nor budget: pass `transfers: null` and they aren't shown. An envelope without
   transfers has them all at 0, and it says "No transfers".
 - **Remaining** is green within the budget and red over it (in `columns`, in the text's colour, like the rest of its column).
-- **Without anomalies** changes only the cash flow and the averages. Neither the balances nor the budget: that money was spent.
+- **Anomalous movements** don't count at first in the cash flow, the budget or the averages (`DEC-29`). "Exclude N anomalous
+  movements", ticked, is only there if the month has some. The balances and the change always have them: that money was spent.
 - **The change** in the header counts the transfers, so it isn't the cash flow.
 - **The starting balance** is the ending one of the last summary before this one, or the envelope's (or account's) own
   starting balance if there's none. The summary doesn't have it.

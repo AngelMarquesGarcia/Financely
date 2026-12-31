@@ -67,7 +67,10 @@ describe('BasicSummaryComponent', () => {
 
   it('changes to the figures without anomalies, if given', () => {
     expect(render().el.querySelector('hlm-checkbox')).toBeNull();
-    const { fixture, el, rows } = render({ withoutAnomalies: { ...figures, inCents: 999 } });
+    const { fixture, el, rows } = render({
+      withoutAnomalies: { ...figures, count: figures.count - 2, inCents: 999 },
+    });
+    expect(el.textContent).toContain('Exclude 2 anomalous movements');
     el.querySelector<HTMLElement>('hlm-checkbox button')!.click();
     fixture.detectChanges();
     expect(rows()[0][1]).toBe('+9,99 €');

@@ -1,4 +1,4 @@
-import type { AccountT, PeriodSummaryT, PeriodicMovementT } from '@shared/types';
+import type { AccountT, BasicSummary, PeriodSummaryT, PeriodicMovementT } from '@shared/types';
 import { ENVELOPES, movement } from '../../../testing/fixtures';
 import {
   buildEnvelopeFigures,
@@ -49,6 +49,9 @@ function summary(over: Partial<PeriodSummaryT>): PeriodSummaryT {
   };
 }
 
+/** The figures without anomalies, with only what the budget reads. */
+const without = (totalExpenseCents: number) => ({ totalExpenseCents }) as BasicSummary;
+
 describe('endingBalanceAt', () => {
   const summaries = [
     summary({ month: 1, endingBalanceCents: 5000 }),
@@ -95,6 +98,27 @@ describe('buildStatCards', () => {
       ['Main (default)', null],
       ['Food', 27000],
     ]);
+  });
+
+  it('doesn’t take anomalous expenses off the budget, nor warns there about a tentative one', () => {
+    const spent = summary({
+      envelopeId: 2,
+      totalExpenseCents: 103000,
+      budgetCents: 30000,
+      summaryWithoutAnomalies: without(3000),
+    });
+    const envelopes = ENVELOPES.map((e) => ({ ...e, isDefault: e.id === 2 }));
+    const budget = (isAnomalous: boolean) =>
+      buildStatCards(
+        ACCOUNT,
+        envelopes,
+        [spent],
+        [movement({ isTentative: true, isAnomalous, split: [[2, 1000]] })],
+        ref,
+      ).find((c) => c.key === 'budget')!;
+    expect(budget(true).valueCents).toBe(27000);
+    expect(budget(true).warning).toBeNull();
+    expect(budget(false).warning).not.toBeNull();
   });
 
   it('says what each figure covers', () => {

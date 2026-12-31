@@ -1034,6 +1034,8 @@ El detalle de un grupo (movimiento compuesto), el formulario para crearlo y edit
 - **Anual y cada mes:** al hacer el formulario se vio que «sin mes» no hacía lo que se pretendía. La idea era que un grupo sin mes, como unas vacaciones, perteneciera al año: que no contara en ningún resumen mensual y se viera en gris. Lo que hacía era contar cada movimiento en su mes, que también es válido. Ahora son dos opciones distintas, «Yearly» y «Each month» (el nombre «No month» confundía), y el formulario explica debajo la que está elegida. Se guarda en una columna nueva (`is_yearly`). Los resúmenes anuales, donde contarían los primeros, quedan entre los próximos pasos.
 - **Encontrado por el camino:** al deshacerse un grupo cancelable por quitarle un movimiento, no se actualizaba el resumen de su sobre. Corregido. Al borrar un movimiento pasa algo parecido, pero se deja para cuando se rehagan los resúmenes.
 
+## 30/12/2026
+
 ### Biblioteca de componentes, parte 5: resúmenes
 
 Las tarjetas de cifras que faltaban, el resumen de un mes y el de unos movimientos cualesquiera. Con esto termina la biblioteca. Nada está conectado aún a una página: se prueba en `/test/summaries` y `/test/dashboard-cards`.
@@ -1046,3 +1048,13 @@ Las tarjetas de cifras que faltaban, el resumen de un mes y el de unos movimient
 - **Decimales:** cada resumen los puede mostrar o no; sin ellos, el importe completo se ve al pasar el ratón.
 - **Backend:** de las transferencias solo se guardaba el neto, sin que constara el motivo. Ahora el resumen guarda las mismas cifras que de los movimientos, y también cuántos de unos y otras son entradas. Las tablas cambian, así que hay que volver a crear la base de datos.
 - **Encontrado por el camino:** el resumen de una búsqueda sin fechas solo cubre el mes actual, mientras que la lista muestra todo. Queda anotado para resolverlo antes de conectarlo.
+
+## 31/12/2026
+
+### Los movimientos anómalos y el presupuesto
+
+Al cerrar la parte 5 se vio que el presupuesto contaba los gastos anómalos, tanto en el resumen nuevo como en el panel, en contra de `DEC-29`.
+
+- **Lo que se pensó:** el usuario propuso primero que contaran, y que al marcar un movimiento como anómalo se ofreciera una transferencia desde el sobre por defecto para compensarlo. Sin un campo que los uniera, había que buscarla al desmarcarlo, y también al borrar o editar el movimiento. La alternativa, que los asumiera el sobre por defecto, cambiaba su saldo por movimientos que no son suyos. Se descarta esta última, y la transferencia queda como idea para más adelante.
+- **La conclusión:** `DEC-29` tenía razón. Una compra grande sale de los ahorros y no dice nada de cómo va el mes, así que por defecto no gasta presupuesto; pero ha ocurrido, así que el usuario puede incluirla. Al saldo de su sobre le afecta siempre, y si se queda corto, el usuario hace la transferencia que quiera.
+- **Lo que cambia:** en el resumen del mes, la casilla afecta también al presupuesto, está marcada al principio y dice cuántos hay («Exclude 1 anomalous movement»). El presupuesto del panel tampoco los cuenta.

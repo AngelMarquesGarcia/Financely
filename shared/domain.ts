@@ -170,9 +170,11 @@ export class PeriodSummary implements PeriodSummaryT {
     return Period.fromPeriodSummary(this);
   }
 
-  /** What's left of the budget this month (negative when overspent); null when there's no budget. */
+  /** What's left of the budget this month (negative when overspent); null when there's no budget. Anomalous
+   *  expenses don't use it up (`DEC-29`). */
   getAvailableBudget(): number | null {
-    return this.budgetCents == null ? null : this.budgetCents - this.totalExpenseCents;
+    if (this.budgetCents == null) return null;
+    return this.budgetCents - (this.summaryWithoutAnomalies ?? this).totalExpenseCents;
   }
 
   static from(d: PeriodSummaryT): PeriodSummary {

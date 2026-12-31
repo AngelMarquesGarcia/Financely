@@ -322,7 +322,7 @@ export class SummariesTestComponent {
   protected readonly options = [
     { id: 'arrow', label: 'Columns: arrow before the last', on: this.arrow },
     { id: 'averages', label: 'Averages', on: this.averages },
-    { id: 'anomalies', label: 'Offer “Without anomalies”', on: this.anomalies },
+    { id: 'anomalies', label: 'Offer to exclude anomalies', on: this.anomalies },
     { id: 'decimals', label: 'Decimals', on: this.decimals },
     { id: 'subtitles', label: 'Whose it is', on: this.subtitles },
   ];

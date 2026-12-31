@@ -15,6 +15,12 @@ export interface Figures {
   avgCents: number;
 }
 
+/** The checkbox that leaves the anomalous ones out, which says how many they are. */
+export function excludeAnomaliesLabel(all: Figures, withoutAnomalies: Figures): string {
+  const n = all.count - withoutAnomalies.count;
+  return `Exclude ${n} anomalous ${n === 1 ? 'movement' : 'movements'}`;
+}
+
 /** A row of three amounts: in, out and total. */
 export interface FiguresRow {
   label: string;
