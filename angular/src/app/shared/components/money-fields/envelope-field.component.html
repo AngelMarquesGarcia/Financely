@@ -1,0 +1,69 @@
+<div class="flex min-w-0 flex-col gap-1.5">
+  <label class="type-ui text-label-foreground" [attr.for]="fieldId() + '-envelope'">Envelope</label>
+  <app-search-select
+    class="max-w-80"
+    [inputId]="fieldId() + '-envelope'"
+    [options]="options()"
+    [value]="state().envelopeId"
+    [disabled]="disabled()"
+    [invalid]="!!errors().envelope"
+    (valueChange)="changed.emit({ envelopeId: $event })"
+  />
+  @if (errors().envelope; as e) {
+    <p class="text-negative text-xs font-medium" role="alert">{{ e }}</p>
+  }
+  <ng-content />
+</div>
+
+@if (state().envelopeId === SPLIT) {
+  <ul class="mt-3 flex flex-col gap-2" aria-label="Split">
+    @for (row of state().split; track row.key; let i = $index) {
+      <li class="flex items-center gap-2">
+        <label class="sr-only" [attr.for]="fieldId() + '-row-' + row.key">Envelope {{ i + 1 }}</label>
+        <app-search-select
+          class="min-w-0 flex-1"
+          [inputId]="fieldId() + '-row-' + row.key"
+          [options]="optionsFor(row)"
+          [value]="row.envelopeId"
+          [invalid]="!!errors().split && row.envelopeId === null && hasContent(row)"
+          (valueChange)="setRow(row.key, { envelopeId: $event })"
+        />
+        <hlm-input-group class="w-36 shrink-0">
+          <input
+            #amount
+            hlmInputGroupInput
+            class="font-mono"
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-label]="'Amount ' + (i + 1)"
+            [value]="row.amount"
+            (input)="setRow(row.key, { amount: amount.value })"
+          />
+          <hlm-input-group-addon align="inline-end">€</hlm-input-group-addon>
+        </hlm-input-group>
+        <button
+          hlmBtn
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          [attr.aria-label]="'Delete envelope ' + (i + 1)"
+          [class.invisible]="!hasContent(row)"
+          (click)="deleteRow(row.key)"
+        >
+          <ng-icon name="lucideTrash2" />
+        </button>
+      </li>
+    }
+  </ul>
+  @if (errors().split; as e) {
+    <p class="text-negative mt-2 text-xs font-medium" role="alert">{{ e }}</p>
+  }
+  @if (restText(); as text) {
+    <div
+      class="text-destructive-foreground bg-destructive type-ui mt-3 flex items-center gap-3 rounded-md px-3 py-2"
+      role="status"
+    >
+      <ng-icon name="lucideCircleAlert" class="shrink-0" /> {{ text }}
+    </div>
+  }
+}

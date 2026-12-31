@@ -1,11 +1,21 @@
-# Dashboard cards: figures, envelopes, tentative and upcoming
+# Dashboard cards: figures and envelopes
 
-How to use the three cards the dashboard has besides the movements (`movements.md`) and the charts (`charts.md`).
-They only show and ask: whoever uses them works out the figures, makes the changes and passes the result back. Try
-them on the dev-only `/test/dashboard-cards` page, which works in a plain browser.
+How to use the cards for figures: the stat cards and the envelope table. The dashboard has them besides the movements
+(`movements.md`), the charts (`charts.md`) and the tentative and upcoming list (`periodic-movements.md`). They only
+show: whoever uses them works out the figures. Try them on the dev-only `/test/dashboard-cards` page, which works in a
+plain browser.
 
-Code: `angular/src/app/shared/components/` (`stat-card/`, `envelope-summary/`, `tentative-upcoming-list/`). Turning
-the backend's data into what they take is `angular/src/app/features/dashboard/dashboard-data.ts`.
+Code: `angular/src/app/shared/components/` (`stat-card/`, `simple-stat-card/`, `collapsible-stat-card/`,
+`envelope-summary/`). Turning the backend's data into what they take is
+`angular/src/app/features/dashboard/dashboard-data.ts`.
+
+## Which stat card
+
+| Component                   | What it is                                             | For                                       |
+| --------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| `app-stat-card`             | Big, with what it covers. A click opens a modal        | A page's main figures                     |
+| `app-simple-stat-card`      | Small: a name and a figure. Nothing to click           | A figure with nothing behind it           |
+| `app-collapsible-stat-card` | One line that opens in place to show what it's made of | A column of figures, each with a few rows |
 
 ## Stat card
 
@@ -21,7 +31,7 @@ One figure and what it covers. A click opens a modal with its breakdown.
   [total]="false"
   [warning]="warning"
   [rows]="[{ label: 'Unassigned (default)', cents: 30000, bold: true }]"
-  footnote="Budget minus this month's expenses."
+  footnote="Budget minus this month's expenses, except the anomalous ones."
 />
 ```
 
@@ -39,9 +49,38 @@ One figure and what it covers. A click opens a modal with its breakdown.
 
 The dashboard's five cards, with their texts and what each one counts, are in `buildStatCards`.
 
+## Simple and collapsible stat cards
+
+```html
+<app-simple-stat-card title="Average income" [valueCents]="223500" [stacked]="true" />
+
+<app-collapsible-stat-card
+  title="Total movements"
+  stripe="info"
+  [valueCents]="4250"
+  [rows]="[
+    { label: 'Income', cents: 5000 },
+    { label: 'Expenses', cents: -750 },
+  ]"
+/>
+```
+
+`title`, `valueCents`, `signed` and `warning` are the big card's. Both have a stripe on the left:
+
+| Input           | In          | What it does                                                                |
+| --------------- | ----------- | --------------------------------------------------------------------------- |
+| `stripe`        | Both        | Its colour: `brand` (default), `info`, or any CSS colour, best a `var(--…)` |
+| `stacked`       | Simple      | The figure under the name. Off, beside it                                   |
+| `highlight`     | Simple      | The brand surface, as in the big one, with no stripe                        |
+| `valueNote`     | Simple      | Small text after the figure                                                 |
+| `rows`, `total` | Collapsible | The breakdown, as in the big one                                            |
+
+The simple one has no decimals; the collapsible one does, since its rows have to add up.
+
 ## Envelope table
 
-Each envelope's month: cash flow, balance at the end of it, and what's left of its budget.
+Each envelope's month: cash flow, balance at the end of it, and what's left of its budget, on which
+anomalous expenses don't count (`DEC-29`).
 
 ```html
 <app-envelope-summary monthLabel="Dec 2026" [envelopes]="figures" />
@@ -52,45 +91,12 @@ bold. Cash flow is coloured by sign; the balance and the budget only when negati
 with a `warning` has an icon, and its row explains it on hover or keyboard focus. Past 320px of height it scrolls,
 with the headers in place.
 
-## Tentative and upcoming
-
-The periodic movements that need an answer: the ones already generated, to confirm, and the ones still to come this
-month.
-
-```html
-<app-tentative-upcoming-list
-  [tentatives]="tentatives"
-  [upcoming]="upcoming"
-  [busy]="saving"
-  (viewTentative)="openDetail($event)"
-  (viewUpcoming)="openUpcoming($event)"
-  (confirmTentative)="confirm($event)"
-  (cancelTentative)="askAndDelete($event)"
-  (receiveUpcoming)="receive($event)"
-  (skipUpcoming)="askAndSkip($event)"
-/>
-```
-
-| Section              | Takes                                  | Yes                                      | No                                  | Emits           |
-| -------------------- | -------------------------------------- | ---------------------------------------- | ----------------------------------- | --------------- |
-| Pending confirmation | `TentativeItem[]`                      | Confirm: it stops being tentative        | Cancel: the movement is deleted     | The movement id |
-| Upcoming             | `UpcomingItem[]` (`upcomingPeriodics`) | Received: created now, already confirmed | Skip: it isn't generated this month | The template id |
-
-View opens the movement's detail (`movements.md`).
-
-- **`compact`** (on by default): the buttons as icons with tooltips. With `[compact]="false"` they're text, twice as
-  wide (about 210px instead of 104), so give the card more room.
-- **`busy`** disables the actions while one is being saved. View stays available.
-- **`today`** is what "in 6 days", "today" or "overdue" is counted from.
+With `showTotal`, a last row adds up the cash flow and the balance, and stays in sight at the bottom. The budget isn't added
+up: not every envelope has one.
 
 ## Pitfalls
 
-- **The list doesn't ask before Cancel or Skip:** it emits on the click. Whoever uses it asks first
-  (`NotificationService.confirm`), as the dashboard does. Received doesn't ask, on purpose: it's meant to be quick (in the
-  movement's detail it does).
-- **Nor does it say it's done:** the dashboard shows a toast once each action is saved.
-- **Two kinds of id.** An upcoming movement doesn't exist yet, so its outputs give its template's id; the tentative
-  ones, the movement's.
+- **A simple card on one line cuts a long name** to leave room for the figure: use `stacked` for those.
 - **Expenses are passed negative** (`-totalExpenseCents`): summaries store them positive, and the cards colour by sign.
 - **A month without a summary isn't a balance of 0:** use `endingBalanceAt`, which takes the last month with activity.
 - **The envelope table has no empty state:** an account always has its default envelope.

@@ -1,0 +1,180 @@
+<section hlmCard>
+  @if (view() === 'columns') {
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-border border-b">
+          <th class="w-full max-w-0 py-3 pl-4 text-start font-normal"><ng-container *ngTemplateOutlet="name" /></th>
+          <th class="py-3 pl-4 text-end align-bottom font-normal">
+            <span class="type-caption block">Start</span>
+            <app-amount [amount]="{ cents: figures().startingBalanceCents }" [decimals]="decimals()" />
+          </th>
+          <th class="py-3 pl-4 text-end align-bottom font-normal">
+            <span class="type-caption block whitespace-nowrap">Change</span>
+            <app-amount [amount]="change()" [decimals]="decimals()" />
+          </th>
+          @if (arrow()) {
+            <th class="text-muted-foreground pb-2.5 pl-4 align-bottom">
+              <ng-icon name="lucideArrowRight" class="block text-sm" />
+            </th>
+          }
+          <th class="py-3 pr-4 pl-4 text-end align-bottom font-normal">
+            <span class="type-caption block">End</span>
+            <app-amount [amount]="{ cents: figures().balanceCents }" [decimals]="decimals()" />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngTemplateOutlet="amounts; context: { $implicit: rows() }" />
+        @if (none().length) {
+          <tr>
+            <td [attr.colspan]="arrow() ? 5 : 4" class="px-4"><ng-container *ngTemplateOutlet="nothing" /></td>
+          </tr>
+        }
+      </tbody>
+      @if (averages() && averageRows().length) {
+        <!-- In the same table, so its columns match. -->
+        <tbody>
+          <tr class="border-border border-t">
+            <td [attr.colspan]="arrow() ? 5 : 4">
+              <button
+                type="button"
+                class="type-caption hover:text-foreground focus-visible:ring-ring flex w-full cursor-pointer items-center gap-1.5 px-4 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                [attr.aria-expanded]="averagesOpen()"
+                (click)="averagesOpen.set(!averagesOpen())"
+              >
+                Averages
+                <ng-icon name="lucideChevronRight" class="transition-transform" [class.rotate-90]="averagesOpen()" />
+              </button>
+            </td>
+          </tr>
+          @if (averagesOpen()) {
+            <ng-container *ngTemplateOutlet="amounts; context: { $implicit: averageRows(), noArrow: true }" />
+          }
+        </tbody>
+      }
+    </table>
+  } @else {
+    <header class="border-border flex items-center gap-4 border-b px-4 py-3">
+      <div class="min-w-0 flex-1"><ng-container *ngTemplateOutlet="name" /></div>
+      <app-amount [amount]="{ cents: figures().balanceCents }" [decimals]="decimals()" />
+    </header>
+    <div class="px-4 py-1">
+      @for (group of groups(); track group.label) {
+        @let open = isOpen(group.label);
+        <div
+          class="border-(--divider) border-t first:border-t-0"
+          [class.border-transparent]="!open && !isOpen(before($index))"
+        >
+          <button
+            type="button"
+            class="focus-visible:ring-ring flex w-full cursor-pointer items-baseline justify-between gap-4 rounded-sm py-1.5 text-left outline-none focus-visible:ring-2"
+            [attr.aria-expanded]="open"
+            (click)="toggle(group.label)"
+          >
+            <span class="flex min-w-0 items-center gap-1.5">
+              <span class="truncate">{{ group.label }}</span>
+              <ng-icon
+                name="lucideChevronRight"
+                class="text-muted-foreground shrink-0 text-xs transition-transform"
+                [class.rotate-90]="open"
+              />
+            </span>
+            @if (!open) {
+              <app-amount [amount]="group" [decimals]="decimals()" />
+            }
+          </button>
+          @if (open) {
+            <div class="pb-2 pl-4">
+              @for (child of group.children; track child.label) {
+                <div class="flex items-baseline justify-between gap-4 py-0.5">
+                  <span class="text-muted-foreground flex min-w-0 items-center gap-2">
+                    {{ child.label }}
+                    @if (child.count !== undefined) {
+                      <span
+                        class="border-border bg-muted focus-visible:ring-ring rounded-sm border px-1.5 font-mono text-xs outline-none focus-visible:ring-2"
+                        tabindex="0"
+                        role="img"
+                        [attr.aria-label]="child.countLabel"
+                        [hlmTooltip]="child.countLabel ?? ''"
+                        >{{ child.count }}</span
+                      >
+                    }
+                  </span>
+                  <app-amount [amount]="child" [decimals]="decimals()" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+      <ng-container *ngTemplateOutlet="nothing" />
+    </div>
+    @if (averages() && averageRows().length) {
+      <div hlmCollapsible #c="brnCollapsible" class="border-border border-t">
+        <button
+          hlmCollapsibleTrigger
+          type="button"
+          class="type-caption hover:text-foreground focus-visible:ring-ring flex w-full cursor-pointer items-center gap-1.5 px-4 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        >
+          Averages
+          <ng-icon name="lucideChevronRight" class="transition-transform" [class.rotate-90]="c.expanded()" />
+        </button>
+        <div hlmCollapsibleContent class="pb-1.5">
+          <table class="w-full text-sm">
+            <ng-container *ngTemplateOutlet="amounts; context: { $implicit: averageRows(), noArrow: true }" />
+          </table>
+        </div>
+      </div>
+    }
+  }
+
+  @if (anomaliesLabel(); as label) {
+    <div class="border-border flex items-center gap-2 border-t px-4 py-2.5">
+      <hlm-checkbox [inputId]="id" [checked]="hideAnomalies()" (checkedChange)="hideAnomalies.set($event)" />
+      <label class="type-caption cursor-pointer" [for]="id">{{ label }}</label>
+    </div>
+  }
+</section>
+
+<ng-template #name>
+  <h2 class="type-card-title flex min-w-0 items-center gap-1.5">
+    <span class="truncate">{{ title() }}</span>
+    @if (warning(); as text) {
+      <ng-icon
+        name="lucideTriangleAlert"
+        class="text-warning shrink-0 text-base"
+        tabindex="0"
+        [attr.aria-label]="text"
+        [hlmTooltip]="text"
+      />
+    }
+  </h2>
+  @if (subtitle()) {
+    <span class="type-caption block truncate">{{ subtitle() }}</span>
+  }
+</ng-template>
+
+<ng-template #amounts let-rows let-noArrow="noArrow">
+  @for (row of rows; track row.label) {
+    <tr>
+      <td class="w-full max-w-0 truncate py-1.5 pl-4">{{ row.label }}</td>
+      <td class="py-1.5 pl-4 text-end"><app-amount [amount]="row.cells[0]" [decimals]="decimals()" /></td>
+      <td class="py-1.5 pl-4 text-end"><app-amount [amount]="row.cells[1]" [decimals]="decimals()" /></td>
+      @if (arrow() && view() === 'columns') {
+        <td class="text-muted-foreground pl-4 align-middle">
+          <!-- Not for the averages: the third isn't what the other two add up to. -->
+          @if (!noArrow) {
+            <ng-icon name="lucideArrowRight" class="block text-sm" />
+          }
+        </td>
+      }
+      <td class="py-1.5 pr-4 pl-4 text-end"><app-amount [amount]="row.cells[2]" [decimals]="decimals()" /></td>
+    </tr>
+  }
+</ng-template>
+
+<ng-template #nothing>
+  @for (text of none(); track text) {
+    <p class="text-muted-foreground py-1.5">{{ text }}</p>
+  }
+</ng-template>

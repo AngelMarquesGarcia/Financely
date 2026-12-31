@@ -1,0 +1,154 @@
+<main class="mx-auto flex max-w-[1488px] flex-col gap-8 p-6">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-foreground pb-4">
+    <div class="flex flex-col gap-1">
+      <span class="type-label">Financely · dev only · test</span>
+      <h1 class="type-title">Selectors and filters</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="type-label">Theme</span>
+      @for (t of themes; track t) {
+        <button hlmBtn size="sm" [variant]="theme() === t ? 'secondary' : 'ghost'" (click)="theme.set(t)">
+          {{ t }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <section class="flex flex-col gap-3">
+    <h2 class="type-card-title">Chip</h2>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <app-tag [tag]="{ name: 'An envelope', color: 'var(--color-info)' }" />
+      <app-tag [tag]="{ name: 'A category', color: palette[4] }" />
+      <app-tag [tag]="{ name: 'A tag', color: palette[7] }" />
+      <app-tag [tag]="{ name: 'Muted', color: palette[7] }" [muted]="true" />
+      <app-tag [tag]="{ name: 'No colour' }" />
+      <span class="flex w-48"><app-tag [tag]="{ name: long, color: palette[1] }" /></span>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <h2 class="type-card-title">Month selector</h2>
+    <div class="grid grid-cols-4 items-end gap-6">
+      @for (arrows of [false, true]; track arrows) {
+        <div class="flex flex-col gap-1.5">
+          <span class="type-caption">{{ arrows ? 'With arrows' : 'Without arrows' }}</span>
+          <app-month-select [value]="month()" [arrows]="arrows" (valueChange)="month.set($event)" />
+        </div>
+      }
+      <div class="flex flex-col gap-1.5">
+        <span class="type-caption">Optional, none picked</span>
+        <app-month-select
+          placeholder="Any month"
+          clearText="Any month"
+          [value]="optionalMonth()"
+          (valueChange)="optionalMonth.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <span class="type-caption">Nothing after December 2026</span>
+        <app-month-select [value]="month()" [arrows]="true" [max]="december" (valueChange)="month.set($event)" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <span class="type-caption">Disabled</span>
+        <app-month-select [value]="month()" [arrows]="true" [disabled]="true" />
+      </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <h2 class="type-card-title">Typeable select</h2>
+    <div class="grid grid-cols-4 items-end gap-6">
+      <div class="flex flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" for="envelope">Envelope</label>
+        <app-search-select
+          inputId="envelope"
+          [options]="formOptions"
+          [value]="envelope()"
+          (valueChange)="envelope.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" for="envelope-long">A long name</label>
+        <app-search-select inputId="envelope-long" [options]="formOptions" [value]="12" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="type-ui text-label-foreground" for="envelope-disabled">Disabled</label>
+        <app-search-select inputId="envelope-disabled" [options]="formOptions" [value]="2" [disabled]="true" />
+      </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <h2 class="type-card-title">Multiple selector</h2>
+    <div class="grid grid-cols-4 items-start gap-6">
+      <app-multi-select label="Envelopes" [options]="envelopes" [value]="picked()" (valueChange)="picked.set($event)" />
+      <app-multi-select
+        label="A long name"
+        [options]="envelopes"
+        [value]="pickedLong()"
+        (valueChange)="pickedLong.set($event)"
+      />
+      <app-multi-select
+        label="Twenty, all picked one by one"
+        [options]="many"
+        [value]="pickedMany()"
+        (valueChange)="pickedMany.set($event)"
+      />
+      <app-multi-select label="Tags, none to offer" value="all" [options]="[]" />
+      <app-multi-select label="Tags, disabled" [value]="[1, 2]" [options]="tags" [disabled]="true" />
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 class="type-card-title mr-4">Movement filters</h2>
+      <span class="type-label">Layout</span>
+      @for (l of layouts; track l.name) {
+        <button hlmBtn size="sm" [variant]="layout() === l ? 'secondary' : 'ghost'" (click)="layout.set(l)">
+          {{ l.name }}
+        </button>
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button hlmBtn variant="outline" (click)="openFilters()">Open as a modal</button>
+      <hlm-popover #p="hlmPopover" align="start">
+        <button hlmBtn variant="outline" hlmPopoverTrigger>Open as a popover</button>
+        <div hlmPopoverContent class="p-4" [style.width.px]="layout().popover" *hlmPopoverPortal="let ctx">
+          <app-movement-filters
+            [accounts]="accounts"
+            [envelopes]="accountEnvelopes"
+            [categories]="categories"
+            [tags]="tags"
+            [filter]="filter()"
+            [layout]="layout().name"
+            (applied)="filter.set($event); p.close()"
+            (cancelled)="p.close()"
+          />
+        </div>
+      </hlm-popover>
+    </div>
+    <span class="type-caption">What Apply gives</span>
+    <pre class="rounded-md border border-border bg-card p-3 font-mono text-xs">{{ filter() | json }}</pre>
+  </section>
+</main>
+
+<ng-template #filtersModal>
+  <app-modal #m title="Filters" header="band" footer="band" [size]="layout().modal">
+    <app-movement-filters
+      #f
+      [accounts]="accounts"
+      [envelopes]="accountEnvelopes"
+      [categories]="categories"
+      [tags]="tags"
+      [filter]="filter()"
+      [layout]="layout().name"
+      [buttons]="false"
+      (applied)="filter.set($event); m.close()"
+    />
+    <div appModalFooter>
+      <button hlmBtn class="modal-btn mr-auto" (click)="f.clear()">Clear filters</button>
+      <button hlmBtn class="modal-btn" (click)="m.dismiss()">Cancel</button>
+      <button hlmBtn class="modal-btn-primary" [disabled]="!f.valid()" (click)="f.apply()">Apply</button>
+    </div>
+  </app-modal>
+</ng-template>

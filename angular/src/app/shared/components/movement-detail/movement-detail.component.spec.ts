@@ -16,7 +16,8 @@ import { MovementDetailComponent } from './movement-detail.component';
       [compounds]="compounds()"
       [tags]="tags()"
       [upcoming]="upcoming()"
-      [changed]="changed()"
+      (groupCreationRequested)="asked.push('create')"
+      (groupJoinRequested)="asked.push('join')"
     />
   `,
 })
@@ -25,7 +26,7 @@ class HostComponent {
   readonly compounds = input<CompoundMovementT[]>([]);
   readonly tags = input<TagT[]>([]);
   readonly upcoming = input(false);
-  readonly changed = input(false);
+  readonly asked: string[] = [];
   readonly envelopes = ENVELOPES;
   readonly categories = CATEGORIES;
 }
@@ -46,19 +47,18 @@ describe('MovementDetailComponent', () => {
     compounds: CompoundMovementT[] = [],
     tags: TagT[] = [],
     upcoming = false,
-    changed = false,
   ) => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentRef.setInput('movement', m);
     fixture.componentRef.setInput('compounds', compounds);
     fixture.componentRef.setInput('tags', tags);
     fixture.componentRef.setInput('upcoming', upcoming);
-    fixture.componentRef.setInput('changed', changed);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const button = (text: string) =>
       [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text));
-    return { el, button, refresh: () => fixture.detectChanges() };
+    const { asked } = fixture.componentInstance;
+    return { el, button, asked, refresh: () => fixture.detectChanges() };
   };
 
   it('asks to confirm a tentative movement in a banner, and to receive an upcoming one', () => {
@@ -71,16 +71,34 @@ describe('MovementDetailComponent', () => {
     expect(upcoming.button('Received')).toBeTruthy();
   });
 
-  it('says "Received with changes" once an upcoming movement was changed', () => {
-    expect(setup(movement({}), [], [], true, true).button('Received with changes')).toBeTruthy();
-  });
-
   it('mentions the anomaly only for an anomalous movement, and its group if it is too', () => {
     expect(setup(movement({})).el.textContent).not.toContain('anomalous');
     expect(setup(movement({ isAnomalous: true })).el.textContent).toContain('anomalous');
     expect(
       setup(movement({ parentId: 7, isAnomalous: true }), [group(true)]).el.textContent,
     ).toContain('So is its whole group');
+  });
+
+  it('offers to create a group or join one', () => {
+    const { button, asked } = setup(movement({}), [group(false)]);
+    button('Create group')!.click();
+    button('Add to existing group')!.click();
+    expect(asked).toEqual(['create', 'join']);
+    expect(setup(movement({})).button('Add to existing group')).toBeUndefined();
+  });
+
+  it("doesn't offer a group to one that can't be in one, or already is", () => {
+    const split = new Map([
+      [1, 500],
+      [2, 500],
+    ]);
+    const offers = (over: Partial<MovementT>, upcoming = false) =>
+      !!setup(movement(over), [group(false)], [], upcoming).button('Create group');
+    expect(offers({ envelopeIdMap: split })).toBe(false);
+    expect(offers({ templateId: 1 })).toBe(false);
+    expect(offers({ isTentative: true })).toBe(false);
+    expect(offers({ parentId: 7 })).toBe(false);
+    expect(offers({}, true)).toBe(false);
   });
 
   it('lists the envelopes only when there are several', () => {

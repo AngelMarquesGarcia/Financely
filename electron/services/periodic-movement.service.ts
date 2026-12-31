@@ -1,4 +1,4 @@
-import { PeriodicMovementT, TagT, YearMonth } from '@shared/types';
+import { PeriodicMovementT, PeriodicStartT, TagT, YearMonth } from '@shared/types';
 import {
   compareYearMonth,
   nextYearMonth,
@@ -14,6 +14,7 @@ import {
   checkInteger,
   checkText,
   checkYearMonth,
+  detailValue,
   duplicate,
   existing,
   referenceInvalid,
@@ -25,6 +26,7 @@ import { accountRepository } from '../repository/account-repository.service';
 import { categoryRepository } from '../repository/category-repository.service';
 import { dateToISO } from '../repository/date-utils';
 import { checkAllocations, checkNotBeforeStarts, movementService } from './movement.service';
+import { periodSummaryService } from './period-summary.service';
 
 /** Fields the caller supplies on create; the rest (id, active, start anchor, cursor) are managed. */
 type NewPeriodicTemplate = Omit<
@@ -54,10 +56,20 @@ function checkFields(t: NewPeriodicTemplate, id: number | null): void {
   checkAllocations(t.envelopeIdMap, t.accountId, t.quantityCents, id, ENTITY);
 }
 
+/** A valid month, not after this one: the cursor could otherwise fall behind the start. */
+function checkStartMonth(month: YearMonth): void {
+  checkYearMonth(month, ENTITY, 'startMonth');
+  if (compareYearMonth(month, yearMonthOf(new Date())) <= 0) return;
+  throw new AppError(AppErrorCode.FIELD_INVALID, {
+    details: [{ entity: ENTITY, field: 'startMonth', value: detailValue(JSON.stringify(month)) }],
+    reason: 'this month or an earlier one',
+  });
+}
+
 /** The managed fields an update carries: active, the start month and the cursor. */
 function checkSchedule(t: PeriodicMovementT): void {
   checkBoolean(t.active, ENTITY, 'active');
-  checkYearMonth(t.startMonth, ENTITY, 'startMonth');
+  checkStartMonth(t.startMonth);
   checkYearMonth(t.lastCreatedMonth, ENTITY, 'lastCreatedMonth', { optional: true });
 }
 
@@ -79,12 +91,35 @@ function checkNameFree(name: string, id: number | null): void {
 }
 
 export class PeriodicMovementService {
-  create(fields: NewPeriodicTemplate, tagIds: number[] = []): number | bigint {
+  /**
+   * Without `start`, it starts this month, and its first instance comes as any other (`generateDue`).
+   * Starting in a past month, its instances up to today are created too, confirmed. It's refused
+   * (`MOVEMENT_TENTATIVE_NOT_LAST`) if the account has a tentative movement in a month before the last
+   * of them, unless `start.asTentative`: then the ones from that month on are tentative.
+   */
+  create(
+    fields: NewPeriodicTemplate,
+    tagIds: number[] = [],
+    start?: PeriodicStartT,
+  ): number | bigint {
     checkFields(fields, null);
     const name = fields.name.trim();
     checkNameFree(name, null);
-    const startMonth = yearMonthOf(new Date());
+    const now = new Date();
+    const startMonth = start ? start.month : yearMonthOf(now);
+    checkStartMonth(startMonth);
+    const asTentative = start?.asTentative ?? false;
+    checkBoolean(asTentative, ENTITY, 'asTentative');
     checkFirstInstance(fields, startMonth);
+    const startsInThePast = compareYearMonth(startMonth, yearMonthOf(now)) < 0;
+    // Each instance checks it again: refusing here is what leaves nothing written.
+    if (startsInThePast && !asTentative) {
+      movementService.assertNoEarlierTentative(
+        fields.accountId,
+        this.lastDue(fields.dayOfMonth),
+        null,
+      );
+    }
     const id = periodicMovementRepository.insert({
       ...fields,
       name,
@@ -93,7 +128,33 @@ export class PeriodicMovementService {
       lastCreatedMonth: null,
     });
     periodicMovementRepository.setTags(Number(id), tagIds);
+    if (startsInThePast) {
+      const from = asTentative ? this.firstTentativeMonth(fields.accountId) : null;
+      this.generateDue(
+        this.getOrThrow(Number(id)),
+        (month) => from != null && compareYearMonth(month, from) >= 0,
+      );
+    }
     return id;
+  }
+
+  /** The month of the account's first tentative movement up to this month, if any. */
+  private firstTentativeMonth(accountId: number): YearMonth | null {
+    const { year, month } = nextYearMonth(yearMonthOf(new Date()));
+    const nextMonth = dateToISO(new Date(year, month, 1));
+    const first = movementRepository.firstTentativeBefore(accountId, nextMonth, null);
+    if (first == undefined) return null;
+    const [y, m] = first.date.split('-').map(Number);
+    return { year: y, month: m - 1 };
+  }
+
+  /** The date of the last instance due by now: this month's, or last month's if its day hasn't come. */
+  private lastDue(dayOfMonth: number): Date {
+    const now = new Date();
+    const inMonth = ({ year, month }: YearMonth): Date =>
+      new Date(year, month, Math.min(dayOfMonth, new Date(year, month + 1, 0).getDate()));
+    const thisMonths = inMonth(yearMonthOf(now));
+    return now < thisMonths ? inMonth(previousYearMonth(yearMonthOf(now))) : thisMonths;
   }
 
   getAll(): PeriodicMovementT[] {
@@ -172,9 +233,13 @@ export class PeriodicMovementService {
   /**
    * Generates every overdue instance for one template, walking the cursor forward. Past months are
    * always generated; the current month only once `today >= expectedDate`. Future months never.
-   * Each instance is tentative and advances the cursor. Returns the number created.
+   * Each instance advances the cursor. They're tentative, except those of a start in the past
+   * (`create`), which says it for each month. Returns the number created.
    */
-  private generateDue(t: PeriodicMovementT): number {
+  private generateDue(
+    t: PeriodicMovementT,
+    isTentative: (month: YearMonth) => boolean = () => true,
+  ): number {
     const template = PeriodicMovement.from(t);
     const now = new Date();
     const current = yearMonthOf(now);
@@ -184,7 +249,10 @@ export class PeriodicMovementService {
     while (compareYearMonth(ym, current) <= 0) {
       const date = template.expectedDate(ym.year, ym.month);
       if (compareYearMonth(ym, current) === 0 && now < date) break; // current month not due yet
-      this.instantiate(template, date, true);
+      // Reading the summaries recalculates them: a month created while the one before still has
+      // changes nobody has read would get a wrong balance (KI-1).
+      periodSummaryService.getAll();
+      this.instantiate(template, date, isTentative(ym));
       periodicMovementRepository.setCursor(t.id, ym);
       count++;
       ym = nextYearMonth(ym);

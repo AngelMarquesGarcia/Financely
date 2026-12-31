@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 Afterwards this conversation is gone for practical purposes: whatever isn't in the docs, the commits or the report is lost.
 
-**It's the last thing in the conversation.** The user shouldn't have to write anything after it, unless the task is reopened later. So the report comes only once nothing is open, and it's final: it's never edited afterwards.
+**It's the last thing in the conversation.** The user shouldn't have to write anything after it, unless the task is reopened later. So the report comes only once nothing is open, and it's final: it isn't edited afterwards, except by the task's next part (step 5).
 
 - **Something is open** (something left of the task without a decision, a failing check, a commit not answered): say so explicitly, first thing in the answer (**"Can't close yet"** and the list), ask what's needed, and stop. Don't write the report. When the user answers, go on from there.
 - **Nothing is open:** do every step and finish as in step 6.
@@ -47,7 +47,7 @@ Add an entry at the end of `docs/tracking/change_history.md`, following its head
 
 Don't run prettier on this file: it would reformat old entries.
 
-Show the entry to the user before committing.
+Show the entry to the user before committing, with the date it's under.
 
 ## 4. Commit
 
@@ -56,6 +56,8 @@ The change history entry goes in it, so it's always written first. Offer it, and
 ## 5. Report
 
 Only with everything above closed. Write it once, complete: nothing in it may be waiting for an answer.
+
+**One report per task.** If the task has parts and there's already a report that hasn't been reviewed, add this part's at its end, under `# Part n: <name>`, instead of creating another file. Correct in the earlier ones only what this part settled.
 
 `docs/temp/report-<task>.md`, for a reader who wasn't here:
 

@@ -964,3 +964,107 @@ Antes de la biblioteca de componentes, que habrá que probar con datos, se renue
 - **Backend en el navegador** (`npm run start:browser`, puerto 4300): se descarta mantener una copia escrita a mano, que tendría que repetir las reglas y los cálculos y seguir cada cambio. En su lugar se ejecuta el backend real sobre Node, sustituyendo solo lo que aporta Electron, y el `preload.ts` real en la página. La base de datos es temporal y nueva en cada arranque, así que no puede tocar la del usuario. Cómo funciona y en qué se diferencia de la app: [stand-in-backend.md](../functional/shared/stand-in-backend.md).
 - **Encontrado por el camino:** el error de prueba «Database rule» dependía de que solo hubiera una cuenta; corregido. `start:sandbox` ya crea su carpeta si no existe (`KI-29`).
 - **Revisión:** la hace la sesión orquestadora, en el navegador con el backend nuevo. Corregido: generar los datos de ejemplo sobre una base de datos con otros datos los mezclaba y cambiaba el presupuesto del sobre por defecto; ahora se rechaza. La decisión de usar el backend real queda en `DEC-46`. En el flujo de trabajo, `/close` espera a que no quede nada abierto, y el informe es definitivo.
+
+---
+
+## 28/12/2026
+
+### Biblioteca de componentes, parte 1: selectores y filtros
+
+Primera de las cinco partes de la biblioteca de componentes, que se construye a partir de los dibujos del usuario antes de hacer páginas nuevas. Cada pieza se revisa con él, se prueba en varias versiones en `/test/selectors` y se queda la que elige. Rama `feature/component-library`.
+
+- **Selector de mes:** «August 2026», con flechas opcionales, sobre el de spartan. Se descarta la forma corta («August '26»). El de spartan se abría en los años y se vaciaba al pulsar el mes elegido: ahora se abre en los meses y lo conserva.
+- **Selector en el que se escribe:** filtra las opciones mientras se escribe en el propio campo, y muestra seis además de las fijas. El número es una constante, porque puede acabar siendo una preferencia. Se descarta escribir en un cuadro dentro de la lista.
+- **Selector múltiple** (sobres, categorías o etiquetas): lo elegido se ve debajo, en fichas que se tachan al pasar el ratón y se quitan al pulsarlas. Se compararon con las de spartan, que van dentro del campo, y con otras dos formas de avisar de que se quitan (una × y el color rojo). «All» significa no filtrar. La ficha es la de las etiquetas, que ahora admite cualquier nombre y color.
+- **Panel de filtros:** dos disposiciones, una ancha en tres filas y otra en una columna con desplazamiento, que era la idea original del usuario. Se descarta una intermedia de dos columnas. La columna tiene secciones que se pliegan, con el desplegable de spartan que ya se usaba en el detalle de movimiento; una sección plegada dice cuántos filtros tiene, para que nada filtre sin que se vea. El panel no sabe si está en un modal o en un popover: avisa al aplicar y al cancelar, y lo cierra quien lo abrió. Se añade un rango de importe, que no estaba en el dibujo.
+- **Fechas por meses:** el filtro va de mes a mes, no de día a día, porque los días de los movimientos no siempre son fiables y los meses sí.
+- **Backend:** `MovementFilter` admite varios sobres y varias categorías. En el resumen, un movimiento dividido cuenta la suma de lo que va a los sobres filtrados, y una sola vez. El texto se compara sin distinguir mayúsculas ni tildes, también en «exacto», que hasta ahora las distinguía. `getAll` devuelve los movimientos en un orden fijo: antes dependía del índice que usara SQLite, y el filtro nuevo lo cambiaba.
+- **Encontrado por el camino:** en el combobox de spartan, Intro podía elegir una opción que ya no estaba a la vista, un segundo Intro quitaba lo recién añadido, y Escape con la lista cerrada vaciaba el campo. Corregido en los componentes propios y explicado en [selectors.md](../functional/frontend/selectors.md). Quedan anotados que un popover no se encoge si no cabe en la ventana y que el resumen de un filtro redondea a meses completos.
+
+---
+
+## 29/12/2026
+
+### Biblioteca de componentes, parte 2: movimientos
+
+Las listas y el detalle ya estaban hechos y se dejan como están. Lo nuevo es el formulario para crear y editar movimientos, y lo que le faltaba al backend para guardarlo de una vez. Nada está conectado aún a una página: se prueba en `/test/movement` y `/test/movement-form`.
+
+- **Tarjeta de movimiento:** la fila de la lista estrecha pasa a ser un componente propio, y la lista se compone de ellas. Las filas de las dos listas y la tarjeta abren su movimiento.
+- **Movimientos divididos:** siguen siendo una sola fila. Si la lista es solo de algunos sobres, se ve únicamente la parte que va a ellos, con «+2» para indicar que está en otros dos. Se descartan un icono y mostrar también el importe completo.
+- **Formulario:** se comparó con las etiquetas encima de los campos y al lado, ancho y estrecho. La idea original del usuario era que los textos del detalle se convirtieran en campos, lo que encajaba mejor con las etiquetas al lado; al ver el detalle transformarse en cada versión, eligió ponerlas encima, porque es más estrecho y se parece a los demás formularios. El tipo (gasto o ingreso) y el signo del importe van siempre juntos: cambiar uno cambia el otro. Un reparto que no cuadra dice cuánto falta o sobra. Crear un grupo desde aquí se deja para la parte de los grupos.
+- **Del detalle al formulario:** un modal no puede abrir otro, así que uno sustituye al otro en la misma ventana. Cancelar, la × y Escape vuelven al detalle; pulsar fuera lo cierra todo. Si hay cambios, se pregunta antes.
+- **Provisionales:** guardar los cambios de uno también lo confirma, y el formulario lo avisa. Eran dos llamadas que podían quedarse a medias; ahora es una (`KI-27`), que por dentro llama a la de confirmar para que siga siendo la única forma de hacerlo.
+- **Próximos:** al principio, los cambios volvían al detalle y se recibía desde ahí. No quedaba claro si editarlo ya lo creaba, así que ahora guardarlo lo crea, tras confirmar el importe, la fecha y los sobres. Si aún no ha llegado su día, la fecha empieza en hoy.
+- **Backend:** las etiquetas se guardan con el movimiento, en la misma llamada. Los nombres sugeridos son solo los de la cuenta, sin distinguir mayúsculas ni tildes, con los más usados primero: así los gastos que se repiten sin ser periódicos, como la compra, acaban con el mismo nombre. Se cuentan en cada búsqueda, sin guardar nada: unos 2 ms con 2.000 movimientos y 90 ms con 100.000.
+- **Encontrado por el camino:** las filas de la tabla no mostraban dónde estaba el foco del teclado, la flecha de los selectores era una parada más del tabulador y escribir en el campo de fecha añadía texto en vez de sustituirlo. Corregido.
+
+### Biblioteca de componentes, parte 3: movimientos periódicos
+
+El detalle con un calendario del año, el formulario para crear y editar, y lo que necesitaban del backend. Como en las partes anteriores, nada está conectado aún a una página: se prueba en `/test/periodic-movement`.
+
+- **Calendario del año:** cada mes dice si el movimiento llegó, si está por confirmar, si no lo hubo o si aún no toca, y al pulsarlo se abre. Se eligió ponerlo al lado de los datos, en cajas y sin leyenda, frente a debajo o con el fondo teñido. Para los meses con varios se probaron el morado, el verde con el número y el doble tick: se queda el doble tick verde con el número.
+- **Mes de un movimiento:** el calendario se guía por la fecha. Si se pasa el de junio al 1 de julio, junio aparece sin movimiento y julio con dos. Se acepta por ahora; queda anotado si debería impedirse.
+- **Detalle:** se puede pausar, reactivar, editar y borrar. Borrar está siempre a la vista, desactivado mientras tenga movimientos y con un tooltip que dice por qué. Al cerrar un movimiento abierto desde el calendario se vuelve al periódico, en la misma ventana, igual que el formulario vuelve al detalle.
+- **Empezar en el pasado:** se puede elegir un mes de inicio anterior, y los movimientos hasta hoy se crean ya confirmados; el formulario avisa antes de cuántos y entre qué fechas. Si un movimiento provisional anterior de la cuenta lo impide, se pregunta si crearlos todos como provisionales o no crear nada. El mes de inicio no puede ser futuro ni cambiarse después: al editar solo se muestra.
+- **Backend:** los movimientos se pueden filtrar por periódico y por grupo. El inicio en el pasado usa el mismo código que pone la app al día al arrancar, que ahora lee los resúmenes antes de cada mes, así que ya no provoca uno de los errores conocidos de los saldos (`KI-1`). El arreglo se hizo porque era sencillo: los resúmenes se van a rehacer.
+- **Campos compartidos:** el importe y el reparto entre sobres salen del formulario de movimientos a componentes propios, que usan los dos formularios.
+- **Fuera de esta parte:** la lista completa de periódicos se hará con la página que la contenga, y el formulario no avisa de un nombre repetido hasta que el backend lo rechaza al guardar (queda como error conocido).
+
+### Modales unos sobre otros y selector de movimientos
+
+En una sesión aparte, en paralelo a la parte 4 (grupos), que necesita las dos cosas: el formulario de un grupo tiene que abrir otra ventana para elegir sus movimientos.
+
+- **Modales apilados:** hasta ahora solo podía haber uno abierto, y abrir otro daba un error. Era una regla propia, para no tener que llevar la cuenta de varios, pero spartan ya los apila. Ahora uno se abre sobre otro y solo se puede cerrar el de arriba; intentar cerrar uno tapado desde el código da un error. Al cambiar de página se cierran todos, preguntando una sola vez si alguno tiene cambios. La decisión queda en `DEC-47`. Los detalles que se convierten en su formulario siguen haciéndolo en la misma ventana.
+- **Selector de movimientos:** los filtros a la izquierda y los movimientos que los cumplen a la derecha. Para elegir uno, al pulsarlo se cierra; para elegir varios, cada pulsación lo selecciona o lo quita, y lo seleccionado se ve en su propia lista aunque el filtro ya no lo incluya. Muestra los 30 más recientes, en vez de una lista sin fin: para el resto están los filtros.
+- **Dónde va lo seleccionado:** se probaron cuatro sitios, dentro de la columna de la lista o en una fila propia, y encima o debajo. El usuario eligió la columna, debajo.
+- **Qué se puede elegir** lo decide quien lo abre: el selector muestra lo que recibe y devuelve lo seleccionado.
+- **Ver el detalle desde el selector:** no se puede por ahora, porque pulsar ya selecciona. Se descartó el doble clic: habría que retrasar cada pulsación para distinguirlos, y no tiene equivalente con el teclado.
+- **Color de lo seleccionado:** el de información, suave y con una barra a la izquierda. Más fuerte, los importes se leían mal.
+
+### Biblioteca de componentes, parte 4: grupos
+
+El detalle de un grupo (movimiento compuesto), el formulario para crearlo y editarlo, y el selector para añadir un movimiento a uno que ya existe. Nada está conectado aún a una página: se prueba en `/test/group`. En pantalla se llama «grupo», que se entiende mejor; en el código y la documentación sigue siendo «compound».
+
+- **Detalle:** se comparó la tabla de movimientos con la lista estrecha al lado de los datos, y los sobres en fichas o como texto. Se quedan la tabla y las fichas. Un movimiento se abre en la misma ventana y al cerrarlo se vuelve al grupo. Borrar pregunta si se borran también los movimientos, sin marcar; la especificación decía marcado.
+- **Formulario:** añade al dibujo las notas y «cancelable». Los movimientos se eligen con el selector de la sesión anterior o se crean con su propio formulario, que se abren encima. Los creados ahí no existen hasta que se guarda el grupo, y el formulario lo avisa: al salir se puede perderlos, guardarlos sueltos o volver.
+- **Mes en que cuenta:** el formulario solo ofrece los meses de sus movimientos, o ninguno. El backend sigue aceptando cualquiera. Si al quitar un movimiento el mes elegido se queda sin ninguno, pasa al más temprano y se avisa.
+- **Guardar una edición:** los datos del grupo y sus movimientos iban en llamadas distintas, y si fallaba una quedaba a medias. Ahora es una sola (`compound:saveEdit`), todo o nada. `compound:update` sigue siendo solo para los datos propios del grupo, y hay llamadas para añadir, crear o quitar varios movimientos a la vez. Los creados en un grupo ya pueden llevar etiquetas.
+- **Desde un movimiento:** su detalle tiene dos enlaces, «Create group» y «Add to existing group». Al usuario no le convencen del todo; se dejan para probarlos.
+- **Selector de grupos:** una lista con búsqueda por nombre, sin más filtros por ahora. Para ver qué hay en cada grupo se probaron tres formas: al lado de la lista, al pasar el ratón y en una confirmación. El usuario eligió la primera, que mantiene las dos columnas del selector de movimientos.
+- **Anual y cada mes:** al hacer el formulario se vio que «sin mes» no hacía lo que se pretendía. La idea era que un grupo sin mes, como unas vacaciones, perteneciera al año: que no contara en ningún resumen mensual y se viera en gris. Lo que hacía era contar cada movimiento en su mes, que también es válido. Ahora son dos opciones distintas, «Yearly» y «Each month» (el nombre «No month» confundía), y el formulario explica debajo la que está elegida. Se guarda en una columna nueva (`is_yearly`). Los resúmenes anuales, donde contarían los primeros, quedan entre los próximos pasos.
+- **Encontrado por el camino:** al deshacerse un grupo cancelable por quitarle un movimiento, no se actualizaba el resumen de su sobre. Corregido. Al borrar un movimiento pasa algo parecido, pero se deja para cuando se rehagan los resúmenes.
+
+## 30/12/2026
+
+### Biblioteca de componentes, parte 5: resúmenes
+
+Las tarjetas de cifras que faltaban, el resumen de un mes y el de unos movimientos cualesquiera. Con esto termina la biblioteca. Nada está conectado aún a una página: se prueba en `/test/summaries` y `/test/dashboard-cards`.
+
+- **Tarjetas de cifras:** a la grande del panel se añaden una sencilla (en una o dos líneas, lisa o con fondo) y una que se despliega. Se quedan todas las variantes como opciones, para elegir al diseñar las páginas; las que no se usen se borrarán entonces. La franja de color es recta y su color lo decide quien la usa.
+- **Tabla de sobres:** puede llevar una fila con el total, siempre visible abajo. Es la vista de varios sobres que estaba dibujada, así que no se ha hecho otra.
+- **Resumen básico:** entradas, salidas y total, con sus medias. El título sale de los filtros: el único que haya («Groceries, May – Dec 2026») o «search results» si hay varios, y al pulsarlo se ven todos.
+- **Resumen del mes:** se compararon cinco versiones y se quedan dos. En la lista, el flujo de caja, el presupuesto y las transferencias se abren por separado; al abrirse, el resultado pasa a la lista y se ve cuántos movimientos hay de cada tipo. En columnas se ve todo a la vez, y la cabecera tiene el saldo inicial, el cambio y el final. Se descartaron la primera versión dibujada, que era la lista abierta, y las hechas con tablas, que repetían las columnas en más espacio.
+- **Presupuesto:** lo que queda va en verde si no se ha superado y en rojo si sí; lo gastado, en el color del texto, porque en verde repetía el importe que ya sale en rojo en el flujo de caja. El saldo restante, que estaba en el dibujo, se quitó por estar ya en la cabecera.
+- **Decimales:** cada resumen los puede mostrar o no; sin ellos, el importe completo se ve al pasar el ratón.
+- **Backend:** de las transferencias solo se guardaba el neto, sin que constara el motivo. Ahora el resumen guarda las mismas cifras que de los movimientos, y también cuántos de unos y otras son entradas. Las tablas cambian, así que hay que volver a crear la base de datos.
+- **Encontrado por el camino:** el resumen de una búsqueda sin fechas solo cubre el mes actual, mientras que la lista muestra todo. Queda anotado para resolverlo antes de conectarlo.
+
+## 31/12/2026
+
+### Los movimientos anómalos y el presupuesto
+
+Al cerrar la parte 5 se vio que el presupuesto contaba los gastos anómalos, tanto en el resumen nuevo como en el panel, en contra de `DEC-29`.
+
+- **Lo que se pensó:** el usuario propuso primero que contaran, y que al marcar un movimiento como anómalo se ofreciera una transferencia desde el sobre por defecto para compensarlo. Sin un campo que los uniera, había que buscarla al desmarcarlo, y también al borrar o editar el movimiento. La alternativa, que los asumiera el sobre por defecto, cambiaba su saldo por movimientos que no son suyos. Se descarta esta última, y la transferencia queda como idea para más adelante.
+- **La conclusión:** `DEC-29` tenía razón. Una compra grande sale de los ahorros y no dice nada de cómo va el mes, así que por defecto no gasta presupuesto; pero ha ocurrido, así que el usuario puede incluirla. Al saldo de su sobre le afecta siempre, y si se queda corto, el usuario hace la transferencia que quiera.
+- **Lo que cambia:** en el resumen del mes, la casilla afecta también al presupuesto, está marcada al principio y dice cuántos hay («Exclude 1 anomalous movement»). El presupuesto del panel tampoco los cuenta.
+
+### Revisión de la biblioteca de componentes
+
+La sesión orquestadora revisa las cinco partes y el selector de movimientos juntas, en vez de una a una.
+
+- **Corregido:** al crear un periódico que empieza en el pasado, si un movimiento provisional anterior impedía crear los suyos confirmados, la app ofrecía crearlos todos como provisionales. Los de meses anteriores quedaban antes de otros ya confirmados, y desde entonces no se podía añadir ninguno confirmado en esos meses. Ahora solo son provisionales los que van desde el mes de ese primer provisional; los anteriores se crean confirmados.
+- **Comprobar los saldos con cambios al azar:** un test nuevo hace cambios al azar y, tras cada uno, compara cada resumen con la suma de sus movimientos. Encontró que mover un movimiento a un mes sin resumen, o un ingreso a cualquier otro mes, también provoca uno de los errores conocidos (`KI-1`). Nació como prueba de usar y tirar durante la revisión, y el usuario pidió dejarlo con los demás. Lo que hoy falla queda fuera de la prueba normal, en otra que espera ese fallo y avisará cuando se arregle al rehacer los resúmenes.
+- **Decisiones:** quedan recogidas de `DEC-48` a `DEC-54`, y se amplía `DEC-29`. Los grupos anuales, la más importante, en `DEC-48`.
+- **Orden:** los resúmenes por periodo pasan a ser lo siguiente, porque el usuario ya está pensando en cómo deberían funcionar. Después, una necesidad nueva: grupos de un solo movimiento para el dinero que le deben, como una compra hecha para un familiar que aún no la ha pagado.
+- **Forma de trabajar:** lo que el usuario pide apuntar en una sesión de trabajo va a su `current-work.md`, y cada tarea tiene un solo informe aunque se haga por partes. También se añaden a los skills varios pasos que faltaban, como buscar en las decisiones antes de programar un cálculo, que habría evitado el error del presupuesto.

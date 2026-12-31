@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, jest } from '@jest/globals';
+import { describe, it, expect, afterEach, beforeAll, beforeEach, jest } from '@jest/globals';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -18,6 +18,8 @@ import { DatabaseService } from '../../repository/database.service';
 import { resetTestDb } from '../helpers/reset-db';
 import { periodicMovementService } from '../../services/periodic-movement.service';
 import { periodicMovementRepository } from '../../repository/periodic-movement-repository.service';
+import { movementService } from '../../services/movement.service';
+import { periodSummaryService } from '../../services/period-summary.service';
 import { movementRepository } from '../../repository/movement-repository.service';
 import { tagRepository } from '../../repository/tag-repository.service';
 import { PeriodicMovement } from '@shared/domain';
@@ -605,5 +607,191 @@ describe('PeriodicMovement — the database (raw writes)', () => {
     expect(() =>
       periodicMovementRepository.insert({ ...fields, envelopeIdMap: new Map() }),
     ).toThrow('FIELD_REQUIRED PeriodicMovement.envelopeIdMap');
+  });
+});
+
+describe('Movements of a periodic movement (MovementFilter.templateIds)', () => {
+  it("lists only its instances, and any of several's", () => {
+    const create = (name: string) => Number(periodicMovementService.create(baseFields({ name })));
+    const [gas, water] = [create('Gas'), create('Water')];
+    const instance = (id: number) =>
+      Number(periodicMovementService.createAdditionalInstance(id, new Date()));
+    const [g1, g2, w1] = [instance(gas), instance(gas), instance(water)];
+    const listed = (templateIds: number[]) =>
+      movementService.getAll({ templateIds }).map((m) => m.id);
+    expect(listed([gas])).toEqual([g1, g2]);
+    expect(listed([gas, water])).toEqual([g1, g2, w1]);
+    expect(listed([])).toEqual([]);
+  });
+});
+
+describe('A start in the past', () => {
+  beforeEach(() => {
+    resetTestDb();
+    jest.useFakeTimers({ now: new Date(2026, 5, 15), doNotFake: ['nextTick', 'setImmediate'] });
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const MARCH = { year: 2026, month: 2 };
+  const instances = (id: number) =>
+    movementRepository
+      .getByTemplate(id)
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
+      .map((m) => [m.date.getMonth(), m.date.getDate(), m.isTentative]);
+  /** A movement of 1 €, of no periodic movement. */
+  const other = (
+    month: number,
+    isTentative: boolean,
+    over: Partial<ReturnType<typeof ids>> = {},
+  ) => {
+    const { accountId, categoryId, envelopeId } = { ...ids(), ...over };
+    const date = new Date(2026, month, 5);
+    const split = new Map([[envelopeId, 100]]);
+    // The last ones: no notes, not anomalous, of no periodic movement.
+    return Number(
+      movementService.create(
+        ...([accountId, 'Other', null, 100, false, date, categoryId, split] as const),
+        ...([null, false, null, isTentative] as const),
+      ),
+    );
+  };
+
+  it("creates its instances confirmed, this month's too once its day has come", () => {
+    const { tagId } = ids();
+    const id = Number(
+      periodicMovementService.create(baseFields({ day: 15 }), [tagId], { month: MARCH }),
+    );
+    expect(instances(id)).toEqual([
+      [2, 15, false],
+      [3, 15, false],
+      [4, 15, false],
+      [5, 15, false],
+    ]);
+    const t = periodicMovementService.getById(id)!;
+    expect([t.startMonth, t.lastCreatedMonth]).toEqual([MARCH, { year: 2026, month: 5 }]);
+    const [first] = movementRepository.getByTemplate(id);
+    expect(tagRepository.getTagsForMovement(first.id).map((tag) => tag.id)).toEqual([tagId]);
+    periodicMovementService.generateDueForAll();
+    expect(instances(id)).toHaveLength(4);
+  });
+
+  it("leaves this month's for later if its day hasn't come, and uses a short month's last day", () => {
+    const id = Number(
+      periodicMovementService.create(baseFields({ day: 31 }), [], { month: MARCH }),
+    );
+    expect(instances(id)).toEqual([
+      [2, 31, false],
+      [3, 30, false],
+      [4, 31, false],
+    ]);
+    jest.setSystemTime(new Date(2026, 5, 30));
+    periodicMovementService.generateDueForAll();
+    expect(instances(id)[3]).toEqual([5, 30, true]);
+  });
+
+  it('creates nothing at once if it starts this month', () => {
+    const june = { year: 2026, month: 5 };
+    const id = Number(periodicMovementService.create(baseFields({ day: 1 }), [], { month: june }));
+    expect(instances(id)).toEqual([]);
+    periodicMovementService.generateDueForAll();
+    expect(instances(id)).toEqual([[5, 1, true]]);
+  });
+
+  it('is refused whole by an earlier tentative movement, unless asked for tentative ones', () => {
+    const waiting = other(3, true);
+    const stored = () => [periodicMovementService.getAll(), movementService.getAll()];
+    const before = stored();
+    const create = (asTentative?: boolean) =>
+      periodicMovementService.create(baseFields(), [], { month: MARCH, asTentative });
+    expect(() => create()).toThrow(
+      `MOVEMENT_TENTATIVE_NOT_LAST Movement.date="2026-06-10", Movement.id=${waiting}`,
+    );
+    expect(stored()).toEqual(before);
+
+    expect(instances(Number(create(true)))).toEqual([
+      [2, 10, false],
+      [3, 10, true],
+      [4, 10, true],
+      [5, 10, true],
+    ]);
+  });
+
+  it('creates tentative ones only from the first tentative month on, so the others still take confirmed ones', () => {
+    other(3, false);
+    other(4, false);
+    other(4, true);
+    const id = Number(
+      periodicMovementService.create(baseFields(), [], { month: MARCH, asTentative: true }),
+    );
+    expect(instances(id)).toEqual([
+      [2, 10, false],
+      [3, 10, false],
+      [4, 10, true],
+      [5, 10, true],
+    ]);
+    expect(() => other(4, false)).not.toThrow();
+  });
+
+  it("isn't refused by a tentative movement in the last month it creates", () => {
+    other(5, true);
+    const id = Number(periodicMovementService.create(baseFields(), [], { month: MARCH }));
+    expect(instances(id)).toHaveLength(4);
+  });
+
+  it("isn't allowed in a later month, on create or update, nor by the database", () => {
+    const july = { year: 2026, month: 6 };
+    const refused =
+      'FIELD_INVALID PeriodicMovement.startMonth="{\\"year\\":2026,\\"month\\":6}" (this month or an earlier one)';
+    expect(() => periodicMovementService.create(baseFields(), [], { month: july })).toThrow(
+      refused,
+    );
+    const id = Number(periodicMovementService.create(baseFields()));
+    const t = periodicMovementService.getById(id)!;
+    expect(() => periodicMovementService.update({ ...t, startMonth: july })).toThrow(refused);
+    // SQLite's clock is the real one, so a year that is later in both.
+    expect(
+      refusal(() =>
+        run(
+          'UPDATE periodic_movements SET start_year = ?, start_month = ? WHERE id = ?',
+          2126,
+          0,
+          id,
+        ),
+      ),
+    ).toEqual({
+      code: AppErrorCode.FIELD_INVALID,
+      details: [{ entity: 'PeriodicMovement', field: 'startMonth' }],
+    });
+  });
+
+  it('is checked against the account and its envelopes', () => {
+    const accountId = createAccount('New', undefined, 0, new Date(2026, 2, 11));
+    const { id: envelopeId } = DatabaseService.getInstance()
+      .db.prepare('SELECT id FROM envelopes WHERE account_id = ?')
+      .get(accountId) as { id: number };
+    const create = (month: YearMonth) =>
+      periodicMovementService.create(baseFields({ accountId, envelopeId }), [], { month });
+    expect(() => create(MARCH)).toThrow('DATE_BEFORE_START PeriodicMovement.startMonth');
+    expect(instances(Number(create({ year: 2026, month: 3 })))).toHaveLength(3);
+  });
+
+  it.each([false, true])('gets the balances right over several months (tentative: %s)', (asT) => {
+    const accountId = createAccount('Balances');
+    const { id: envelopeId } = DatabaseService.getInstance()
+      .db.prepare('SELECT id FROM envelopes WHERE account_id = ?')
+      .get(accountId) as { id: number };
+    // March already has a movement: creating another leaves changes in it that April has to count (KI-1).
+    other(2, asT, { accountId, envelopeId });
+    periodSummaryService.getAll();
+    periodicMovementService.create(baseFields({ accountId, envelopeId }), [], {
+      month: MARCH,
+      asTentative: asT,
+    });
+    const balances = periodSummaryService
+      .getAll()
+      .filter((p) => p.accountId === accountId && p.envelopeId === envelopeId)
+      .sort((a, b) => a.month - b.month)
+      .map((p) => p.endingBalanceCents);
+    expect(balances).toEqual([-5100, -10100, -15100, -20100]);
   });
 });

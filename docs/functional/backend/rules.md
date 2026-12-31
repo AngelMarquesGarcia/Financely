@@ -173,8 +173,8 @@ One row, holding the app-wide defaults (`DEC-20`).
 - `accountId`: NOT NULL, → Account, FINAL.
 - `name`: NOT NULL, NOT EMPTY.
 - `isCancelable`: NOT NULL, boolean.
-- `ownerMonth`: optional, a `YearMonth` (year `≥ 1970`, month `0–11`; one field since 2026-12-07,
-  so it can't be half set).
+- `ownerMonth`: optional, `'yearly'` or a `YearMonth` (year `≥ 1970`, month `0–11`; one field since
+  2026-12-07, so it can't be half set, nor yearly and a month at once).
 - `isAnomalous`: NOT NULL, boolean.
 - `notes`: optional.
 
@@ -200,7 +200,9 @@ One row, holding the app-wide defaults (`DEC-20`).
 - `startMonth`: NOT NULL, a `YearMonth` (year `≥ 1970`, month `0–11`), `DATE_BEFORE_START` (its first instance: the start month on its
   `dayOfMonth`, clamped to the month's last day; not before its account's and envelopes' creation
   dates, 2026-12-07). Otherwise the generation would create an instance the movement's own
-  `DATE_BEFORE_START` refuses.
+  `DATE_BEFORE_START` refuses. Not after the current month (`FIELD_INVALID`, 2026-12-29): receiving or
+  skipping this month's instance would leave the cursor before the start. Once created, the user can't
+  change it: the form only shows it, though the backend allows it, since nothing breaks.
 - `lastCreatedMonth` (the cursor): optional, a `YearMonth` (year `≥ 1970`, month `0–11`).
 - `tags`: any number, each → Tag.
 
@@ -244,22 +246,27 @@ Never edited, only created and deleted: every field is FINAL.
 - `avgIncomeCents`: NOT NULL, whole cents, `≥ 0`.
 - `avgMovementAmountCents`: NOT NULL, whole cents, `≥ 0`.
 - `movementCount`: NOT NULL, integer, `≥ 0`.
+- `incomeCount`: NOT NULL, integer, between 0 and `movementCount`: the positive ones.
 - `endingBalanceCents`: NOT NULL, whole cents.
 - `netTransfersCents`: NOT NULL, whole cents.
+- `transfersInCents`, `transfersOutCents`, `avgTransferInCents`, `avgTransferOutCents`,
+  `avgTransferAmountCents`: NOT NULL, whole cents, `≥ 0`.
+- `transferCount`: NOT NULL, integer, `≥ 0`.
+- `transferInCount`: NOT NULL, integer, between 0 and `transferCount`: the incoming ones.
 - `budgetCents`: optional, whole cents, (new) `≥ 0`.
 - `maxSavingsCents`: optional, whole cents, (new) `≥ 0`.
 - `notes`: optional. The only field the user edits.
 - `dirtyState`: NOT NULL, one of `CLEAN`, `MODIFIED`, `DIRTY`.
 - `tentative`: NOT NULL, boolean.
 - `summaryWithoutAnomalies`, `summaryCompoundAdjusted`, `summaryCompoundAdjustedWithoutAnomalies`
-  (the statistics mirrors): optional; each holds the seven values from `cashFlowCents` to
-  `movementCount`, with the same rules.
+  (the statistics mirrors): optional; each holds the eight values from `cashFlowCents` to
+  `incomeCount`, with the same rules.
 
 **General:**
 
 - `UNIQUE(accountId, envelopeId, year, month)` (a null `envelopeId` counts as a value).
 - (new) `FIELDS_INCOMPLETE(envelopeId, envelopeName)`.
-- (new) `FIELDS_INCOMPLETE` for each mirror: stored as seven columns, all set or all null.
+- (new) `FIELDS_INCOMPLETE` for each mirror: stored as eight columns, all set or all null.
 - (new) `PERIODSUMMARY_ACCOUNT_LEVEL_INVALID(envelopeId, netTransfersCents, budgetCents,
 maxSavingsCents)`.
 - (proposed) Every account and envelope has a summary for every month from its creation date to the

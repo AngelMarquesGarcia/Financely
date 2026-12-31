@@ -20,8 +20,11 @@ import { defaultAccountId } from '../helpers/default-account';
 import { movementService } from '../../services/movement.service';
 import { movementRepository } from '../../repository/movement-repository.service';
 import { refusal, run } from '../helpers/refusal';
-import { Movement } from '@shared/domain';
+import { tagService } from '../../services/tag.service';
+import { periodSummaryService } from '../../services/period-summary.service';
+import { Movement, Period } from '@shared/domain';
 import { AppErrorCode } from '@shared/error-codes';
+import type { TextMatchCondition, TextMatchField } from '@shared/types';
 import { createAccount } from '../helpers/create';
 
 /** A single-envelope allocation `{ envelopeId → amount }` — the normal (non-split) case. */
@@ -331,43 +334,48 @@ describe('MovementService — validation and CRUD', () => {
 
   // ── suggestNames ───────────────────────────────────────────────────────────
 
-  it('suggestNames returns prefix-matching distinct names', () => {
-    const db = DatabaseService.getInstance().db;
-    const catId = Number(
-      (db.prepare('SELECT id FROM categories LIMIT 1').get() as { id: number }).id,
-    );
-    const envId = Number(
-      (db.prepare('SELECT id FROM envelopes LIMIT 1').get() as { id: number }).id,
-    );
-    movementService.create(
-      defaultAccountId(),
-      'Ahorramas',
-      null,
-      100,
-      false,
-      new Date('2024-03-01'),
-      catId,
-      one(envId, 100),
-      null,
-    );
-    movementService.create(
-      defaultAccountId(),
-      'Ahorro vivienda',
-      null,
-      100,
-      false,
-      new Date('2024-03-02'),
-      catId,
-      one(envId, 100),
-      null,
-    );
-    const results = movementService.suggestNames('Ahor');
-    expect(results).toEqual(expect.arrayContaining(['Ahorramas', 'Ahorro vivienda']));
+  it("suggestNames gives the account's names, the most used first, ignoring case and accents", () => {
+    const envOf = (accountId: number) =>
+      Number(
+        (
+          DatabaseService.getInstance()
+            .db.prepare('SELECT id FROM envelopes WHERE account_id = ?')
+            .get(accountId) as { id: number }
+        ).id,
+      );
+    const mine = defaultAccountId();
+    const other = Number(createAccount('Other'));
+    const add = (name: string, date: string, accountId = mine) =>
+      movementService.create(
+        accountId,
+        name,
+        null,
+        100,
+        false,
+        new Date(date),
+        1,
+        one(envOf(accountId), 100),
+        null,
+      );
+    add('Café Central', '2024-03-01');
+    add('Café Central', '2024-03-02');
+    add('A café', '2024-03-03');
+    add('Old cafe', '2024-01-01');
+    add('Groceries', '2024-03-04');
+    for (const day of ['05', '06', '07']) add('Café elsewhere', `2024-03-${day}`, other);
+
+    expect(movementService.suggestNames(' CAFE ', mine)).toEqual([
+      'Café Central',
+      'A café',
+      'Old cafe',
+    ]);
+    expect(movementService.suggestNames('cafe', mine, 1)).toEqual(['Café Central']);
+    expect(movementService.suggestNames('%', mine)).toEqual([]);
   });
 
-  it('suggestNames returns [] for empty prefix', () => {
-    expect(movementService.suggestNames('')).toEqual([]);
-    expect(movementService.suggestNames('   ')).toEqual([]);
+  it('suggestNames returns [] for an empty text', () => {
+    expect(movementService.suggestNames('', 1)).toEqual([]);
+    expect(movementService.suggestNames('   ', 1)).toEqual([]);
   });
 });
 
@@ -462,10 +470,77 @@ describe('MovementService — split across envelopes (CU3)', () => {
 
   it('returns the split under each envelope with its partial amount', () => {
     const { id, envId, envId2 } = splitId();
-    const inEnv1 = movementService.getAll({ envelopeId: envId });
-    const inEnv2 = movementService.getAll({ envelopeId: envId2 });
+    const inEnv1 = movementService.getAll({ envelopeIds: [envId] });
+    const inEnv2 = movementService.getAll({ envelopeIds: [envId2] });
     expect(inEnv1.find((m) => m.id === id)?.envelopeIdMap.get(envId)).toBe(1500);
     expect(inEnv2.find((m) => m.id === id)?.envelopeIdMap.get(envId2)).toBe(500);
+  });
+
+  it("lists the movements with any of the filter's envelopes, a split only once", () => {
+    const { id, envId, envId2 } = splitId();
+    const ids = (envelopeIds: number[]) =>
+      movementService.getAll({ envelopeIds }).filter((m) => m.id === id).length;
+    expect(ids([envId, envId2])).toBe(1);
+    expect(ids([envId2, 9999])).toBe(1);
+    expect(ids([9999])).toBe(0);
+    expect(movementService.getAll({ envelopeIds: [] })).toEqual([]);
+  });
+
+  it("lists the movements in any of the filter's categories", () => {
+    const { id, envId } = splitId();
+    const [cat1, cat2] = (
+      DatabaseService.getInstance().db.prepare('SELECT id FROM categories LIMIT 2').all() as {
+        id: number;
+      }[]
+    ).map((c) => c.id);
+    const other = Number(
+      movementService.create(
+        defaultAccountId(),
+        'Other category',
+        null,
+        100,
+        false,
+        new Date('2024-05-02'),
+        cat2,
+        one(envId, 100),
+        null,
+      ),
+    );
+    const listed = (categoryIds: number[]) =>
+      movementService
+        .getAll({ categoryIds })
+        .map((m) => m.id)
+        .filter((m) => m === id || m === other);
+    expect(listed([cat1])).toEqual([id]);
+    expect(listed([cat1, cat2])).toEqual([id, other]);
+    expect(movementService.getAll({ categoryIds: [] })).toEqual([]);
+  });
+
+  it('compares the text without case or accents, in every condition', () => {
+    const { catId, envId } = refs();
+    const id = Number(
+      movementService.create(
+        defaultAccountId(),
+        'Café ÑANDÚ 100%',
+        null,
+        100,
+        false,
+        new Date('2024-05-02'),
+        catId,
+        one(envId, 100),
+        'Año nuevo',
+      ),
+    );
+    const found = (query: string, condition: TextMatchCondition, field: TextMatchField = 'name') =>
+      movementService.getAll({ text: { query, condition, field } }).some((m) => m.id === id);
+    expect(found('cafe nandu 100%', 'exact')).toBe(true);
+    expect(found('cafe', 'exact')).toBe(false);
+    expect(found('ñandu', 'contains')).toBe(true);
+    expect(found('CAFÉ', 'startsWith')).toBe(true);
+    expect(found('Ú 100%', 'endsWith')).toBe(true);
+    expect(found('ano', 'contains')).toBe(false);
+    expect(found('ano', 'contains', 'all')).toBe(true);
+    expect(found('c_fe', 'contains')).toBe(false);
   });
 
   it('update replaces the split allocation (re-split to a single envelope)', () => {
@@ -754,16 +829,93 @@ describe('MovementService — the rules (docs/functional/backend/rules.md, Movem
       `MOVEMENT_NOT_TENTATIVE Movement.id=${id}`,
     );
 
-    const tentative = create(acc, env, '2024-02-10', true);
-    expect(() =>
-      movementService.update(
-        Object.assign(Movement.from(movementService.getById(tentative)!), { isTentative: false }),
-      ),
-    ).toThrow('FIELD_FINAL Movement.isTentative=false');
+    create(acc, env, '2024-02-10', true);
     // Moving the confirmed one past the tentative's month breaks the suffix.
     expect(() => movementService.update(with_({ date: new Date('2024-03-05') }))).toThrow(
       AppErrorCode.MOVEMENT_TENTATIVE_NOT_LAST,
     );
+  });
+
+  describe('saved with its tags, and confirmed, in one call', () => {
+    const tag = (name: string) => Number(tagService.create('user', name, '#fff'));
+    const tagsOf = (id: number) => tagService.getForMovement(id).map((t) => t.name);
+    const edited = (id: number, patch: Partial<Movement>) =>
+      Object.assign(Movement.from(movementService.getById(id)!), patch) as Movement;
+
+    it('create writes the tags, and nothing if one does not exist', () => {
+      const acc = defaultAccountId();
+      const env = envOf(acc);
+      const work = tag('Work');
+      const save = (tagIds: number[]) =>
+        movementService.create(
+          acc,
+          'Tagged',
+          null,
+          10,
+          false,
+          new Date('2024-01-10'),
+          catId(),
+          one(env, 10),
+          null,
+          false,
+          null,
+          false,
+          tagIds,
+        );
+      expect(tagsOf(Number(save([work, work])))).toEqual(['Work']);
+      expect(() => save([work, 9999])).toThrow('REFERENCE_INVALID Movement.tags=9999, Tag');
+      expect(movementService.getAll().filter((m) => m.name === 'Tagged')).toHaveLength(1);
+    });
+
+    it('update replaces the tags, or leaves them if none are given', () => {
+      const id = create(defaultAccountId(), envOf(defaultAccountId()), '2024-01-10');
+      const [work, trip] = [tag('Work'), tag('Trip')];
+      movementService.update(edited(id, {}), [work]);
+      movementService.update(edited(id, { name: 'Renamed' }));
+      expect(tagsOf(id)).toEqual(['Work']);
+      movementService.update(edited(id, {}), [trip]);
+      expect(tagsOf(id)).toEqual(['Trip']);
+      expect(() => movementService.update(edited(id, { name: 'No' }), [9999])).toThrow(
+        'REFERENCE_INVALID Movement.tags=9999, Tag',
+      );
+      expect(() => movementService.update(edited(id, {}), 'x' as unknown as number[])).toThrow(
+        'FIELD_INVALID Movement.tags="x"',
+      );
+      expect(movementService.getById(id)?.name).toBe('Renamed');
+      movementService.update(edited(id, {}), []);
+      expect(tagsOf(id)).toEqual([]);
+    });
+
+    it('update confirms a tentative movement, and clears the mark of its month', () => {
+      const acc = defaultAccountId();
+      const env = envOf(acc);
+      const id = create(acc, env, '2024-02-10', true);
+      const february = () =>
+        periodSummaryService.getByPeriod(new Period(acc, env, 2024, 1))?.tentative;
+      expect(february()).toBe(true);
+      movementService.update(
+        edited(id, { isTentative: false, quantityCents: 700, envelopeIdMap: one(env, 700) }),
+      );
+      expect(movementService.getById(id)).toMatchObject({ isTentative: false, quantityCents: 700 });
+      expect(february()).toBe(false);
+    });
+
+    it('update leaves it tentative if it still says so', () => {
+      const id = create(defaultAccountId(), envOf(defaultAccountId()), '2024-02-10', true);
+      movementService.update(edited(id, { name: 'Looked at' }));
+      expect(movementService.getById(id)).toMatchObject({ isTentative: true, name: 'Looked at' });
+    });
+
+    it('update does not confirm it while an earlier month has a tentative, and writes nothing', () => {
+      const acc = defaultAccountId();
+      const env = envOf(acc);
+      const january = create(acc, env, '2024-01-10', true);
+      const id = create(acc, env, '2024-02-10', true);
+      expect(() => movementService.update(edited(id, { isTentative: false, name: 'No' }))).toThrow(
+        `MOVEMENT_TENTATIVE_NOT_LAST Movement.date="2024-02-10", Movement.id=${january}`,
+      );
+      expect(movementService.getById(id)).toMatchObject({ isTentative: true, name: 'Rule' });
+    });
   });
 
   it('the repository re-checks the allocations it wrote', () => {

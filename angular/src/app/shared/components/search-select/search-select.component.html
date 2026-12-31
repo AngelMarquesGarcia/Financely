@@ -1,0 +1,38 @@
+<hlm-combobox
+  [value]="value()"
+  [itemToString]="labelOf"
+  [filter]="isShown"
+  [search]="search()"
+  [disabled]="disabled()"
+  [autoHighlight]="true"
+  (searchChange)="search.set($event)"
+  (valueChange)="pick($event)"
+>
+  <hlm-combobox-input
+    class="w-full"
+    [inputId]="inputId()"
+    [placeholder]="placeholder()"
+    [forceInvalid]="invalid()"
+    (focusin)="selectText($event)"
+    (click)="selectText($event)"
+  />
+  <hlm-combobox-content *hlmComboboxPortal>
+    <hlm-combobox-empty>No matches</hlm-combobox-empty>
+    <div hlmComboboxList>
+      @for (o of ordered(); track o.value; let i = $index) {
+        @if (!search() && i > 0 && !o.pinned && ordered()[i - 1].pinned) {
+          <div hlmComboboxSeparator></div>
+        }
+        <hlm-combobox-item [value]="o.value">
+          @if (o.color) {
+            <span class="size-2 shrink-0" [style.background]="o.color"></span>
+          }
+          <span class="truncate">{{ o.label }}</span>
+        </hlm-combobox-item>
+      }
+    </div>
+    @if (hiddenCount(); as n) {
+      <p class="type-caption border-t border-border px-3 py-1.5">{{ n }} more: type to find them</p>
+    }
+  </hlm-combobox-content>
+</hlm-combobox>

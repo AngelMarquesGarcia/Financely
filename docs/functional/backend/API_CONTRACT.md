@@ -85,7 +85,7 @@ Full flow in [`error-handling.md`](../shared/error-handling.md). Every handler i
 
 The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 
-### `create(accountId, name, concept, quantityCents, isPositive, date, categoryId, envelopeIdMap, additionalNotes, isAnomalous)`
+### `create(accountId, name, concept, quantityCents, isPositive, date, categoryId, envelopeIdMap, additionalNotes, isAnomalous, tagIds?)`
 
 `movement:create`
 
@@ -93,18 +93,19 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
   account (the frontend fills it from the selected account; required since 2026-12-07, before every
   manual movement went to the default account). Validates the fields and the split, creates or
   dirties every affected envelope-period, and — for confirmed income — fires the overflow-redirect
-  check on each affected period.
+  check on each affected period. `tagIds` are its tags, saved in the same transaction; none if left out.
 - **Returns:** `Promise<number | bigint>` — the new movement's id.
 - **Use when:** Any manual movement entry (income or expense) from a form.
 - **Errors** (details in `error-handling.md`, _Error details_):
   - `FIELD_REQUIRED` (Movement.accountId, name, date, categoryId, envelopeIdMap) — missing; a blank
     name or an empty `envelopeIdMap`.
-  - `REFERENCE_INVALID` (Movement.accountId, categoryId, envelopeIdMap) — no such account, category
-    or envelope.
+  - `REFERENCE_INVALID` (Movement.accountId, categoryId, envelopeIdMap, tags) — no such account, category,
+    envelope or tag.
   - `REFERENCE_CROSS_ACCOUNT` (Movement.accountId, Envelope.accountId) — an envelope from another
     account.
   - `FIELD_INVALID` (Movement.quantityCents, envelopeIdMap) — not a whole number of cents, at least
-    1; (Movement.date) not a valid `Date`; (Movement.isPositive, isAnomalous) not a boolean.
+    1; (Movement.date) not a valid `Date`; (Movement.isPositive, isAnomalous) not a boolean;
+    (Movement.tags) not a list of ids.
   - `SPLIT_SUM_MISMATCH` (Movement) — the allocations don't add up to `quantityCents`.
   - `DATE_BEFORE_START` (Movement.date, then Account.creationDate or Envelope.creationDate) — the
     date is before the account's creation date or one of its envelopes'.
@@ -122,9 +123,14 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 - **What it does:** Lists movements, optionally filtered.
 - **Parameters:** `filter?: MovementFilter` — `accountId`, `date: {from?, to?}` (ISO strings),
   `amount: {from?, to?}` (cents), `text: {query, condition: 'contains'|'startsWith'|'endsWith'|'exact', field: 'name'|'concept'|'notes'|'all'}`,
-  `tags: {ids, matchAll}`, `categoryId`, `envelopeId`, `isPositive`. Omit for all movements.
+  `tags: {ids, matchAll}`, `categoryIds`, `envelopeIds`, `templateIds` (periodic movements), `parentIds`
+  (groups), `isPositive`. Omit for all movements; what a field leaves out doesn't filter.
+  - **Lists of ids** match movements with any of them; an empty list matches none, so leave it out for "all".
+  - **Text** is compared without case or accents, in the four conditions ("cafe" finds "CAFÉ", and "n" finds "ñ").
+
   **Do not set** `includeAnomalies` — it's stamped by the backend on computed summaries, not a query
   filter; it's part of the shared type only as a cache-key label.
+
 - **Returns:** `Promise<MovementT[]>`.
 - **Use when:** Any movement list/table view, with or without the filter panel active.
 - **Errors:** none thrown directly (an invalid filter shape is simply ignored/produces no matches at
@@ -138,7 +144,7 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 - **Errors:** `NOT_FOUND` (Movement).
 - **Use when:** Loading a single movement for a detail view or edit form.
 
-### `update(movement)`
+### `update(movement, tagIds?)`
 
 `movement:update`
 
@@ -147,20 +153,23 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
   parent, can't become split, can't change envelope under a cancelable compound). Recomputes every
   period the movement's old _and_ new split touch; re-chains later balances only if amount, sign,
   month, or split actually changed (a metadata-only edit — category, notes, anomalous flag — refreshes
-  the period's mirror without re-chaining). Re-checks overflow redirect if the stored movement is
+  the period's mirror without re-chaining). Re-checks overflow redirect if the movement ends up
   confirmed positive income. Refreshes the parent compound's owner-month stats if parented.
+- **Tags:** `tagIds` replaces the movement's tags; an empty list removes them, and without it they stay as
+  they are.
+- **Confirming:** `isTentative: false` on a tentative movement also confirms it, by calling `confirm`
+  once the rest is written. All in one transaction: if anything is refused, nothing is saved.
 - **⚠️ Known discrepancy:** the handler ([`electron/ipc/movements.handler.ts`](../../../electron/ipc/movements.handler.ts))
   calls `movementService.update(...)` as a statement, **discarding the returned boolean** — the IPC
   call always resolves to `undefined`, not the `boolean` the `Movements` interface declares. Do not
   branch on this call's resolved value; refetch (`getById`/`getAll`) to confirm the write.
 - **Errors:**
   - `NOT_FOUND` (Movement) — no movement with that id.
-  - The field errors of `create` (now including the category and the envelopes' account).
-  - `FIELD_FINAL` (Movement.accountId, templateId) — changed; (Movement.isTentative) set to false:
-    that's `confirm`'s job.
+  - The field errors of `create` (now including the category, the envelopes' account and the tags).
+  - `FIELD_FINAL` (Movement.accountId, templateId) — changed.
   - `MOVEMENT_NOT_TENTATIVE` (Movement.id) — set `isTentative` back to true on a confirmed movement.
-  - `MOVEMENT_TENTATIVE_NOT_LAST` — a confirmed movement's new date falls after a month with a
-    tentative.
+  - `MOVEMENT_TENTATIVE_NOT_LAST` — the movement is confirmed, or this confirms it, and its date falls
+    after a month with a tentative.
   - `COMPOUND_ANOMALY_CHILD_CONFLICT` — tried to un-flag `isAnomalous` while the parent compound is anomalous.
   - `COMPOUND_CHILD_SPLIT` — tried to turn a compound child into a multi-envelope split.
   - `COMPOUND_CANCELABLE_MULTI_ENVELOPE` — tried to change a cancelable-compound child's envelope.
@@ -201,12 +210,14 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
   - `MOVEMENT_NOT_TENTATIVE` (Movement.id) — already confirmed.
   - `MOVEMENT_TENTATIVE_NOT_LAST` — an earlier month still has a tentative.
 
-### `suggestNames(prefix, limit?)`
+### `suggestNames(text, accountId, limit?)`
 
 `movement:suggestNames`
 
-- **Returns:** `Promise<string[]>` — distinct movement names matching `prefix`, alphabetical,
-  capped at `limit` (repository default applies if omitted).
+- **Returns:** `Promise<string[]>` — the names of the account's movements that contain `text`, ignoring
+  case and accents, each once: the most used first, then the most recent. At most `limit` (20 if omitted);
+  none for a blank text. How much a name is used is counted from the movements on each call.
+- **Errors:** `ID_INVALID` (Account.id) — `accountId` isn't a positive integer.
 - **Use when:** Autocomplete on the movement name field.
 
 ### `getFilterSummary(filter)`
@@ -218,7 +229,8 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
   current month). Never stored — recomputed every call. Unlike `PeriodSummaryT` it carries no
   balance/budget/transfer fields, since a filter slice (e.g. "movements tagged Japan trip") isn't
   necessarily a whole envelope-month.
-- **Parameters:** `filter: MovementFilter` (same shape as `getAll`'s filter).
+- **Parameters:** `filter: MovementFilter` (same shape as `getAll`'s filter). With `envelopeIds`, a split
+  movement counts only what went to those envelopes, added up, as one movement; otherwise its whole amount.
 - **Returns:** `Promise<FilterSummaryT>` — `{ filters, aggregate: FilterSummaryEntry, children: FilterSummaryEntry[] }`,
   where `aggregate` covers the whole interval and `children` is one entry per month, chronological.
   Each `FilterSummaryEntry` is `{ summary, summaryWithoutAnomalies: BasicSummary | null, tentative: boolean }`.
@@ -231,15 +243,21 @@ The atomic income/expense record. See [`MovementT`](../../../shared/types.ts).
 
 Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts).
 
-### `create(template, tagIds)`
+### `create(template, tagIds, start?)`
 
 `periodic:create`
 
 - **What it does:** Creates a template. Validates name/amount/day-of-month/references (the
-  envelopes in its account), rejects a duplicate name, and checks its first instance (this month,
-  on `dayOfMonth`, clamped) isn't before its account's or envelopes' creation dates. `id`, `active` (forced `true`), `startMonth` (this month), and the generation
-  cursor `lastCreatedMonth` (`null`) are backend-managed — omit them from `template`.
-- **Parameters:** `template: Omit<PeriodicMovementT, 'id'|'active'|'lastCreatedMonth'|'startMonth'>`, `tagIds: number[]`.
+  envelopes in its account), rejects a duplicate name, and checks its first instance (the start month,
+  on `dayOfMonth`, clamped) isn't before its account's or envelopes' creation dates. `id`, `active` (forced `true`),
+  `startMonth` (from `start`) and the generation cursor `lastCreatedMonth` are backend-managed — omit
+  them from `template`.
+- **Parameters:** `template: Omit<PeriodicMovementT, 'id'|'active'|'lastCreatedMonth'|'startMonth'>`, `tagIds: number[]`,
+  `start?: PeriodicStartT` — `{ month, asTentative? }`. Without it, it starts this month.
+  - **Starting this month,** nothing else is created: its first instance comes from `runDue`, tentative.
+  - **Starting in a past month,** its instances up to today are created with it, one per month, this
+    month's too if its day has come. They're **confirmed**; with `asTentative`, the ones from the month of the
+    account's first tentative movement on are tentative (none, if it has none). All or nothing.
 - **Returns:** `Promise<number | bigint>` — new template id.
 - **Errors:**
   - `FIELD_REQUIRED` (PeriodicMovement.name) — blank name; (PeriodicMovement.envelopeIdMap) — split
@@ -251,10 +269,16 @@ Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts
   - `REFERENCE_CROSS_ACCOUNT` (PeriodicMovement.envelopeIdMap) — an envelope of another account.
   - `SPLIT_SUM_MISMATCH` (PeriodicMovement) — the shares don't add up to `quantityCents` (also
     re-checked on the written rows).
+  - `FIELD_REQUIRED` / `FIELD_INVALID` (PeriodicMovement.startMonth) — `start` without a month, or not a
+    valid one, or one after this month.
+  - `MOVEMENT_TENTATIVE_NOT_LAST` (Movement.date, the last one it would create; Movement.id, the
+    tentative one) — a past start, without `asTentative`, in an account with a tentative movement in a
+    month before the last one it would create. Nothing is created: ask the user whether to create the
+    ones from that month on as tentative (call again with `asTentative`) or not to create the periodic movement.
   - `DATE_BEFORE_START` (PeriodicMovement.startMonth, the first instance's date; then
     Account.creationDate or Envelope.creationDate) — the first instance would be dated before the
-    account or one of its envelopes was created (generating it would be refused). Create it on a
-    later day of the month, or move the creation date earlier.
+    account or one of its envelopes was created (generating it would be refused). Start it in a later
+    month, on a later day, or move the creation date earlier.
 
 ### `getAll()`
 
@@ -274,7 +298,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts
 
 - **What it does:** Same validation as `create`, plus existence and duplicate-name-on-rename checks,
   and the fields `create` manages (`active`; `startMonth` and the cursor `lastCreatedMonth`, each a
-  `YearMonth`: year ≥ 1970, month 0–11; the cursor may be `null`). `accountId` is FINAL. Replaces the template's tag set with
+  `YearMonth`: year ≥ 1970, month 0–11, the start not after this month; the cursor may be `null`). Moving
+  the start creates nothing; the form only shows it. `accountId` is FINAL. Replaces the template's tag set with
   `tagIds`.
 - **Returns:** `Promise<boolean>`.
 - **Errors:** Same as `create`, plus `NOT_FOUND` (PeriodicMovement) if `template.id` doesn't exist,
@@ -399,7 +424,7 @@ Envelope→envelope internal moves. Never touch income/expense/cash-flow. See [`
 
 `transfer:delete`
 
-- **What it does:** Deletes the transfer, refreshes both periods' `netTransfers`.
+- **What it does:** Deletes the transfer, refreshes the transfers' figures of both periods.
 - **Returns:** `Promise<boolean>`.
 - **Errors:** `NOT_FOUND` (Transfer).
 - **Note:** deleting a transfer created by the auto-overflow redirect does **not** reverse the
@@ -424,13 +449,15 @@ See [`CompoundMovementT`](../../../shared/types.ts) and the design-decision reco
   additionally requires every child to share one envelope. Atomic (single transaction).
 - **Parameters:**
   - `fields: NewCompoundFields` — `{ name, isCancelable, isAnomalous, notes, ownerMonth? }`, where
-    `ownerMonth` is a `YearMonth` (`{ year, month }`, month 0-indexed). Omit it (`undefined`) to
-    default the owner month to the earliest child's month; pass `null` for "no re-attribution"; pass
+    `ownerMonth` is an `OwnerMonth`: a `YearMonth` (`{ year, month }`, month 0-indexed), `'yearly'` or
+    `null`. Omit it (`undefined`) to default to the earliest child's month; pass `'yearly'` for one that
+    counts in no month; `null` for "no re-attribution" (each child in its own month); or
     a `YearMonth` to pin an explicit owner month (any month, not necessarily a child's: year ≥ 1970,
     month 0–11).
   - `existingChildIds: number[]` — ids of pre-existing movements to fold in.
   - `newChildren: NewCompoundChild[]` — movements to create fresh as members (single-envelope only,
-    non-tentative; see [`NewCompoundChild`](../../../shared/types.ts)).
+    non-tentative; see [`NewCompoundChild`](../../../shared/types.ts)). Its `tagIds` are its tags,
+    none if left out.
 - **Returns:** `Promise<number | bigint>` — new compound id.
 - **Errors:**
   - `FIELD_REQUIRED` (CompoundMovement.name), `FIELD_INVALID` (CompoundMovement.isCancelable,
@@ -494,11 +521,22 @@ See [`CompoundMovementT`](../../../shared/types.ts) and the design-decision reco
 - **Errors:** `NOT_FOUND` (CompoundMovement, Movement), `COMPOUND_CHILD_NOT_MEMBER` (movement isn't
   actually a member of this compound).
 
+### `addMembers(compoundId, movementIds)`, `createMembers(compoundId, children)`, `removeMembers(compoundId, movementIds)`
+
+`compound:addMembers`, `compound:createMembers`, `compound:removeMembers`
+
+- **What they do:** the three above for several movements at once: all of them, or none if one is
+  refused. In a cancelable compound the new ones are checked against each other too. `removeMembers`
+  dissolves it if fewer than two are left.
+- **Returns:** `Promise<void>`; `createMembers`, the new ids in the same order.
+- **Errors:** those of the method for one, and `ID_INVALID` if the ids aren't a list of ids.
+
 ### `update(compound)`
 
 `compound:update`
 
-- **What it does:** Updates `name`/`notes`/`isCancelable`/`isAnomalous`/owner month. `accountId` is
+- **What it does:** Updates `name`/`notes`/`isCancelable`/`isAnomalous`/owner month, and only those: its
+  members have their own methods. `accountId` is
   FINAL (`FIELD_FINAL` if it differs from the stored one). Newly-anomalous forces all children
   anomalous (before the compound is written). Refreshes both the (possibly changed) owner-month periods and children's periods.
 - **Returns:** `Promise<boolean>`.
@@ -506,6 +544,21 @@ See [`CompoundMovementT`](../../../shared/types.ts) and the design-decision reco
   field errors of `create` (`FIELD_REQUIRED`, `FIELD_INVALID`),
   `COMPOUND_CANCELABLE_MULTI_ENVELOPE` (turning `isCancelable` on when children don't share an
   envelope).
+
+### `saveEdit(compound, members)`
+
+`compound:saveEdit`
+
+- **What it does:** Saves a whole edit at once, all or nothing: `update` with `compound`, and the members
+  that leave, join or are created. What has to be right is the result: every member can be replaced
+  without dissolving it, and it can become cancelable while the one in another envelope leaves. The ones
+  that leave aren't marked anomalous with it.
+- **Parameters:** `members: CompoundMembersEdit` — `{ addIds, newChildren, removeIds }`, each a list, empty
+  for none.
+- **The owner month** is the one given: it isn't moved, even if no member is in it (`removeMember` does).
+- **Returns:** `Promise<void>`.
+- **Errors:** those of `update`, `addMember`, `createMember` and `removeMember`, and
+  `COMPOUND_TOO_FEW_CHILDREN` if fewer than two would be left (it isn't dissolved).
 
 ### `delete(id, deleteChildren)`
 

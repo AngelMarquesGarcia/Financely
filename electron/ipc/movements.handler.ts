@@ -7,7 +7,7 @@ import { MovementT, MovementFilter } from '@shared/types';
 import { Movement } from '@shared/domain';
 
 export function registerMovementHandlers(): void {
-  handle(Channels.MOVEMENT_CREATE, (_event, arg: Omit<MovementT, 'id'>) =>
+  handle(Channels.MOVEMENT_CREATE, (_event, arg: Omit<MovementT, 'id'> & { tagIds?: number[] }) =>
     movementService.create(
       arg.accountId,
       arg.name,
@@ -19,6 +19,9 @@ export function registerMovementHandlers(): void {
       arg.envelopeIdMap,
       arg.additionalNotes,
       arg.isAnomalous,
+      null,
+      false,
+      arg.tagIds,
     ),
   );
 
@@ -30,10 +33,13 @@ export function registerMovementHandlers(): void {
     existing(movementService.getById(validId(id, 'Movement')), 'Movement', id),
   );
 
-  handle(Channels.MOVEMENT_UPDATE, (_event, movement: MovementT) => {
-    validId(movement?.id, 'Movement');
-    movementService.update(Movement.from(movement));
-  });
+  handle(
+    Channels.MOVEMENT_UPDATE,
+    (_event, { movement, tagIds }: { movement: MovementT; tagIds?: number[] }) => {
+      validId(movement?.id, 'Movement');
+      movementService.update(Movement.from(movement), tagIds);
+    },
+  );
 
   handle(Channels.MOVEMENT_DELETE, (_event, id: number) =>
     movementService.delete(validId(id, 'Movement')),
@@ -47,8 +53,10 @@ export function registerMovementHandlers(): void {
     movementService.confirm(validId(id, 'Movement')),
   );
 
-  handle(Channels.MOVEMENT_SUGGEST_NAMES, (_event, arg: { prefix: string; limit?: number }) =>
-    movementService.suggestNames(arg.prefix, arg.limit),
+  handle(
+    Channels.MOVEMENT_SUGGEST_NAMES,
+    (_event, arg: { text: string; accountId: number; limit?: number }) =>
+      movementService.suggestNames(arg.text, validId(arg.accountId, 'Account'), arg.limit),
   );
 
   handle(Channels.MOVEMENT_GET_FILTER_SUMMARY, (_event, filter: MovementFilter) =>

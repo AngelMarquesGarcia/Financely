@@ -1,5 +1,12 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { ApplicationRef, Component, type TemplateRef, viewChild } from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  type Signal,
+  signal,
+  type TemplateRef,
+  viewChild,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BrnDialogService } from '@spartan-ng/brain/dialog';
 import { firstValueFrom } from 'rxjs';
@@ -15,36 +22,44 @@ interface Ctx {
   edge?: boolean;
   size?: 'md' | 'lg' | 'xl' | 'full';
   footer?: 'default' | 'none' | 'actions';
+  back?: () => void;
   color?: string;
   colorScope?: 'accents' | 'all';
+  /** When true, another frame takes this one's place in the dialog. */
+  swap?: Signal<boolean>;
 }
 
 @Component({
   imports: [ModalImports],
   template: `
     <ng-template #modal let-ctx>
-      <app-modal
-        #m
-        title="Edit envelope"
-        [description]="ctx.description"
-        [dirty]="ctx.dirty ?? false"
-        [dismissible]="ctx.dismissible ?? true"
-        [closeButton]="ctx.closeButton ?? true"
-        [header]="ctx.header ?? 'none'"
-        [edge]="ctx.edge ?? false"
-        [size]="ctx.size ?? 'md'"
-        [color]="ctx.color"
-        [colorScope]="ctx.colorScope ?? 'accents'"
-      >
-        <p>Body</p>
-        @if (ctx.footer === 'none') {
-          <div appModalFooter></div>
-        } @else if (ctx.footer === 'actions') {
-          <div appModalFooter>
-            <button class="save" (click)="m.close('saved')">Save</button>
-          </div>
-        }
-      </app-modal>
+      @if (ctx.swap?.()) {
+        <app-modal title="Swapped" />
+      } @else {
+        <app-modal
+          #m
+          title="Edit envelope"
+          [description]="ctx.description"
+          [dirty]="ctx.dirty ?? false"
+          [dismissible]="ctx.dismissible ?? true"
+          [closeButton]="ctx.closeButton ?? true"
+          [header]="ctx.header ?? 'none'"
+          [edge]="ctx.edge ?? false"
+          [size]="ctx.size ?? 'md'"
+          [back]="ctx.back"
+          [color]="ctx.color"
+          [colorScope]="ctx.colorScope ?? 'accents'"
+        >
+          <p>Body</p>
+          @if (ctx.footer === 'none') {
+            <div appModalFooter></div>
+          } @else if (ctx.footer === 'actions') {
+            <div appModalFooter>
+              <button class="save" (click)="m.close('saved')">Save</button>
+            </div>
+          }
+        </app-modal>
+      }
     </ng-template>
   `,
 })
@@ -173,12 +188,86 @@ describe('ModalComponent', () => {
     expect($('app-modal')).toBeNull();
   });
 
-  it('refuses a second modal while one is open', async () => {
+  it('with back, × and Esc go back, and the backdrop still closes', async () => {
+    const back = vi.fn();
+    const { ref } = open({ back });
+    await settle();
+    $('.mf-x')!.click();
+    ref.dismiss('escape');
+    await settle();
+    expect(back).toHaveBeenCalledTimes(2);
+    expect($('app-modal')).not.toBeNull();
+    ref.dismiss('backdrop');
+    await settle();
+    expect(back).toHaveBeenCalledTimes(2);
+    expect($('app-modal')).toBeNull();
+  });
+
+  it('with back, asks first when dirty', async () => {
+    const back = vi.fn();
+    const { ref } = open({ back, dirty: true });
+    await settle();
+    $('.mf-x')!.click();
+    await settle();
+    expect(back).not.toHaveBeenCalled();
+    $('.nd-confirm')!.click();
+    await settle();
+    expect(back).toHaveBeenCalledOnce();
+    expect($('app-modal')).not.toBeNull();
+    ref.close();
+    await settle();
+  });
+
+  it('opens over another, which waits until the top one closes', async () => {
+    const below = open();
+    await settle();
+    const top = open();
+    await settle();
+    expect($$('app-modal')).toHaveLength(2);
+
+    expect(() => below.ref.close()).toThrow(/open over this one/);
+    expect(below.ref.dismiss('escape')).toBe(false);
+    await settle();
+    expect($$('app-modal')).toHaveLength(2);
+
+    top.ref.close('picked');
+    // The top one is still playing its animation, but the one below can already go.
+    below.ref.close('saved');
+    await settle();
+    expect(await top.closed).toBe('picked');
+    expect(await below.closed).toBe('saved');
+    expect($$('app-modal')).toHaveLength(0);
+  });
+
+  it('Esc closes only the top one, and then the one below', async () => {
     open();
     await settle();
-    expect(() => open()).toThrow(/already open/);
+    open();
+    await settle();
+    const escape = () =>
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    escape();
     await settle();
     expect($$('app-modal')).toHaveLength(1);
+    escape();
+    await settle();
+    expect($$('app-modal')).toHaveLength(0);
+  });
+
+  it('one that swaps its content stays below the one over it', async () => {
+    const swap = signal(false);
+    const below = open({ swap });
+    await settle();
+    const top = open();
+    await settle();
+    swap.set(true);
+    await settle();
+    expect($$('.mf-title')[0].textContent).toContain('Swapped');
+    expect(() => below.ref.close()).toThrow(/open over this one/);
+    top.ref.close();
+    below.ref.close();
+    await settle();
+    expect($$('app-modal')).toHaveLength(0);
   });
 
   it('colorScope="all" makes the colour the brand colour inside the modal', async () => {

@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { BrnDialogService } from '@spartan-ng/brain/dialog';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import type {
   CategoryT,
@@ -21,11 +22,17 @@ import type {
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { THEMES } from '../../../core/theme';
 import { ModalPreview } from '../../../shared/components/modal/modal-preview.directive';
+import { MovementCardComponent } from '../../../shared/components/movement-card/movement-card.component';
 import { MovementCompactListComponent } from '../../../shared/components/movement-compact-list/movement-compact-list.component';
 import { MovementDetailComponent } from '../../../shared/components/movement-detail/movement-detail.component';
 import { upcomingMovement } from '../../../shared/components/movement-detail/upcoming-movement';
 import { MovementListComponent } from '../../../shared/components/movement-list/movement-list.component';
+import {
+  type EntitySelection,
+  MultiSelectComponent,
+} from '../../../shared/components/multi-select/multi-select.component';
 import { devTheme } from '../dev-theme';
+import { MovementPickerDemoComponent } from './movement-picker-demo.component';
 
 const envelope = (id: number, name: string): EnvelopeT => ({
   id,
@@ -114,9 +121,17 @@ const MOVEMENTS = [
     'A movement whose name is far too long to fit in any of these lists',
     new Date(YEAR, 3, 10),
     1,
-    [[4, -12_345_678]],
+    [
+      [4, -12_000_000],
+      [2, -345_678],
+    ],
     { isTentative: true, isAnomalous: true, concept: 'A concept that is much too long as well' },
   ),
+  movement(12, 'Hypermarket and petrol', new Date(YEAR, 3, 26), 1, [
+    [2, -4_250],
+    [3, -5_000],
+    [1, -1_000],
+  ]),
   movement(9, 'Karate fee', new Date(YEAR, 3, 5), 1, [[1, -4_500]]),
 ];
 /** It counts in May, so its movements of April are greyed out. */
@@ -160,9 +175,8 @@ const TODAY = new Date();
 /** A group's movements are never split, periodic or tentative, so no example has every section. */
 const DETAILS: {
   label: string;
-  /** A periodic movement's instance that doesn't exist yet; `changed`: edited and not saved. */
+  /** A periodic movement's instance that doesn't exist yet. */
   upcoming?: boolean;
-  changed?: boolean;
   movement: MovementT;
   tags: TagT[];
 }[] = [
@@ -175,6 +189,11 @@ const DETAILS: {
       additionalNotes: 'Estimated reading, it may change.',
       isTentative: true,
     }),
+  },
+  {
+    label: 'In no group, so it can join one',
+    tags: [],
+    movement: movement(25, 'Karate fee', new Date(YEAR, 3, 5), 1, [[1, -4_500]]),
   },
   {
     label: 'Split envelope, periodic',
@@ -223,7 +242,7 @@ const DETAILS: {
   },
 ];
 DETAILS.push({
-  label: 'Upcoming: Edit pretends to change the amount',
+  label: 'Upcoming',
   movement: upcomingMovement(
     { ...PERIODICS[2], concept: 'Fibre 1 Gb', quantityCents: 4_590, categoryId: 1, dayOfMonth: 0 },
     new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + 5),
@@ -234,19 +253,23 @@ DETAILS.push({
 const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, SHARED] };
 
 /**
- * Dev-only page (route /test/movement): the movement's detail, in the page and as a modal, and the
- * versions of the movement list, in boxes whose width can be changed. With made-up data, so it works
+ * Dev-only page (route /test/movement): the movement's detail, in the page and as a modal, the picker,
+ * and the versions of the movement list, in boxes whose width can be changed. With made-up data, so it works
  * in a plain browser.
  */
 @Component({
   selector: 'app-movement-test',
   imports: [
     HlmButton,
+    HlmCard,
     HlmCheckbox,
     ModalPreview,
+    MovementCardComponent,
     MovementCompactListComponent,
     MovementDetailComponent,
     MovementListComponent,
+    MovementPickerDemoComponent,
+    MultiSelectComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -292,7 +315,6 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
               appModalPreview
               [tags]="d.tags"
               [upcoming]="d.upcoming ?? false"
-              [changed]="d.changed ?? false"
               [movement]="d.movement"
               [envelopes]="envelopes"
               [categories]="categories"
@@ -300,15 +322,26 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
               [compounds]="compounds"
               (confirmed)="change(d.movement.id, { isTentative: false })"
               (received)="clicked('Received, after saying yes')"
-              (editRequested)="edit(d)"
+              (editRequested)="clicked('Edit')"
               (periodicOpened)="clicked($event.name)"
               (compoundOpened)="clicked($event.name)"
+              (groupCreationRequested)="clicked('Create group')"
+              (groupJoinRequested)="clicked('Add to existing group')"
             />
           </section>
         }
       </div>
 
-      <h2 class="type-card-title mt-4">Lists</h2>
+      <h2 class="type-card-title mt-4">Picker</h2>
+      <app-movement-picker-demo
+        [examples]="examples"
+        [envelopes]="envelopes"
+        [categories]="categories"
+        [compounds]="compounds"
+        [tagsByMovement]="tags"
+      />
+
+      <h2 class="type-card-title mt-4">Lists and card</h2>
       <section
         class="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg border border-border bg-card p-4"
       >
@@ -335,6 +368,14 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
           />
           <label for="no-movements" class="type-ui cursor-pointer">No movements</label>
         </div>
+        <div class="w-64">
+          <app-multi-select
+            label="Only these envelopes"
+            [options]="pickable"
+            [value]="only()"
+            (valueChange)="only.set($event)"
+          />
+        </div>
         <span class="type-caption">The dashed line is the space each list is given.</span>
       </section>
 
@@ -347,6 +388,8 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
               [envelopes]="envelopes"
               [details]="false"
               [compounds]="compounds"
+              [onlyEnvelopes]="onlyIds()"
+              (movementOpened)="clicked($event.name)"
             />
           </div>
         </section>
@@ -357,11 +400,13 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
               [movements]="movements()"
               [envelopes]="envelopes"
               [compounds]="compounds"
+              [onlyEnvelopes]="onlyIds()"
+              (movementOpened)="clicked($event.name)"
             />
           </div>
         </section>
         <section class="flex max-w-full flex-col gap-2" [style.width.px]="width()">
-          <span class="type-label">V2 · Table, chosen columns</span>
+          <span class="type-label">V2 and V4 · Table, chosen columns</span>
           <div class="border border-dashed border-input">
             <app-movement-list
               [movements]="movements()"
@@ -370,8 +415,25 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
               [tagsByMovement]="tags"
               [compounds]="compounds"
               storageKey="financely.test.movementList.columns"
+              [onlyEnvelopes]="onlyIds()"
               (movementOpened)="clicked($event.name)"
             />
+          </div>
+        </section>
+        <section class="flex max-w-full flex-col gap-2" [style.width.px]="width()">
+          <span class="type-label">Movement card, on its own</span>
+          <div class="flex flex-col gap-3 border border-dashed border-input p-3">
+            @for (m of cards(); track m.id) {
+              <div hlmCard>
+                <app-movement-card
+                  [movement]="m"
+                  [envelopes]="envelopes"
+                  [compounds]="compounds"
+                  [onlyEnvelopes]="onlyIds()"
+                  (movementOpened)="clicked($event.name)"
+                />
+              </div>
+            }
           </div>
         </section>
       </div>
@@ -382,7 +444,6 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
         <app-movement-detail
           [tags]="d.tags"
           [upcoming]="d.upcoming ?? false"
-          [changed]="d.changed ?? false"
           [movement]="d.movement"
           [envelopes]="envelopes"
           [categories]="categories"
@@ -390,9 +451,11 @@ const TAGS: Record<number, TagT[]> = { 2: [SHARED], 3: [WORK], 7: [WORK, TRIP, S
           [compounds]="compounds"
           (confirmed)="change(d.movement.id, { isTentative: false })"
           (received)="clicked('Received, after saying yes')"
-          (editRequested)="edit(d)"
+          (editRequested)="clicked('Edit')"
           (periodicOpened)="clicked($event.name)"
           (compoundOpened)="clicked($event.name)"
+          (groupCreationRequested)="clicked('Create group')"
+          (groupJoinRequested)="clicked('Add to existing group')"
         />
       }
     </ng-template>
@@ -414,7 +477,27 @@ export class MovementTestComponent {
   );
   protected readonly periodics = PERIODICS;
   protected readonly compounds = COMPOUNDS;
-  protected readonly movements = computed(() => (this.empty() ? [] : MOVEMENTS));
+  protected readonly only = signal<EntitySelection>('all');
+  protected readonly onlyIds = computed(() => {
+    const only = this.only();
+    return only === 'all' ? null : only;
+  });
+  protected readonly pickable = ENVELOPES.map((e) => ({
+    id: e.id,
+    name: e.name,
+    color: 'var(--color-info)',
+  }));
+  /** Filtered as the backend would: movements with any of the envelopes. */
+  protected readonly movements = computed(() => {
+    const ids = this.onlyIds();
+    if (this.empty()) return [];
+    return ids ? MOVEMENTS.filter((m) => ids.some((id) => m.envelopeIdMap.has(id))) : MOVEMENTS;
+  });
+  /** A split one, tentative, in a group and anomalous, and a long one. */
+  protected readonly cards = computed(() =>
+    this.movements().filter((m) => [12, 4, 11, 8].includes(m.id)),
+  );
+  protected readonly examples = MOVEMENTS;
   protected readonly envelopes = ENVELOPES;
   protected readonly categories = CATEGORIES;
   protected readonly tags = TAGS;
@@ -430,28 +513,6 @@ export class MovementTestComponent {
         d.movement.id === id ? { ...d, movement: { ...d.movement, ...changes } } : d,
       ),
     );
-  }
-
-  /** For the upcoming example, pretends the amount was changed. */
-  protected edit(d: (typeof DETAILS)[number]): void {
-    if (d.upcoming) {
-      this.details.update((list) =>
-        list.map((x) =>
-          x === d
-            ? {
-                ...x,
-                changed: true,
-                movement: {
-                  ...x.movement,
-                  quantityCents: 4_990,
-                  envelopeIdMap: new Map([[1, 4_990]]),
-                },
-              }
-            : x,
-        ),
-      );
-    }
-    this.clicked('Edit');
   }
 
   protected clicked(what: string): void {

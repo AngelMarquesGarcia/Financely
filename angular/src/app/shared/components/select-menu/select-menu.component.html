@@ -1,5 +1,5 @@
 <hlm-select [value]="value()" [itemToString]="labelOf" [disabled]="disabled()" (valueChange)="pick($event)">
-  <hlm-select-trigger class="w-full" size="sm" [buttonId]="buttonId()" [ariaLabel]="ariaLabel()">
+  <hlm-select-trigger class="w-full" [size]="size()" [buttonId]="buttonId()" [ariaLabel]="ariaLabel()">
     <hlm-select-value />
   </hlm-select-trigger>
   <hlm-select-content *hlmSelectPortal>

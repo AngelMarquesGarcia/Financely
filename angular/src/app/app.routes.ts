@@ -28,6 +28,13 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/summaries',
+          loadComponent: () =>
+            import('./features/test/summaries/summaries-test.component').then(
+              (m) => m.SummariesTestComponent,
+            ),
+        },
+        {
           path: 'test/movement',
           loadComponent: () =>
             import('./features/test/movement/movement-test.component').then(
@@ -35,10 +42,36 @@ const pages: Routes = [
             ),
         },
         {
+          path: 'test/movement-form',
+          loadComponent: () =>
+            import('./features/test/movement-form/movement-form-test.component').then(
+              (m) => m.MovementFormTestComponent,
+            ),
+        },
+        {
+          path: 'test/periodic-movement',
+          loadComponent: () =>
+            import('./features/test/periodic-movement/periodic-movement-test.component').then(
+              (m) => m.PeriodicMovementTestComponent,
+            ),
+        },
+        {
+          path: 'test/group',
+          loadComponent: () =>
+            import('./features/test/group/group-test.component').then((m) => m.GroupTestComponent),
+        },
+        {
           path: 'test/charts',
           loadComponent: () =>
             import('./features/test/charts/charts-test.component').then(
               (m) => m.ChartsTestComponent,
+            ),
+        },
+        {
+          path: 'test/selectors',
+          loadComponent: () =>
+            import('./features/test/selectors/selectors-test.component').then(
+              (m) => m.SelectorsTestComponent,
             ),
         },
         {

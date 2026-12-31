@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { THEMES } from '../../../core/theme';
+import { CollapsibleStatCardComponent } from '../../../shared/components/collapsible-stat-card/collapsible-stat-card.component';
 import {
   type EnvelopeFigures,
   EnvelopeSummaryComponent,
@@ -9,11 +10,9 @@ import {
   StatCardComponent,
   type StatRow,
 } from '../../../shared/components/stat-card/stat-card.component';
-import {
-  type TentativeItem,
-  TentativeUpcomingListComponent,
-  type UpcomingItem,
-} from '../../../shared/components/tentative-upcoming-list/tentative-upcoming-list.component';
+import type { StripeColor } from '../../../shared/components/stat-card/stripe';
+import { SelectMenuComponent } from '../../../shared/components/select-menu/select-menu.component';
+import { SimpleStatCardComponent } from '../../../shared/components/simple-stat-card/simple-stat-card.component';
 import { devTheme } from '../dev-theme';
 
 interface DemoCard {
@@ -59,7 +58,7 @@ const USUAL: DemoCard[] = [
     rows: [row('Unassigned (default)', 30_000, true), row('Monthly Expenses', -500)],
     total: false,
     footnote:
-      'Budget minus this month’s expenses. There is no account-level budget, so the card shows the default envelope; this list shows every envelope with a budget.',
+      'Budget minus this month’s expenses, except the anomalous ones. There is no account-level budget, so the card shows the default envelope; this list shows every envelope with a budget.',
   },
   {
     title: 'Cash flow',
@@ -182,26 +181,20 @@ const ENVELOPES: EnvelopeFigures[] = [
   ...Array.from({ length: 6 }, (_, i) => envelope(5 + i, `Envelope ${5 + i}`, 0, 10_000, null)),
 ];
 
-const TODAY = new Date(2026, 11, 22);
-const TENTATIVES: TentativeItem[] = [
-  { movementId: 1, name: 'Karate fee', date: new Date(2026, 10, 5), signedCents: -4_500 },
-  { movementId: 2, name: 'Monthly salary', date: new Date(2026, 11, 1), signedCents: 220_000 },
-];
-/** Overdue, today, tomorrow and later. */
-const UPCOMING: UpcomingItem[] = [
-  { templateId: 1, name: 'Gym', dueDate: new Date(2026, 11, 10), signedCents: -3_500 },
-  { templateId: 2, name: 'Streaming subscription', dueDate: TODAY, signedCents: -1_299 },
-  { templateId: 3, name: 'Rent', dueDate: new Date(2026, 11, 23), signedCents: -65_000 },
-  { templateId: 4, name: 'Bonus', dueDate: new Date(2026, 11, 30), signedCents: 50_000 },
-];
-
 /**
- * Dev-only page (route /test/dashboard-cards): the stat cards, the envelope table and the tentative and
- * upcoming list, with made-up data. Works in a plain browser, with no backend; the list's actions do nothing.
+ * Dev-only page (route /test/dashboard-cards): the stat cards and the envelope table, with made-up data.
+ * Works in a plain browser, with no backend.
  */
 @Component({
   selector: 'app-dashboard-cards-test',
-  imports: [HlmButton, EnvelopeSummaryComponent, StatCardComponent, TentativeUpcomingListComponent],
+  imports: [
+    HlmButton,
+    EnvelopeSummaryComponent,
+    StatCardComponent,
+    SelectMenuComponent,
+    SimpleStatCardComponent,
+    CollapsibleStatCardComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto flex max-w-[1488px] flex-col gap-6 p-6">
@@ -250,33 +243,56 @@ const UPCOMING: UpcomingItem[] = [
       }
 
       <section class="flex flex-col gap-3">
-        <span class="type-label">Envelope table</span>
-        <app-envelope-summary class="max-w-[560px]" monthLabel="Dec 2026" [envelopes]="envelopes" />
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <span class="type-label">Simple and collapsible stat cards</span>
+          <span class="type-ui">Stripe</span>
+          <app-select-menu
+            ariaLabel="Stripe colour"
+            [options]="stripes"
+            [value]="stripe()"
+            (valueChange)="stripe.set($event)"
+          />
+        </div>
+
+        @for (look of looks; track look.title) {
+          <span class="type-caption">{{ look.title }}</span>
+          <div class="grid grid-cols-5 gap-4">
+            @for (c of simple; track c.title) {
+              <app-simple-stat-card
+                [title]="c.title"
+                [valueCents]="c.valueCents"
+                [valueNote]="c.valueNote"
+                [signed]="c.signed"
+                [warning]="c.warning ?? null"
+                [highlight]="look.highlight"
+                [stripe]="stripe()"
+                [stacked]="look.stacked"
+              />
+            }
+          </div>
+        }
+
+        <span class="type-caption">Collapsible: click to open</span>
+        <div class="grid grid-cols-4 items-start gap-4">
+          @for (c of collapsible; track c.title) {
+            <app-collapsible-stat-card
+              [title]="c.title"
+              [valueCents]="c.valueCents"
+              [signed]="c.signed"
+              [warning]="c.warning ?? null"
+              [rows]="c.rows"
+              [total]="c.total"
+              [stripe]="stripe()"
+            />
+          }
+        </div>
       </section>
 
       <section class="flex flex-col gap-3">
-        <span class="type-label"
-          >Tentative and upcoming: icons, text, busy, and nothing to show</span
-        >
-        <div class="grid grid-cols-3 items-start gap-4">
-          <app-tentative-upcoming-list
-            [tentatives]="tentatives"
-            [upcoming]="upcoming"
-            [today]="today"
-          />
-          <app-tentative-upcoming-list
-            [tentatives]="tentatives"
-            [upcoming]="upcoming"
-            [today]="today"
-            [compact]="false"
-          />
-          <app-tentative-upcoming-list
-            [tentatives]="tentatives"
-            [upcoming]="upcoming"
-            [today]="today"
-            [busy]="true"
-          />
-          <app-tentative-upcoming-list [tentatives]="[]" [upcoming]="[]" [today]="today" />
+        <span class="type-label">Envelope table: as it is, and with the totals</span>
+        <div class="grid grid-cols-2 gap-4">
+          <app-envelope-summary monthLabel="Dec 2026" [envelopes]="envelopes" />
+          <app-envelope-summary monthLabel="Dec 2026" [envelopes]="envelopes" [showTotal]="true" />
         </div>
       </section>
     </main>
@@ -289,8 +305,34 @@ export class DashboardCardsTestComponent {
     { title: 'Stat cards, as in the dashboard', cards: USUAL },
     { title: 'Stat cards, extremes', cards: EXTREMES },
   ];
+  /** The usual ones, then a big figure, a long name and no data. */
+  protected readonly simple = [...USUAL.slice(1), ...EXTREMES.slice(0, 2), EXTREMES[3]];
+  protected readonly collapsible = [
+    {
+      title: 'Total movements',
+      subtitle: 'Account · Dec 2026',
+      valueCents: 4_250,
+      signed: true,
+      rows: [row('Income', 5_000), row('Expenses', -750)],
+      total: true,
+      footnote: 'Income minus expenses.',
+    } as DemoCard,
+    USUAL[2],
+    EXTREMES[1],
+    EXTREMES[3],
+  ];
+  protected readonly looks = [
+    { title: 'Simple, on one line', highlight: false, stacked: false },
+    { title: 'Simple, on two lines', highlight: false, stacked: true },
+    { title: 'Simple, filled, on one line', highlight: true, stacked: false },
+    { title: 'Simple, filled, on two lines', highlight: true, stacked: true },
+  ];
+
+  protected readonly stripe = signal<StripeColor>('brand');
+  protected readonly stripes = [
+    { value: 'brand', label: 'Brand' },
+    { value: 'info', label: 'Info' },
+    { value: 'var(--color-envelope-4)', label: 'Any other colour' },
+  ];
   protected readonly envelopes = ENVELOPES;
-  protected readonly today = TODAY;
-  protected readonly tentatives = TENTATIVES;
-  protected readonly upcoming = UPCOMING;
 }

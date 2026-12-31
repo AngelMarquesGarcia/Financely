@@ -51,4 +51,4 @@ Mandatory, in the same commit as the change (docs in `docs/functional/frontend/`
 
 - `npm --prefix angular run test:run`; specs sit next to their source.
 - **In a plain browser, with example data:** the 4300 preview, or `npm run start:browser` (`docs/functional/shared/stand-in-backend.md`). A plain `ng serve` has no backend there (`ElectronService.available` is false).
-- **After building a new page or layout, remind the user to check it at 1080p.** Their main screen is 4K; most users are on 1080p.
+- **After building a new page or layout, remind the user to check it at 1080p.** Their main screen is 4K; most users are on 1080p. Not as an item of _What I need from you_.

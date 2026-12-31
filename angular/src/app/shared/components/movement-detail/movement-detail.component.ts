@@ -64,22 +64,24 @@ export class MovementDetailComponent {
    * can be received instead of confirmed.
    */
   readonly upcoming = input(false);
-  /** An upcoming movement changed with Edit, and not saved: closing asks first. */
-  readonly changed = input(false);
   /** Disables what changes the movement while a change is being saved. */
   readonly busy = input(false);
   readonly today = input(new Date());
+  /** It took the place of its periodic movement's or its group's detail: Close, × and Esc go back to it (`closed`). */
+  readonly fromDetail = input(false);
 
   /** Accepting a tentative movement. */
   readonly confirmed = output<void>();
-  /**
-   * Creating an upcoming movement, once the user said yes: dated today without changes (as the
-   * confirmation says), as changed otherwise.
-   */
+  /** Creating an upcoming movement as it is, dated today, once the user said yes. */
   readonly received = output<void>();
   readonly editRequested = output<void>();
   readonly periodicOpened = output<PeriodicMovementT>();
   readonly compoundOpened = output<CompoundMovementT>();
+  /** Create a group with this movement in it, or add it to one that exists. */
+  readonly groupCreationRequested = output<void>();
+  readonly groupJoinRequested = output<void>();
+  /** Back to the detail it was opened from (`fromDetail`). */
+  readonly closed = output<void>();
 
   protected readonly row = computed(
     () => buildMovementRows([this.movement()], this.envelopes(), this.categories())[0],
@@ -91,6 +93,17 @@ export class MovementDetailComponent {
   protected readonly compound = computed(() =>
     this.compounds().find((c) => c.id === this.movement().parentId),
   );
+  /** A split, periodic or tentative movement can't be in a group, nor one that's already in another. */
+  protected readonly canBeGrouped = computed(() => {
+    const m = this.movement();
+    return (
+      !this.upcoming() &&
+      !m.isTentative &&
+      m.templateId == null &&
+      m.parentId == null &&
+      m.envelopeIdMap.size === 1
+    );
+  });
   /** "it's due in 5 days", for the upcoming banner. */
   protected readonly due = computed(() => {
     const t = this.today();
@@ -106,16 +119,18 @@ export class MovementDetailComponent {
     return days === -1 ? 'it was due yesterday' : `it was due ${-days} days ago`;
   });
 
+  protected readonly back = computed(() =>
+    this.fromDetail() ? () => this.closed.emit() : undefined,
+  );
+
   protected readonly moneyColor = moneyColor;
 
   protected receive(): void {
     this.notifications
       .confirm({
         title: `Mark “${this.movement().name}” as received?`,
-        text: this.changed()
-          ? 'It’s added to your movements with your changes.'
-          : 'It’s added to your movements, dated today.',
-        confirmText: this.changed() ? 'Received with changes' : 'Received',
+        text: 'It’s added to your movements, dated today.',
+        confirmText: 'Received',
       })
       .pipe(filter(Boolean))
       .subscribe(() => this.received.emit());

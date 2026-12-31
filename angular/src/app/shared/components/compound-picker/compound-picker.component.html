@@ -1,0 +1,61 @@
+<app-modal #m header="brand" footer="hairline" [title]="'Add “' + movement().name + '” to a group'" size="xl">
+  <!-- A fixed height, so the modal doesn't jump as the list changes. -->
+  <div class="grid h-[min(28rem,calc(100vh-14rem))] grid-cols-2 grid-rows-[minmax(0,1fr)] gap-6">
+    <div class="flex min-h-0 min-w-0 flex-col gap-3">
+      <hlm-input-group>
+        <hlm-input-group-addon><ng-icon name="lucideSearch" /></hlm-input-group-addon>
+        <input
+          #search
+          hlmInputGroupInput
+          autocomplete="off"
+          aria-label="Search groups by name"
+          placeholder="Search by name"
+          [value]="text()"
+          (input)="text.set(search.value)"
+        />
+      </hlm-input-group>
+      <ul class="min-h-0 flex-1 overflow-y-auto rounded-md border border-border" aria-label="Groups">
+        @for (o of shown(); track o.compound.id) {
+          <li class="border-b border-(--divider) last:border-b-0">
+            <app-compound-card
+              [option]="o"
+              [selected]="o.compound.id === selected()?.compound?.id"
+              (activated)="selected.set($event)"
+            />
+          </li>
+        } @empty {
+          <li class="px-4 py-2.5 text-muted-foreground">
+            {{ text().trim() ? 'No groups with that name.' : 'No group can take this movement.' }}
+          </li>
+        }
+      </ul>
+      @if (left(); as count) {
+        <p class="type-caption">
+          {{ count === 1 ? '1 group isn’t' : count + ' groups aren’t' }} listed: cancelable, and in another envelope.
+        </p>
+      }
+    </div>
+
+    <div class="flex min-h-0 min-w-0 flex-col gap-3 border-l border-border pl-6">
+      @if (selected(); as o) {
+        <h3 class="type-card-title wrap-break-word">{{ o.compound.name }}</h3>
+        <app-compound-preview [option]="o" [movement]="movement()" />
+      } @else {
+        <p class="text-muted-foreground">Choose a group to see its movements.</p>
+      }
+    </div>
+  </div>
+
+  <div appModalFooter>
+    <button hlmBtn type="button" class="modal-btn" (click)="m.dismiss()">Cancel</button>
+    <button
+      hlmBtn
+      type="button"
+      class="modal-btn-primary"
+      [disabled]="busy() || !selected()"
+      (click)="picked.emit(selected()!.compound)"
+    >
+      Add to this group
+    </button>
+  </div>
+</app-modal>

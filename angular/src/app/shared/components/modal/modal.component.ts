@@ -5,7 +5,6 @@ import {
   Component,
   computed,
   contentChild,
-  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -15,7 +14,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { Observable, of, tap } from 'rxjs';
+import { type Observable, of, tap } from 'rxjs';
 import { lucideX } from '@ng-icons/lucide';
 import { BrnDialogRef, BrnDialogTitle } from '@spartan-ng/brain/dialog';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -36,11 +35,16 @@ export type ModalSize = 'md' | 'lg' | 'xl' | 'full';
 export type ModalColorScope = 'accents' | 'all';
 
 /**
- * Modal frames currently open; at most one (a modal can't open another modal). Kept to enforce that
- * and to close the open one when another page opens.
+ * The modal stack: the open modals, each over the one before, with the frame each shows now. Kept so
+ * only the top one can be closed, and to close them all when another page opens.
  */
-const openFrames = new Set<ModalComponent>();
+const stack: { ref: BrnDialogRef; frame: ModalComponent }[] = [];
 let descriptionSeq = 0;
+
+/** Whether another modal is open over it. One already playing its closing animation doesn't count. */
+function isCovered(ref: BrnDialogRef): boolean {
+  return stack.slice(stack.findIndex((e) => e.ref === ref) + 1).some((e) => e.ref.open);
+}
 
 /**
  * The frame every modal is built on: header (title, optional description, ×), a body that scrolls
@@ -324,6 +328,16 @@ export class ModalComponent {
   readonly color = input<string>();
   readonly colorScope = input<ModalColorScope>('accents');
   readonly size = input<ModalSize>('md');
+  /**
+   * What Cancel, × and Esc do instead of closing, for one that took the place of another (a form, of its
+   * detail): go back to it. A backdrop click still closes it all.
+   */
+  readonly back = input<() => void>();
+  /**
+   * Asks instead of "Discard changes?", when `dirty`: emits whether to leave. For one with more to offer
+   * than discarding. Opening another page still asks the usual question.
+   */
+  readonly askToLeave = input<() => Observable<boolean>>();
 
   protected readonly ref = inject(BrnDialogRef);
   protected readonly footerContent = contentChild(ModalFooter);
@@ -347,23 +361,18 @@ export class ModalComponent {
   private asking = false;
 
   constructor() {
-    // One shown in a test page isn't open: it doesn't count as the one modal.
+    // One shown in a test page isn't open: it isn't in the stack.
     const preview = inject(ModalPreview, { optional: true }) !== null;
-    if (!preview && openFrames.size > 0) {
-      // Close the overlay spartan has already created for this one, then refuse it.
-      queueMicrotask(() => this.ref.forceClose());
-      throw new Error('A modal is already open; a modal can’t open another modal.');
-    }
-    if (!preview) openFrames.add(this);
-    inject(DestroyRef).onDestroy(() => openFrames.delete(this));
+    if (!preview) this.joinStack();
 
     // spartan calls this ref's dismiss(reason) on Esc ('escape'), a backdrop click ('backdrop') and
     // a click outside the dialog that isn't on the backdrop ('outside': toasts and popups, which
     // sit above the backdrop). Replace it on this instance so our rules apply instead of spartan's.
     this.ref.dismiss = (reason) => {
       if (reason === 'outside') return false; // clicking a toast never closes the modal
-      if (!this.ref.open || !this.dismissible()) return false;
-      this.dismiss();
+      if (!this.ref.open || !this.dismissible() || isCovered(this.ref)) return false;
+      if (reason === 'backdrop') this.leave(() => this.ref.close());
+      else this.dismiss();
       return true;
     };
 
@@ -384,6 +393,13 @@ export class ModalComponent {
       );
     });
 
+    // One that takes another's place in an open dialog (a detail that turns into its form): what had
+    // the focus is gone, so keep it in the dialog, or the keyboard would be left outside.
+    afterNextRender(() => {
+      if (preview || document.activeElement !== document.body) return;
+      host.nativeElement.closest('[role="dialog"], [role="alertdialog"]')?.focus();
+    });
+
     // Point the dialog's aria-describedby at the description directly. spartan's way
     // (registerDescription / its description directive) changes a binding of the CDK container
     // that isn't re-checked, which throws NG0100 in dev mode for dialogs opened from code.
@@ -395,25 +411,33 @@ export class ModalComponent {
     });
   }
 
-  /** Close without a result (Cancel, ×, Esc, backdrop). Asks first when `dirty`. */
+  /** Cancel, × and Esc: close without a result, or go `back`. Asks first when `dirty`. */
   dismiss(): void {
+    this.leave(this.back() ?? (() => this.ref.close()));
+  }
+
+  /** Runs `then` at once, or when `dirty`, if the user agrees to discard the changes. */
+  private leave(then: () => void): void {
     if (!this.dirty()) {
-      this.ref.close();
+      then();
       return;
     }
     if (this.asking) return;
     this.asking = true;
-    this.notifications
-      .confirm({
-        title: 'Discard changes?',
-        text: 'The changes you made here will be lost.',
-        confirmText: 'Discard',
-        destructive: true,
-      })
-      .subscribe((discard) => {
-        this.asking = false;
-        if (discard) this.ref.close();
-      });
+    const ask = this.askToLeave() ?? (() => this.askToDiscard());
+    ask().subscribe((leave) => {
+      this.asking = false;
+      if (leave) then();
+    });
+  }
+
+  private askToDiscard(): Observable<boolean> {
+    return this.notifications.confirm({
+      title: 'Discard changes?',
+      text: 'The changes you made here will be lost.',
+      confirmText: 'Discard',
+      destructive: true,
+    });
   }
 
   /** Close with a result, which the opener receives from the ref's `closed$`. Never asks. */
@@ -421,28 +445,57 @@ export class ModalComponent {
     this.ref.close(result);
   }
 
+  /** Adds its dialog to the stack, unless it takes another's place in one already there. */
+  private joinStack(): void {
+    const ref = this.ref;
+    const entry = stack.find((e) => e.ref === ref);
+    if (entry) {
+      entry.frame = this;
+      return;
+    }
+    stack.push({ ref, frame: this });
+    ref.closed$.subscribe(() =>
+      stack.splice(
+        stack.findIndex((e) => e.ref === ref),
+        1,
+      ),
+    );
+    // Replaced on this ref, so that nobody, its opener included, closes it from under another.
+    const close = ref.close.bind(ref);
+    ref.close = (result) => {
+      if (ref.open && isCovered(ref)) {
+        throw new Error('Another modal is open over this one: close that one first.');
+      }
+      close(result);
+    };
+  }
+
   /**
-   * Another page is opening (docs/functional/frontend/overlays.md, _All overlays_): close the open modal
-   * without a result, asking first when it's `dirty`. Emits whether the page may open (false: the
-   * user kept editing). True at once when no modal is open.
+   * Another page is opening (docs/functional/frontend/overlays.md, _All overlays_): close every open
+   * modal without a result, asking first, once, when any is `dirty`. Emits whether the page may open
+   * (false: the user kept editing, and none was closed). True at once when no modal is open.
    */
   static closeForNavigation(): Observable<boolean> {
-    const [frame] = openFrames;
-    if (!frame || !frame.ref.open) return of(true);
-    if (!frame.dirty()) {
-      frame.ref.close();
+    const open = stack.filter((e) => e.ref.open).reverse();
+    const closeAll = (): void => open.forEach((e) => e.ref.close());
+    const dirty = open.find((e) => e.frame.dirty());
+    if (!dirty) {
+      closeAll();
       return of(true);
     }
-    return frame.notifications
+    return dirty.frame.notifications
       .confirm({
         title: 'Discard changes?',
-        text: 'Opening another page closes this window, and the changes you made here will be lost.',
+        text:
+          open.length > 1
+            ? 'Opening another page closes these windows, and the changes you made in them will be lost.'
+            : 'Opening another page closes this window, and the changes you made here will be lost.',
         confirmText: 'Discard',
         destructive: true,
       })
       .pipe(
         tap((discard) => {
-          if (discard) frame.ref.close();
+          if (discard) closeAll();
         }),
       );
   }

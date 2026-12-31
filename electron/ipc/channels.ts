@@ -33,7 +33,11 @@ export const Channels = {
   COMPOUND_ADD_MEMBER: 'compound:addMember',
   COMPOUND_CREATE_MEMBER: 'compound:createMember',
   COMPOUND_REMOVE_MEMBER: 'compound:removeMember',
+  COMPOUND_ADD_MEMBERS: 'compound:addMembers',
+  COMPOUND_CREATE_MEMBERS: 'compound:createMembers',
+  COMPOUND_REMOVE_MEMBERS: 'compound:removeMembers',
   COMPOUND_UPDATE: 'compound:update',
+  COMPOUND_SAVE_EDIT: 'compound:saveEdit',
   COMPOUND_DELETE: 'compound:delete',
 
   CATEGORY_CREATE: 'category:create',

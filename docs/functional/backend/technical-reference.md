@@ -32,11 +32,11 @@ ipcRenderer.invoke → ipcMain.handle → handler → service → repository →
 - `movements(id, account_id, name, concept, quantity_cents, isPositive, date, category_id, additional_notes, template_id→periodic NO ACTION (FINAL), is_tentative, is_anomalous, parent_id→compound SET NULL)`
 - `movement_envelope(movement_id→movements CASCADE, envelope_id→envelopes NO ACTION, amount_cents>0, PK(movement,envelope))` — **the split allocation**; every movement has ≥1 row summing to `quantity_cents`.
 - `tags(id, type, name, color, UNIQUE(type,name))`, `movement_tags(movement_id, tag_id)`
-- `compound_movements(id, account_id CASCADE, name, is_cancelable, owner_year, owner_month, is_anomalous, notes)` — `owner_year`/`owner_month` are the `ownerMonth` `YearMonth`, null together
+- `compound_movements(id, account_id CASCADE, name, is_cancelable, owner_year, owner_month, is_yearly, is_anomalous, notes)` — `ownerMonth` in three columns: `owner_year`/`owner_month` are its `YearMonth`, null together, and always null if `is_yearly`
 - `periodic_movements(id, account_id CASCADE, name UNIQUE, quantity_cents, isPositive, day_of_month 1-31, category_id, active, start_year/month, last_created_year/month)` (`startMonth` and the cursor `lastCreatedMonth`, each a `YearMonth` in two columns) + `periodic_movement_envelope` (default split; envelope_id→envelopes NO ACTION) + `periodic_movement_tags`
 - `transfers(id, from_envelope_id, to_envelope_id (both →envelopes NO ACTION), account_id, quantity_cents>0, date, is_auto, notes)` — every column FINAL
 - `write_flags(name PK)` — empty except inside an envelope merge, which sets `'merge'` so the triggers let its FINAL writes through (`rules-enforcement.md`, _FINAL fields_)
-- `period_summaries(account_id, envelope_id, year, month, …aggregates…, ending_balance_cents, net_transfers_cents, budget_cents, max_savings_cents, notes, dirty_state, tentative, + without_anom_* (7), + compound_adj_* (7), + compound_adj_wo_anom_* (7))`
+- `period_summaries(account_id, envelope_id, year, month, …aggregates…, ending_balance_cents, net_transfers_cents, transfers_in/out_cents, avg_transfer_in/out/amount_cents, transfer_count, transfer_in_count, budget_cents, max_savings_cents, notes, dirty_state, tentative, + without_anom_* (8), + compound_adj_* (8), + compound_adj_wo_anom_* (8))`
 
 Defaults (`rules-enforcement.md`, _Defaults_): the default account and category are the `defaults`
 row; the default envelope is the one whose computed `default_for` holds its account's id (unique),
@@ -114,15 +114,21 @@ A.creationDate` (so none of A's rows predates B).
 
 Cursor = `lastCreatedMonth`, a `YearMonth` (null ⇒ nothing generated). `generateDueForAll` (startup)
 walks each active template from `cursor+1` (or the start anchor) forward while `≤ current month`,
-generating one instance per month; the current month is skipped until `now ≥ expectedDate`. Instances
+generating one instance per month; the current month is skipped until `now ≥ expectedDate`. Before each
+one it reads the summaries, so a month isn't anchored on one with unread changes (`KI-1`). Instances
 are **tentative**, route through `movementService.create` (so summaries/overflow apply), and copy the
 template's tags. `expectedDate(y,m)` clamps `dayOfMonth` to the month length. Reactivation moves the
 cursor up to last month (no back-fill, but this month is generated, right away if due). Early/additional instantiation is **confirmed** and rejects future dates.
 Skipping the current month (`skipCurrentMonth`) sets the cursor to the current month without creating
 an instance; it fails if this month's instance already exists.
 
+**A start in the past** (`create` with `start`, 2026-12-29) runs the same loop at once, from the start
+month, so the cursor ends at the last month created. Its instances are **confirmed**, and
+the guard below is checked against the last of them before writing anything. With `asTentative` it isn't: the ones
+from the month of the account's first tentative movement on are tentative, so none comes before a confirmed month.
+
 **Reconcile-first guard:** `create`/`confirm` of a _confirmed_ movement, and `update` of a confirmed
-one, asserts no earlier month of the account holds a tentative (`firstTentativeBefore`), else
+one or that confirms it, asserts no earlier month of the account holds a tentative (`firstTentativeBefore`), else
 `MOVEMENT_TENTATIVE_NOT_LAST` (2026-12-07; before, only the previous month was checked). The
 triggers `movement_tentative_not_last_*` check the same on any write.
 
@@ -132,9 +138,10 @@ Invariant **D1** (`DEC-5`; the D numbers are `CompoundMovement-spec.md`'s): a co
 balances/`netTransfers`/overflow — only the two `compound_adj_*` stat mirrors.
 `computeCompoundAdjusted(period, rawMovements)` → `{adjusted, adjustedWithoutAnomalies} | null`:
 
-- `reattributesAtLevel(c, envelopeId) = c.hasOwnerMonth() && (envelopeId == null || c.isCancelable)` —
+- `reattributesAtLevel(c, envelopeId) = c.ownerMonth != null && (envelopeId == null || c.isCancelable)` —
   at account level both grouping and cancelable re-attribute; at envelope level only cancelable (a
-  grouping's children keep counting in their real envelope, D4).
+  grouping's children keep counting in their real envelope, D4). A yearly one re-attributes too, but no
+  period owns it, so its children are removed and injected nowhere.
 - `getOwnedInPeriod(acct,y,m)` finds compounds anchored here; inject their children — a cancelable set
   as **one net** contribution (skipped if net 0), a grouping as **each child individually** (`amount =
 full at account level, envelope share otherwise`).
@@ -169,5 +176,5 @@ The full list, with codes, the writes that can break each rule and where it's en
 - `ending(P) = ending(P−1) + cashFlow(P) + netTransfers(P)`; balances identical with/without any
   compound or anomaly flag (D1).
 - One default per scope (partial unique indexes). Compound: ≥2 members, one account, cancelable ⇒ one
-  envelope, `ownerMonth` ∈ member months or null.
+  envelope, `ownerMonth` a month (any), `'yearly'` or null.
 - Transfers net to zero across an account (internal), so they never affect cash flow — only per-envelope balance.

@@ -63,10 +63,11 @@ export function endingBalanceAt(
   return best ? best.endingBalanceCents : startingBalance;
 }
 
-/** Budget minus the month's expenses, or null when the envelope has no budget. */
+/** Budget minus the month's expenses, without the anomalous ones (`DEC-29`); null when the envelope has no budget. */
 function budgetLeft(envelope: EnvelopeT, summary: PeriodSummaryT | undefined): number | null {
   const budget = summary?.budgetCents ?? envelope.budgetCents;
-  return budget == null ? null : budget - (summary?.totalExpenseCents ?? 0);
+  const spent = (summary?.summaryWithoutAnomalies ?? summary)?.totalExpenseCents ?? 0;
+  return budget == null ? null : budget - spent;
 }
 
 /** The warning for figures that include tentative movements, or null when none of them does. */
@@ -126,7 +127,12 @@ export function buildStatCards(
       signed: false,
       warning: tentativeWarning(
         movements,
-        (m) => inMonth(m) && !m.isPositive && defBudget != null && m.envelopeIdMap.has(def!.e.id),
+        (m) =>
+          inMonth(m) &&
+          !m.isPositive &&
+          !m.isAnomalous &&
+          defBudget != null &&
+          m.envelopeIdMap.has(def!.e.id),
       ),
       rows: perEnv
         .filter(({ e, s }) => e.isDefault || budgetLeft(e, s) != null)
@@ -136,7 +142,7 @@ export function buildStatCards(
           bold: e.isDefault,
         })),
       footnote:
-        'Budget minus this month’s expenses. There is no account-level budget, so the card shows the default envelope; this list shows every envelope with a budget.',
+        'Budget minus this month’s expenses, except the anomalous ones. There is no account-level budget, so the card shows the default envelope; this list shows every envelope with a budget.',
     },
     {
       key: 'cashflow',

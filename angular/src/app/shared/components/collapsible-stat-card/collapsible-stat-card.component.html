@@ -1,0 +1,46 @@
+<section hlmCard hlmCollapsible #c="brnCollapsible">
+  <button
+    hlmCollapsibleTrigger
+    type="button"
+    class="focus-visible:ring-ring flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+    [hlmTooltip]="warning() ?? ''"
+    [tooltipDisabled]="!warning()"
+    position="bottom"
+  >
+    <span data-stripe class="h-5 w-1 shrink-0 rounded-full" [style.background]="stripeColor()"></span>
+    <span class="flex min-w-0 flex-1 items-center gap-1.5">
+      <span class="type-ui truncate">{{ title() }}</span>
+      @if (warning()) {
+        <ng-icon name="lucideTriangleAlert" class="text-warning shrink-0 text-base" />
+      }
+    </span>
+    <span class="type-amount whitespace-nowrap" [style.color]="colorOf(valueCents())">{{
+      valueCents() | money: signed()
+    }}</span>
+    <ng-icon
+      name="lucideChevronRight"
+      class="text-muted-foreground shrink-0 text-base transition-transform"
+      [class.rotate-90]="c.expanded()"
+    />
+  </button>
+  <div hlmCollapsibleContent class="pr-4 pb-3 pl-8">
+    @for (row of rows(); track $index) {
+      <div class="flex items-baseline justify-between gap-4 py-1">
+        <span class="text-muted-foreground min-w-0 truncate" [class.font-semibold]="row.bold">{{ row.label }}</span>
+        <span class="type-amount whitespace-nowrap" [style.color]="colorOf(row.cents)">{{
+          row.cents | money: signed()
+        }}</span>
+      </div>
+    } @empty {
+      <div class="text-muted-foreground py-1">Nothing to break down.</div>
+    }
+    @if (total()) {
+      <div class="border-(--divider) mt-1 flex items-baseline justify-between gap-4 border-t pt-2">
+        <span class="font-semibold">Total</span>
+        <span class="type-amount whitespace-nowrap" [style.color]="colorOf(valueCents())">{{
+          valueCents() | money: signed()
+        }}</span>
+      </div>
+    }
+  </div>
+</section>

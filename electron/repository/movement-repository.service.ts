@@ -1,5 +1,6 @@
 import { MovementT, MovementFilter, PeriodT } from '@shared/types';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { foldText } from '@shared/text';
 import { DatabaseService } from './database.service';
 import { tables } from '../constants';
 import { dateToISO, isoToDate } from './date-utils';
@@ -133,19 +134,30 @@ export class MovementRepository {
       conditions.push('account_id = :accountId');
       params['accountId'] = filter.accountId;
     }
-    if (filter?.categoryId != null) {
-      conditions.push('category_id = :categoryId');
-      params['categoryId'] = filter.categoryId;
+    // Lists travel as one JSON parameter, since SQLite can't bind an array.
+    if (filter?.categoryIds) {
+      conditions.push('category_id IN (SELECT value FROM json_each(:categoryIds))');
+      params['categoryIds'] = JSON.stringify(filter.categoryIds);
     }
-    if (filter?.envelopeId != null) {
+    if (filter?.envelopeIds) {
       conditions.push(
         `EXISTS (SELECT 1 FROM ${tables.movementEnvelopes} me
-                 WHERE me.movement_id = ${tables.movements}.id AND me.envelope_id = :envelopeId)`,
+                 WHERE me.movement_id = ${tables.movements}.id
+                   AND me.envelope_id IN (SELECT value FROM json_each(:envelopeIds)))`,
       );
-      params['envelopeId'] = filter.envelopeId;
+      params['envelopeIds'] = JSON.stringify(filter.envelopeIds);
+    }
+    if (filter?.templateIds) {
+      conditions.push('template_id IN (SELECT value FROM json_each(:templateIds))');
+      params['templateIds'] = JSON.stringify(filter.templateIds);
+    }
+    if (filter?.parentIds) {
+      conditions.push('parent_id IN (SELECT value FROM json_each(:parentIds))');
+      params['parentIds'] = JSON.stringify(filter.parentIds);
     }
     if (filter?.text) {
-      const { query, condition, field } = filter.text;
+      const { condition, field } = filter.text;
+      const query = foldText(filter.text.query);
       const escaped = query.replace(/[%_\\]/g, '\\$&');
       const pattern =
         condition === 'exact'
@@ -158,13 +170,17 @@ export class MovementRepository {
       params['textQuery'] = pattern;
 
       const cols: Record<Exclude<typeof field, 'all'>, string> = {
-        name: 'name',
-        concept: 'concept',
-        notes: 'additional_notes',
+        name: 'fold_text(name)',
+        concept: 'fold_text(concept)',
+        notes: 'fold_text(additional_notes)',
       };
       const op = condition === 'exact' ? `= :textQuery` : `LIKE :textQuery ESCAPE '\\'`;
       if (field === 'all') {
-        conditions.push(`(name ${op} OR concept ${op} OR additional_notes ${op})`);
+        conditions.push(
+          `(${Object.values(cols)
+            .map((col) => `${col} ${op}`)
+            .join(' OR ')})`,
+        );
       } else {
         conditions.push(`${cols[field]} ${op}`);
       }
@@ -183,7 +199,7 @@ export class MovementRepository {
     return this.hydrateEnvelopeMaps(
       (
         this.db
-          .prepare(`SELECT ${this.selectCols} FROM ${tables.movements} ${where}`)
+          .prepare(`SELECT ${this.selectCols} FROM ${tables.movements} ${where} ORDER BY id`)
           .all(params) as RawMovement[]
       ).map(toMovement),
     );
@@ -448,16 +464,22 @@ export class MovementRepository {
     })(ids);
   }
 
-  suggestNames(prefix: string, limit = 20): string[] {
-    const trimmed = prefix.trim();
-    if (!trimmed) return [];
-    const escaped = trimmed.replace(/[%_\\]/g, '\\$&');
+  /**
+   * The names of the account's movements that contain `text`, ignoring case and accents: the most used
+   * first, then the most recent. Counted from the movements each time, so there's nothing to keep.
+   */
+  suggestNames(text: string, accountId: number, limit = 20): string[] {
+    const query = foldText(text.trim());
+    if (!query) return [];
     const rows = this.db
       .prepare(
-        `SELECT DISTINCT name FROM ${tables.movements}
-         WHERE name LIKE ? ESCAPE '\\' ORDER BY name LIMIT ?`,
+        `SELECT name FROM ${tables.movements}
+         WHERE account_id = ? AND instr(fold_text(name), ?) > 0
+         GROUP BY name
+         ORDER BY COUNT(*) DESC, MAX(date) DESC, name
+         LIMIT ?`,
       )
-      .all(`%${escaped}%`, limit) as { name: string }[];
+      .all(accountId, query, limit) as { name: string }[];
     return rows.map((r) => r.name);
   }
 }

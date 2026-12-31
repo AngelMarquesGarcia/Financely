@@ -22,6 +22,7 @@ import {
 import { DEFAULT_ENVELOPE_NAME, tables } from '../constants';
 import { firstInstanceSql } from './date-utils';
 import { AppError, AppErrorCode } from '@shared/error-codes';
+import { foldText } from '@shared/text';
 
 export class DatabaseService {
   private static instance: DatabaseService;
@@ -48,6 +49,10 @@ export class DatabaseService {
     this.db = new Database(path.join(app.getPath('userData'), 'electron_database.db'), {
       verbose: (sql) => DatabaseService.onStatement?.(String(sql)),
     });
+    // For searches: SQLite's own LIKE only ignores the case of A-Z, and never accents.
+    this.db.function('fold_text', { deterministic: true }, (text) =>
+      typeof text === 'string' ? foldText(text) : null,
+    );
   }
 
   static getInstance(): DatabaseService {
@@ -642,6 +647,18 @@ export class DatabaseService {
       'transfer_before_start_update',
       `BEFORE UPDATE OF from_envelope_id, to_envelope_id, date ON ${tables.transfers}
        ${transferBeforeStart}`,
+    );
+
+    // Periodic movement: it doesn't start after this month (docs/functional/backend/rules.md).
+    const startsInTheFuture = `ON ${tables.periodicMovements}
+       WHEN NEW.start_year * 12 + NEW.start_month >
+         CAST(strftime('%Y', 'now', 'localtime') AS INTEGER) * 12
+         + CAST(strftime('%m', 'now', 'localtime') AS INTEGER) - 1
+       BEGIN SELECT RAISE(ABORT, 'FIELD_INVALID:PeriodicMovement.startMonth'); END`;
+    trigger('periodic_start_future_insert', `BEFORE INSERT ${startsInTheFuture}`);
+    trigger(
+      'periodic_start_future_update',
+      `BEFORE UPDATE OF start_year, start_month ${startsInTheFuture}`,
     );
 
     // Periodic movement: its first instance not before its account's, nor its envelopes' (so

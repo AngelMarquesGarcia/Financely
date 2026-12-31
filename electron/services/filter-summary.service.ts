@@ -13,7 +13,7 @@ import { computeBasicSummary } from './basic-summary';
  * Computes on-the-fly summaries for an arbitrary MovementFilter over a month-granular interval. Unlike
  * PeriodSummary these are never stored — they cover tags, categories, accounts-as-filter, and any ad-hoc
  * filter. The interval is taken from `filter.date` (snapped to whole months). Amounts follow the filter:
- * per-envelope partials when it targets a single envelope, full movement amounts otherwise.
+ * the envelopes' partials (added up per movement) when it targets envelopes, full movement amounts otherwise.
  *
  * NOTE: this reuses `getAllMovements` + `computeBasicSummary` in memory. A direct SQL SUM/COUNT (à la
  * accountService.getStats) would be faster if this ever shows up hot; kept simple for now.
@@ -21,7 +21,7 @@ import { computeBasicSummary } from './basic-summary';
 export class FilterSummaryService {
   generateFilterSummary(filter: MovementFilter): FilterSummaryT {
     const { from, to } = this.resolveInterval(filter);
-    const aggEnvelopeId = filter.envelopeId ?? null;
+    const envelopeIds = filter.envelopeIds ?? null;
 
     // One fetch for the whole (snapped) interval; bucket in memory by month.
     const intervalMovs = movementRepository.getAllMovements({
@@ -31,9 +31,9 @@ export class FilterSummaryService {
     const buckets = this.bucketByMonth(intervalMovs);
 
     const children = this.monthsBetween(from, to).map((ym) =>
-      this.buildEntry(buckets.get(key(ym)) ?? [], aggEnvelopeId, filter, ym, ym),
+      this.buildEntry(buckets.get(key(ym)) ?? [], envelopeIds, filter, ym, ym),
     );
-    const aggregate = this.buildEntry(intervalMovs, aggEnvelopeId, filter, from, to);
+    const aggregate = this.buildEntry(intervalMovs, envelopeIds, filter, from, to);
 
     return { filters: filter, aggregate, children };
   }
@@ -41,14 +41,14 @@ export class FilterSummaryService {
   /** One entry (all-inclusive + anomaly-stripped mirror + tentative flag) for a movement bucket. */
   private buildEntry(
     movements: MovementT[],
-    envelopeId: number | null,
+    envelopeIds: readonly number[] | null,
     baseFilter: MovementFilter,
     from: YearMonth,
     to: YearMonth,
   ): FilterSummaryEntry {
     const date = { from: monthStart(from), to: monthEnd(to) };
 
-    const summary = computeBasicSummary(movements, envelopeId);
+    const summary = computeBasicSummary(movements, envelopeIds);
     summary.filters = { ...baseFilter, date, includeAnomalies: true };
 
     // Mirror the stored-summary convention: null when the slice holds no anomalous movement (the two
@@ -56,7 +56,7 @@ export class FilterSummaryService {
     const nonAnomalous = movements.filter((m) => !m.isAnomalous);
     let summaryWithoutAnomalies: BasicSummary | null = null;
     if (nonAnomalous.length !== movements.length) {
-      summaryWithoutAnomalies = computeBasicSummary(nonAnomalous, envelopeId);
+      summaryWithoutAnomalies = computeBasicSummary(nonAnomalous, envelopeIds);
       summaryWithoutAnomalies.filters = { ...baseFilter, date, includeAnomalies: false };
     }
 

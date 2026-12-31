@@ -1,11 +1,13 @@
 import {
+  CompoundMembersEdit,
   CompoundMovementT,
   MovementT,
   NewCompoundChild,
   NewCompoundFields,
+  OwnerMonth,
   YearMonth,
 } from '@shared/types';
-import { compareYearMonth, sameYearMonth, yearMonthOf } from '@shared/year-month';
+import { compareYearMonth, monthOfOwner, sameYearMonth, yearMonthOf } from '@shared/year-month';
 import { Movement } from '@shared/domain';
 import { AppError, AppErrorCode } from '@shared/error-codes';
 import {
@@ -34,8 +36,9 @@ function checkFields(c: CompoundFields): void {
   checkBoolean(c.isAnomalous, 'CompoundMovement', 'isAnomalous');
 }
 
-/** The owner month: null (no owner) or a `YearMonth` from 1970. */
+/** The owner month: null (each in its own), 'yearly' or a `YearMonth` from 1970. */
 function checkOwner(ownerMonth: unknown): void {
+  if (ownerMonth === 'yearly') return;
   checkYearMonth(ownerMonth, 'CompoundMovement', 'ownerMonth', { optional: true });
 }
 
@@ -149,65 +152,114 @@ export class CompoundMovementService {
 
   /** Links an existing movement into the compound (D12 eligibility + D6 envelope + D2 inheritance). */
   addMember(compoundId: number, movementId: number): void {
-    const compound = this.getCompoundOrThrow(compoundId);
-    const movement = existing(
-      movementRepository.getMovementById(movementId),
-      'Movement',
-      movementId,
-    );
-    this.assertEligibleExisting(movement, compound.accountId, compoundId);
-    if (compound.isCancelable)
-      this.assertMatchesCompoundEnvelope(compoundId, movement.envelopeIdMap);
-
-    this.db.transaction(() => {
-      // Anomalous before it joins an anomalous compound (writing order).
-      if (compound.isAnomalous && !movement.isAnomalous) this.forceChildAnomalous(movement);
-      movementRepository.setParent(movementId, compoundId);
-      this.refreshCompoundStats(compound, [movementRepository.getMovementById(movementId)!]);
-    })();
+    this.addMembers(compoundId, [movementId]);
   }
 
   /** Creates a new movement directly inside the compound. */
   createMember(compoundId: number, child: NewCompoundChild): number | bigint {
-    const compound = this.getCompoundOrThrow(compoundId);
-    this.assertNewChildShape(child);
-    if (compound.isCancelable) this.assertMatchesCompoundEnvelope(compoundId, child.envelopeIdMap);
-
-    return this.db.transaction(() => {
-      const newId = this.createChildMovement(child, compound.accountId, compound.isAnomalous);
-      movementRepository.setParent(Number(newId), compoundId);
-      this.refreshCompoundStats(compound, [movementRepository.getMovementById(Number(newId))!]);
-      return newId;
-    })();
+    return this.createMembers(compoundId, [child])[0];
   }
 
   /** Un-parents a member. Drops below two ⇒ the compound dissolves (survivor un-parented, D16a). */
   removeMember(compoundId: number, movementId: number): void {
+    this.removeMembers(compoundId, [movementId]);
+  }
+
+  /** `addMember` for several: all of them, or none. */
+  addMembers(compoundId: number, movementIds: number[]): void {
     const compound = this.getCompoundOrThrow(compoundId);
-    const movement = existing(
-      movementRepository.getMovementById(movementId),
-      'Movement',
-      movementId,
+    const movements = movementIds.map((id) =>
+      existing(movementRepository.getMovementById(id), 'Movement', id),
     );
-    if (movement.parentId !== compoundId) {
-      throw new AppError(AppErrorCode.COMPOUND_CHILD_NOT_MEMBER, {
-        details: [movementDetail(movementId), compoundDetail(compoundId)],
-      });
+    for (const m of movements) this.assertEligibleExisting(m, compound.accountId, compoundId);
+    if (compound.isCancelable) {
+      this.assertMatchCompoundEnvelope(
+        compoundId,
+        movements.map((m) => m.envelopeIdMap),
+      );
     }
 
     this.db.transaction(() => {
-      movementRepository.setParent(movementId, null);
+      for (const m of movements) {
+        // Anomalous before it joins an anomalous compound (writing order).
+        if (compound.isAnomalous && !m.isAnomalous) this.forceChildAnomalous(m);
+        movementRepository.setParent(m.id, compoundId);
+      }
+      this.refreshCompoundStats(compound, movements);
+    })();
+  }
+
+  /** `createMember` for several: all of them, or none. Their ids, in the same order. */
+  createMembers(compoundId: number, children: NewCompoundChild[]): (number | bigint)[] {
+    const compound = this.getCompoundOrThrow(compoundId);
+    for (const child of children) this.assertNewChildShape(child);
+    if (compound.isCancelable) {
+      this.assertMatchCompoundEnvelope(
+        compoundId,
+        children.map((child) => child.envelopeIdMap),
+      );
+    }
+
+    return this.db.transaction(() => {
+      const ids = children.map((child) => {
+        const id = this.createChildMovement(child, compound.accountId, compound.isAnomalous);
+        movementRepository.setParent(Number(id), compoundId);
+        return id;
+      });
+      this.refreshCompoundStats(
+        compound,
+        ids.map((id) => movementRepository.getMovementById(Number(id))!),
+      );
+      return ids;
+    })();
+  }
+
+  /** `removeMember` for several: all of them, or none. Below two are left ⇒ the compound dissolves. */
+  removeMembers(compoundId: number, movementIds: number[]): void {
+    const compound = this.getCompoundOrThrow(compoundId);
+    const removed = this.membersOrThrow(compoundId, movementIds);
+
+    this.db.transaction(() => {
+      // Before unlinking: which envelope's summary it counts in is read from its members.
+      periodSummaryService.touchCompoundOwnerPeriods(compound);
+      for (const m of removed) movementRepository.setParent(m.id, null);
       if (movementRepository.countByParent(compoundId) < 2) {
         const survivors = movementRepository.getByParent(compoundId);
         for (const child of survivors) movementRepository.setParent(child.id, null);
         compoundMovementRepository.delete(compoundId);
-        // The set is gone: the removed member and any survivor now count normally in their months.
-        for (const m of [movement, ...survivors]) this.refreshOwnPeriods(m);
+        // The set is gone: the removed members and any survivor now count normally in their months.
+        for (const m of [...removed, ...survivors]) this.refreshOwnPeriods(m);
         return;
       }
-      // The removed child may have been the owner month's only member — re-anchor if needed (D11).
+      // A removed child may have been the owner month's only member — re-anchor if needed (D11).
       this.revalidateOwnerMonth(compound);
-      this.refreshCompoundStats(compoundMovementRepository.getById(compoundId)!, [movement]);
+      this.refreshCompoundStats(compoundMovementRepository.getById(compoundId)!, removed);
+    })();
+  }
+
+  /**
+   * The whole of an edit at once: `update`, and the members that leave, join or are created. All of it
+   * or nothing. What's checked is the result, not the steps: every member can be replaced without
+   * dissolving the compound. The owner month is the one given, even if no member is in it.
+   *
+   * The order matters: the ones that leave go first, so they neither stop it from becoming cancelable
+   * nor are marked anomalous with it; the ones that join go last, so they follow the new attributes.
+   */
+  saveEdit(compound: CompoundMovementT, members: CompoundMembersEdit): void {
+    const { addIds, newChildren, removeIds } = members;
+    const stored = this.getCompoundOrThrow(compound.id);
+    const removed = this.membersOrThrow(compound.id, removeIds);
+
+    this.db.transaction(() => {
+      // Before unlinking, as in removeMembers.
+      periodSummaryService.touchCompoundOwnerPeriods(stored);
+      for (const m of removed) movementRepository.setParent(m.id, null);
+      this.update(compound);
+      this.addMembers(compound.id, addIds);
+      this.createMembers(compound.id, newChildren);
+      // A set rule (docs/functional/backend/rules-enforcement.md): count the children actually written.
+      compoundMovementRepository.recheckChildCount(compound.id);
+      for (const m of removed) this.refreshOwnPeriods(m);
     })();
   }
 
@@ -343,13 +395,24 @@ export class CompoundMovementService {
     });
   }
 
-  /** A cancelable compound's new member must use the envelope its children share. */
-  private assertMatchesCompoundEnvelope(compoundId: number, map: Map<number, number>): void {
-    const children = movementRepository.getByParent(compoundId);
-    this.assertOneEnvelope(compoundId, [
-      ...children.map((m) => this.onlyEnvelope(m.envelopeIdMap)),
-      this.onlyEnvelope(map),
-    ]);
+  /** A cancelable compound's new members must use the envelope its children share. */
+  private assertMatchCompoundEnvelope(compoundId: number, maps: Map<number, number>[]): void {
+    const children = movementRepository.getByParent(compoundId).map((m) => m.envelopeIdMap);
+    this.assertOneEnvelope(
+      compoundId,
+      [...children, ...maps].map((map) => this.onlyEnvelope(map)),
+    );
+  }
+
+  /** The movements, which must exist and be in the compound (COMPOUND_CHILD_NOT_MEMBER). */
+  private membersOrThrow(compoundId: number, movementIds: number[]): MovementT[] {
+    return movementIds.map((id) => {
+      const movement = existing(movementRepository.getMovementById(id), 'Movement', id);
+      if (movement.parentId === compoundId) return movement;
+      throw new AppError(AppErrorCode.COMPOUND_CHILD_NOT_MEMBER, {
+        details: [movementDetail(id), compoundDetail(compoundId)],
+      });
+    });
   }
 
   private createChildMovement(
@@ -370,6 +433,7 @@ export class CompoundMovementService {
       parentAnomalous || (child.isAnomalous ?? false),
       null,
       false,
+      child.tagIds,
     );
   }
 
@@ -394,10 +458,11 @@ export class CompoundMovementService {
   }
 
   private revalidateOwnerMonth(compound: CompoundMovementT): void {
-    if (compound.ownerMonth == null) return;
+    const owner = monthOfOwner(compound.ownerMonth);
+    if (owner == null) return;
     const months = movementRepository.getByParent(compound.id).map((m) => yearMonthOf(m.date));
     if (months.length === 0) return;
-    if (months.some((ym) => sameYearMonth(ym, compound.ownerMonth))) return;
+    if (months.some((ym) => sameYearMonth(ym, owner))) return;
     compoundMovementRepository.update({ ...compound, ownerMonth: this.earliest(months) });
   }
 
@@ -405,10 +470,7 @@ export class CompoundMovementService {
    * The owner month at create: `undefined` ⇒ the earliest child month; otherwise as given, checked
    * (any month: it needn't be one of the children's, rules.md).
    */
-  private resolveOwner(
-    ownerMonth: YearMonth | null | undefined,
-    months: YearMonth[],
-  ): YearMonth | null {
+  private resolveOwner(ownerMonth: OwnerMonth | undefined, months: YearMonth[]): OwnerMonth {
     if (ownerMonth === undefined) return this.earliest(months);
     checkOwner(ownerMonth);
     return ownerMonth;

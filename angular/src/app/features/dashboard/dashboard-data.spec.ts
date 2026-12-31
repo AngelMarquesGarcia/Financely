@@ -1,4 +1,4 @@
-import type { AccountT, PeriodSummaryT, PeriodicMovementT } from '@shared/types';
+import type { AccountT, BasicSummary, PeriodSummaryT, PeriodicMovementT } from '@shared/types';
 import { ENVELOPES, movement } from '../../../testing/fixtures';
 import {
   buildEnvelopeFigures,
@@ -30,8 +30,16 @@ function summary(over: Partial<PeriodSummaryT>): PeriodSummaryT {
     avgIncomeCents: 0,
     avgMovementAmountCents: 0,
     movementCount: 1,
+    incomeCount: 1,
     endingBalanceCents: 0,
     netTransfersCents: 0,
+    transfersInCents: 0,
+    transfersOutCents: 0,
+    avgTransferInCents: 0,
+    avgTransferOutCents: 0,
+    avgTransferAmountCents: 0,
+    transferCount: 0,
+    transferInCount: 0,
     dirtyState: 'CLEAN',
     tentative: false,
     summaryWithoutAnomalies: null,
@@ -40,6 +48,9 @@ function summary(over: Partial<PeriodSummaryT>): PeriodSummaryT {
     ...over,
   };
 }
+
+/** The figures without anomalies, with only what the budget reads. */
+const without = (totalExpenseCents: number) => ({ totalExpenseCents }) as BasicSummary;
 
 describe('endingBalanceAt', () => {
   const summaries = [
@@ -87,6 +98,27 @@ describe('buildStatCards', () => {
       ['Main (default)', null],
       ['Food', 27000],
     ]);
+  });
+
+  it('doesn’t take anomalous expenses off the budget, nor warns there about a tentative one', () => {
+    const spent = summary({
+      envelopeId: 2,
+      totalExpenseCents: 103000,
+      budgetCents: 30000,
+      summaryWithoutAnomalies: without(3000),
+    });
+    const envelopes = ENVELOPES.map((e) => ({ ...e, isDefault: e.id === 2 }));
+    const budget = (isAnomalous: boolean) =>
+      buildStatCards(
+        ACCOUNT,
+        envelopes,
+        [spent],
+        [movement({ isTentative: true, isAnomalous, split: [[2, 1000]] })],
+        ref,
+      ).find((c) => c.key === 'budget')!;
+    expect(budget(true).valueCents).toBe(27000);
+    expect(budget(true).warning).toBeNull();
+    expect(budget(false).warning).not.toBeNull();
   });
 
   it('says what each figure covers', () => {

@@ -84,7 +84,10 @@ let nextId = 0;
 
       @for (item of config.items; track $index) {
         @if (item.kind === 'text') {
-          <p class="nd-item text-dlg-fg" [id]="config.descriptionId + '-' + $index">
+          <p
+            class="nd-item whitespace-pre-line text-dlg-fg"
+            [id]="config.descriptionId + '-' + $index"
+          >
             {{ item.text }}
           </p>
         } @else {

@@ -47,6 +47,7 @@ alert(options: AlertOptions): Observable<void>; // emits once when closed, howev
 ```ts
 interface ConfirmOptions {
   title: string;
+  /** `\n` starts a new line. */
   text: string;
   /** Say what happens ("Delete envelope"); the default is only a fallback. @default 'Confirm' */
   confirmText?: string;

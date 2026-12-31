@@ -210,16 +210,24 @@ describe('FilterSummaryService', () => {
 
     // Single-envelope filter → that envelope's slice.
     expect(
-      filterSummaryService.generateFilterSummary({ accountId: acc, envelopeId: def, date })
+      filterSummaryService.generateFilterSummary({ accountId: acc, envelopeIds: [def], date })
         .aggregate.summary.totalIncomeCents,
     ).toBe(1000);
     expect(
-      filterSummaryService.generateFilterSummary({ accountId: acc, envelopeId: other, date })
+      filterSummaryService.generateFilterSummary({ accountId: acc, envelopeIds: [other], date })
         .aggregate.summary.totalIncomeCents,
     ).toBe(2000);
+    // Several envelopes → their slices added up, still one movement. A repeated id counts once.
+    const both = filterSummaryService.generateFilterSummary({
+      accountId: acc,
+      envelopeIds: [def, other, def],
+      date,
+    }).aggregate.summary;
+    expect(both.totalIncomeCents).toBe(3000);
+    expect(both.movementCount).toBe(1);
     // Category / tag filters → the whole movement amount, counted once.
     expect(
-      filterSummaryService.generateFilterSummary({ accountId: acc, categoryId: cat, date })
+      filterSummaryService.generateFilterSummary({ accountId: acc, categoryIds: [cat], date })
         .aggregate.summary.totalIncomeCents,
     ).toBe(3000);
     expect(

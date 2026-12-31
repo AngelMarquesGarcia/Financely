@@ -13,9 +13,11 @@ import {
   TagT,
   PeriodSummaryT,
   PeriodicMovementT,
+  PeriodicStartT,
   CompoundMovementT,
   NewCompoundFields,
   NewCompoundChild,
+  CompoundMembersEdit,
   MovementDraftT,
 } from '../shared/types';
 import type { DevFailure } from '../shared/interfaces';
@@ -37,6 +39,7 @@ contextBridge.exposeInMainWorld('movements', {
     envelopeIdMap: Map<number, number>,
     additionalNotes: string | null,
     isAnomalous: boolean,
+    tagIds?: number[],
   ) =>
     ipcRenderer.invoke(Channels.MOVEMENT_CREATE, {
       accountId,
@@ -49,22 +52,24 @@ contextBridge.exposeInMainWorld('movements', {
       envelopeIdMap,
       additionalNotes,
       isAnomalous,
+      tagIds,
     }),
   getAll: (filter?: MovementFilter) => ipcRenderer.invoke(Channels.MOVEMENT_GET_ALL, filter),
   getById: (id: number) => ipcRenderer.invoke(Channels.MOVEMENT_GET_BY_ID, id),
-  update: (movement: MovementT) => ipcRenderer.invoke(Channels.MOVEMENT_UPDATE, movement),
+  update: (movement: MovementT, tagIds?: number[]) =>
+    ipcRenderer.invoke(Channels.MOVEMENT_UPDATE, { movement, tagIds }),
   delete: (id: number) => ipcRenderer.invoke(Channels.MOVEMENT_DELETE, id),
   deleteMany: (ids: number[]) => ipcRenderer.invoke(Channels.MOVEMENT_DELETE_MANY, ids),
   confirm: (id: number) => ipcRenderer.invoke(Channels.MOVEMENT_CONFIRM, id),
-  suggestNames: (prefix: string, limit?: number) =>
-    ipcRenderer.invoke(Channels.MOVEMENT_SUGGEST_NAMES, { prefix, limit }),
+  suggestNames: (text: string, accountId: number, limit?: number) =>
+    ipcRenderer.invoke(Channels.MOVEMENT_SUGGEST_NAMES, { text, accountId, limit }),
   getFilterSummary: (filter: MovementFilter) =>
     ipcRenderer.invoke(Channels.MOVEMENT_GET_FILTER_SUMMARY, filter),
 });
 
 contextBridge.exposeInMainWorld('periodicMovements', {
-  create: (template: NewPeriodicTemplate, tagIds: number[]) =>
-    ipcRenderer.invoke(Channels.PERIODIC_CREATE, { template, tagIds }),
+  create: (template: NewPeriodicTemplate, tagIds: number[], start?: PeriodicStartT) =>
+    ipcRenderer.invoke(Channels.PERIODIC_CREATE, { template, tagIds, start }),
   getAll: () => ipcRenderer.invoke(Channels.PERIODIC_GET_ALL),
   getById: (id: number) => ipcRenderer.invoke(Channels.PERIODIC_GET_BY_ID, id),
   getTagsForPeriodicMovement: (id: number) => ipcRenderer.invoke(Channels.PERIODIC_GET_TAGS, id),
@@ -137,7 +142,15 @@ contextBridge.exposeInMainWorld('compoundMovements', {
     ipcRenderer.invoke(Channels.COMPOUND_CREATE_MEMBER, { compoundId, child }),
   removeMember: (compoundId: number, movementId: number) =>
     ipcRenderer.invoke(Channels.COMPOUND_REMOVE_MEMBER, { compoundId, movementId }),
+  addMembers: (compoundId: number, movementIds: number[]) =>
+    ipcRenderer.invoke(Channels.COMPOUND_ADD_MEMBERS, { compoundId, movementIds }),
+  createMembers: (compoundId: number, children: NewCompoundChild[]) =>
+    ipcRenderer.invoke(Channels.COMPOUND_CREATE_MEMBERS, { compoundId, children }),
+  removeMembers: (compoundId: number, movementIds: number[]) =>
+    ipcRenderer.invoke(Channels.COMPOUND_REMOVE_MEMBERS, { compoundId, movementIds }),
   update: (compound: CompoundMovementT) => ipcRenderer.invoke(Channels.COMPOUND_UPDATE, compound),
+  saveEdit: (compound: CompoundMovementT, members: CompoundMembersEdit) =>
+    ipcRenderer.invoke(Channels.COMPOUND_SAVE_EDIT, { compound, members }),
   delete: (id: number, deleteChildren: boolean) =>
     ipcRenderer.invoke(Channels.COMPOUND_DELETE, { id, deleteChildren }),
 });

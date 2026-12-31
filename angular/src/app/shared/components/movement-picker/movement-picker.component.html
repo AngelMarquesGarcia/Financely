@@ -1,0 +1,97 @@
+<app-modal
+  #m
+  header="brand"
+  footer="hairline"
+  size="xl"
+  [title]="multiple() ? 'Choose movements' : 'Choose a movement'"
+  [dirty]="selected().length > 0"
+>
+  <!-- A fixed height, so the modal doesn't jump as the lists change: each one scrolls. -->
+  <div class="grid h-[min(36rem,calc(100vh-14rem))] grid-cols-[20rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-6">
+    <div class="flex min-h-0 flex-col">
+      <app-movement-filters
+        #f
+        class="min-h-0"
+        layout="scrollable"
+        [accounts]="accounts()"
+        [envelopes]="envelopes()"
+        [categories]="categories()"
+        [tags]="tags()"
+        [filter]="filter()"
+        [buttons]="false"
+        (applied)="filterApplied.emit($event)"
+      />
+      <div class="mt-4 flex justify-between gap-2 border-t border-border pt-3">
+        <button hlmBtn type="button" variant="ghost" (click)="f.clear()">Clear filters</button>
+        <button hlmBtn type="button" variant="outline" [disabled]="!f.valid()" (click)="f.apply()">
+          Apply filters
+        </button>
+      </div>
+    </div>
+
+    <div class="flex min-h-0 flex-col gap-4">
+      <section class="flex min-h-0 flex-1 flex-col gap-1.5">
+        <div class="flex items-baseline justify-between gap-2">
+          <h3 class="type-ui text-label-foreground">
+            Movements <span class="type-caption ml-1 font-mono">{{ movements().length }}</span>
+          </h3>
+          @if (shown().length < movements().length) {
+            <span class="type-caption">The {{ shown().length }} most recent. Filter to find others.</span>
+          }
+        </div>
+        <ul class="min-h-0 flex-1 overflow-y-auto rounded-md border border-border">
+          @for (movement of shown(); track movement.id) {
+            <li class="border-b border-(--divider) last:border-b-0">
+              <app-movement-card
+                [movement]="movement"
+                [envelopes]="envelopes()"
+                [compounds]="compounds()"
+                [selected]="isSelected(movement)"
+                (selectToggled)="choose($event)"
+              />
+            </li>
+          } @empty {
+            <li class="px-4 py-2.5 text-muted-foreground">No movements match these filters.</li>
+          }
+        </ul>
+      </section>
+      @if (selected().length) {
+        <section class="flex shrink-0 flex-col gap-1.5">
+          <h3 class="type-ui text-label-foreground">
+            Selected <span class="type-caption ml-1 font-mono">{{ selected().length }}</span>
+          </h3>
+          <ul class="max-h-36 overflow-y-auto rounded-md border border-border">
+            @for (movement of selected(); track movement.id) {
+              <li class="border-b border-(--divider) last:border-b-0">
+                <app-movement-card
+                  [movement]="movement"
+                  [envelopes]="envelopes()"
+                  [compounds]="compounds()"
+                  [selected]="true"
+                  (selectToggled)="choose($event)"
+                >
+                  <ng-icon name="lucideX" class="shrink-0 text-muted-foreground" />
+                </app-movement-card>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </div>
+
+  <div appModalFooter>
+    <button hlmBtn type="button" class="modal-btn" (click)="m.dismiss()">Cancel</button>
+    @if (multiple()) {
+      <button
+        hlmBtn
+        type="button"
+        class="modal-btn-primary"
+        [disabled]="!selected().length"
+        (click)="finish(selected())"
+      >
+        {{ selected().length ? 'Choose ' + selected().length : 'Choose' }}
+      </button>
+    }
+  </div>
+</app-modal>

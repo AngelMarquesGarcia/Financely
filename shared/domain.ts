@@ -11,6 +11,7 @@ import type {
   TransferT,
   DirtyState,
   BasicSummary,
+  OwnerMonth,
   YearMonth,
 } from './types';
 
@@ -112,15 +113,10 @@ export class CompoundMovement implements CompoundMovementT {
     public readonly accountId: number,
     public readonly name: string,
     public readonly isCancelable: boolean,
-    public readonly ownerMonth: YearMonth | null,
+    public readonly ownerMonth: OwnerMonth,
     public readonly isAnomalous: boolean,
     public readonly notes: string | null,
   ) {}
-
-  /** True when the compound anchors its statistics to a specific month. */
-  hasOwnerMonth(): boolean {
-    return this.ownerMonth != null;
-  }
 
   static from(d: CompoundMovementT): CompoundMovement {
     return new CompoundMovement(
@@ -150,8 +146,16 @@ export class PeriodSummary implements PeriodSummaryT {
     public readonly avgIncomeCents: number,
     public readonly avgMovementAmountCents: number,
     public readonly movementCount: number,
+    public readonly incomeCount: number,
     public readonly endingBalanceCents: number,
     public readonly netTransfersCents: number,
+    public readonly transfersInCents: number,
+    public readonly transfersOutCents: number,
+    public readonly avgTransferInCents: number,
+    public readonly avgTransferOutCents: number,
+    public readonly avgTransferAmountCents: number,
+    public readonly transferCount: number,
+    public readonly transferInCount: number,
     public readonly budgetCents: number | undefined,
     public readonly maxSavingsCents: number | undefined,
     public readonly notes: string | undefined,
@@ -166,9 +170,11 @@ export class PeriodSummary implements PeriodSummaryT {
     return Period.fromPeriodSummary(this);
   }
 
-  /** What's left of the budget this month (negative when overspent); null when there's no budget. */
+  /** What's left of the budget this month (negative when overspent); null when there's no budget. Anomalous
+   *  expenses don't use it up (`DEC-29`). */
   getAvailableBudget(): number | null {
-    return this.budgetCents == null ? null : this.budgetCents - this.totalExpenseCents;
+    if (this.budgetCents == null) return null;
+    return this.budgetCents - (this.summaryWithoutAnomalies ?? this).totalExpenseCents;
   }
 
   static from(d: PeriodSummaryT): PeriodSummary {
@@ -186,8 +192,16 @@ export class PeriodSummary implements PeriodSummaryT {
       d.avgIncomeCents,
       d.avgMovementAmountCents,
       d.movementCount,
+      d.incomeCount,
       d.endingBalanceCents,
       d.netTransfersCents,
+      d.transfersInCents,
+      d.transfersOutCents,
+      d.avgTransferInCents,
+      d.avgTransferOutCents,
+      d.avgTransferAmountCents,
+      d.transferCount,
+      d.transferInCount,
       d.budgetCents,
       d.maxSavingsCents,
       d.notes,

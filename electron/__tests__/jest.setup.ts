@@ -8,6 +8,7 @@ jest.mock('better-sqlite3', () => {
     get: jest.fn(),
     all: jest.fn(),
     exec: jest.fn(),
+    function: jest.fn(),
     close: jest.fn(),
   }));
 });

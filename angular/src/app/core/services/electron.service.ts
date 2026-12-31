@@ -13,7 +13,16 @@ import {
 import { AppError } from '@shared/error-codes';
 import type { IpcResult } from '@shared/ipc-result';
 import type { DevFailure } from '@shared/interfaces';
-import type { MovementFilter } from '@shared/types';
+import type {
+  CompoundMembersEdit,
+  CompoundMovementT,
+  MovementFilter,
+  MovementT,
+  NewCompoundChild,
+  NewCompoundFields,
+  PeriodicMovementT,
+  PeriodicStartT,
+} from '@shared/types';
 
 /**
  * RxJS wrapper over the contextBridge API (see docs/functional/backend/API_CONTRACT.md). Grows as screens need
@@ -67,6 +76,42 @@ export class ElectronService {
     );
   }
 
+  /** Saves a new movement and its tags. Gives its id. */
+  createMovement(
+    m: Omit<MovementT, 'id' | 'templateId' | 'isTentative' | 'parentId'>,
+    tagIds: number[],
+  ) {
+    return this.call(
+      window.movements.create(
+        m.accountId,
+        m.name,
+        m.concept,
+        m.quantityCents,
+        m.isPositive,
+        m.date,
+        m.categoryId,
+        m.envelopeIdMap,
+        m.additionalNotes,
+        m.isAnomalous,
+        tagIds,
+      ),
+      Number,
+    );
+  }
+
+  /**
+   * Saves a movement and its tags (without `tagIds` they stay). With `isTentative: false` on a
+   * tentative one, it confirms it too. It doesn't give the movement back: ask for it again.
+   */
+  updateMovement(movement: MovementT, tagIds?: number[]) {
+    return this.call(window.movements.update(movement, tagIds), () => undefined);
+  }
+
+  /** Names already used in the account that contain the text, the most used first. */
+  suggestMovementNames(text: string, accountId: number) {
+    return this.call(window.movements.suggestNames(text, accountId));
+  }
+
   confirmMovement(id: number) {
     return this.call(window.movements.confirm(id));
   }
@@ -79,16 +124,50 @@ export class ElectronService {
     return this.call(window.periodicMovements.getAll(), (list) => list.map(PeriodicMovement.from));
   }
 
+  /**
+   * Saves a new periodic movement and its tags. Gives its id. With a `start` in the past, its movements
+   * up to today are created confirmed; if an earlier tentative one forbids it, it's refused with
+   * `MOVEMENT_TENTATIVE_NOT_LAST`, and nothing is created: `start.asTentative` creates tentative the ones from its month on.
+   */
+  createPeriodicMovement(
+    p: Omit<PeriodicMovementT, 'id' | 'active' | 'lastCreatedMonth' | 'startMonth'>,
+    tagIds: number[],
+    start?: PeriodicStartT,
+  ) {
+    return this.call(window.periodicMovements.create(p, tagIds, start), Number);
+  }
+
   runDuePeriodicMovements() {
     return this.call(window.periodicMovements.runDue());
   }
 
-  /** Creates this month's instance now, born confirmed ("received"). */
   getCompoundMovements() {
     return this.call(window.compoundMovements.getAll(), (list) => list.map(CompoundMovement.from));
   }
 
-  /** Without overrides: dated today, with the template's amount and envelopes. */
+  /** Creates a group with these movements: existing ones, and new ones created with it. Gives its id. */
+  createCompoundMovement(
+    fields: NewCompoundFields,
+    movementIds: number[],
+    newMovements: NewCompoundChild[],
+  ) {
+    return this.call(window.compoundMovements.create(fields, movementIds, newMovements), Number);
+  }
+
+  /** Saves a group's edit, its own data and its movements, all or nothing. */
+  saveCompoundEdit(compound: CompoundMovementT, members: CompoundMembersEdit) {
+    return this.call(window.compoundMovements.saveEdit(compound, members));
+  }
+
+  /** Adds existing movements to a group: all of them, or none. */
+  addToCompound(compoundId: number, movementIds: number[]) {
+    return this.call(window.compoundMovements.addMembers(compoundId, movementIds));
+  }
+
+  /**
+   * Creates this month's instance now, born confirmed ("received"). Without overrides: dated today, with
+   * the template's amount and envelopes.
+   */
   receivePeriodicEarly(
     id: number,
     date?: Date,

@@ -60,8 +60,15 @@ export class MovementListComponent implements OnInit {
   readonly heading = input('Movements');
   /** The account's groups, to grey out the movements whose group counts in another month. */
   readonly compounds = input<CompoundMovementT[]>([]);
+  /**
+   * The envelopes the list is about, when it's limited to some: a split movement shows only its part in
+   * them. It doesn't filter the movements.
+   */
+  readonly onlyEnvelopes = input<readonly number[] | null>(null);
   /** localStorage key for the visible-column choice, so each list can remember its own. */
   readonly storageKey = input('financely.movementList.columns');
+  /** The optional columns shown until the user picks others. */
+  readonly defaultColumns = input<OptionalColumn[]>(DEFAULT_COLUMNS);
 
   /** A row was clicked, or Enter or Space pressed on it: open that movement. */
   readonly movementOpened = output<MovementT>();
@@ -83,6 +90,7 @@ export class MovementListComponent implements OnInit {
       this.categories(),
       this.tagsByMovement(),
       this.compounds(),
+      this.onlyEnvelopes(),
     ),
   );
 
@@ -110,12 +118,12 @@ export class MovementListComponent implements OnInit {
 
   private readStoredColumns(): OptionalColumn[] {
     const raw = localStorage.getItem(this.storageKey());
-    if (!raw) return DEFAULT_COLUMNS;
+    if (!raw) return this.defaultColumns();
     try {
       const keys = JSON.parse(raw) as string[];
       return OPTIONAL_COLUMNS.map((c) => c.key).filter((k) => keys.includes(k));
     } catch {
-      return DEFAULT_COLUMNS;
+      return this.defaultColumns();
     }
   }
 }

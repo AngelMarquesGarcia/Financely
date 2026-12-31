@@ -85,6 +85,8 @@ Checks someone else could run: behaviour, tests, docs to update.
 Pitfalls, rules and known issues (`KI-n`) that apply.
 ```
 
+For components, leave out what isn't drawn, or ask for the sketch now.
+
 Leave out whatever the project's docs already say: point to them. Show the user a short summary, not the whole file.
 
 ## 5. Hand over

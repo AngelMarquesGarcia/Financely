@@ -1,4 +1,4 @@
-import type { YearMonth } from './types';
+import type { OwnerMonth, YearMonth } from './types';
 
 /** The month a date falls in (local time). */
 export function yearMonthOf(date: Date): YearMonth {
@@ -23,4 +23,9 @@ export function compareYearMonth(a: YearMonth, b: YearMonth): number {
 /** Whether two months are the same (either may be null). */
 export function sameYearMonth(a: YearMonth | null, b: YearMonth | null): boolean {
   return a === null || b === null ? a === b : a.year === b.year && a.month === b.month;
+}
+
+/** The month a compound counts in; null if it counts in the year or each movement in its own. */
+export function monthOfOwner(owner: OwnerMonth): YearMonth | null {
+  return owner === 'yearly' ? null : owner;
 }

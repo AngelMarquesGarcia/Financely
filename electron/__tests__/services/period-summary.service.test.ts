@@ -83,6 +83,7 @@ describe('PeriodSummaryService', () => {
     expect(stored.totalIncomeCents).toBe(0);
     expect(stored.totalExpenseCents).toBe(94700);
     expect(stored.movementCount).toBe(5);
+    expect(stored.incomeCount).toBe(0);
     expect(stored.avgExpenseCents).toBe(18940);
     expect(stored.avgIncomeCents).toBe(0);
     expect(stored.avgMovementAmountCents).toBe(18940);
@@ -949,6 +950,8 @@ describe('PeriodSummaryService', () => {
     transferService.create(def, other, 4000, new Date(2026, 3, 5));
     const accSummary = periodSummaryService.getByPeriod(new Period(acc, null, 2026, 3));
     expect(accSummary.netTransfersCents).toBe(0);
+    expect(accSummary.transferCount).toBe(0);
+    expect(accSummary.transfersInCents).toBe(0);
     expect(accSummary.endingBalanceCents).toBe(10000); // transfer moves nothing at account level
   });
 
@@ -1079,11 +1082,13 @@ describe('PeriodSummaryService — compound re-attribution (Phase 2)', () => {
     // base (all-inclusive): two movements netting -2000.
     expect(apr.cashFlowCents).toBe(-2000);
     expect(apr.movementCount).toBe(2);
+    expect(apr.incomeCount).toBe(1);
     // compound-adjusted: the same net, but as ONE movement.
     expect(apr.summaryCompoundAdjusted).toEqual(
       expect.objectContaining({
         cashFlowCents: -2000,
         movementCount: 1,
+        incomeCount: 0,
         totalExpenseCents: 2000,
         totalIncomeCents: 0,
       }),
@@ -1151,6 +1156,40 @@ describe('PeriodSummaryService — compound re-attribution (Phase 2)', () => {
     expect(
       periodSummaryService.getByPeriod(new Period(acc, env2, 2026, 4)).summaryCompoundAdjusted,
     ).toBeNull();
+  });
+
+  it('a yearly compound counts in no month, and one with no month changes nothing', () => {
+    const { acc, env1 } = fresh('C7');
+    m(acc, env1, 'Groceries', 1000, false, APR);
+    const flight = m(acc, env1, 'Flight', 5000, false, APR);
+    const hotel = m(acc, env1, 'Hotel', 3000, false, MAY);
+    const id = Number(
+      compoundMovementService.create(compound({ ownerMonth: 'yearly' }), [flight, hotel]),
+    );
+    const at = (month: number, envelope: number | null = null) =>
+      periodSummaryService.getByPeriod(new Period(acc, envelope, 2026, month));
+
+    expect(at(3).summaryCompoundAdjusted).toEqual(
+      expect.objectContaining({ cashFlowCents: -1000, movementCount: 1 }),
+    );
+    expect(at(4).summaryCompoundAdjusted).toEqual(
+      expect.objectContaining({ cashFlowCents: 0, movementCount: 0 }),
+    );
+    // The real figures and the balance keep them (D1); so do the envelope's, for a grouping (D4).
+    expect(at(3)).toMatchObject({ cashFlowCents: -6000, endingBalanceCents: -6000 });
+    expect(at(4).endingBalanceCents).toBe(-9000);
+    expect(at(3, env1).summaryCompoundAdjusted).toBeNull();
+
+    const change = (over: Record<string, unknown>) =>
+      compoundMovementService.update({ ...compoundMovementService.getById(id)!, ...over });
+    // A cancelable one leaves the envelope's months too.
+    change({ isCancelable: true });
+    expect(at(3, env1).summaryCompoundAdjusted?.cashFlowCents).toBe(-1000);
+
+    change({ ownerMonth: null });
+    expect(at(3).summaryCompoundAdjusted).toBeNull();
+    expect(at(4).summaryCompoundAdjusted).toBeNull();
+    expect(at(3, env1).summaryCompoundAdjusted).toBeNull();
   });
 
   it('an anomalous cancelable compound distinguishes the four statistical views', () => {

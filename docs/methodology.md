@@ -24,7 +24,8 @@ They take turns; they don't work at the same time.
 3. Closing, the work session writes its report, `docs/temp/report-<task>.md`: what was done, the
    decisions taken, how it was tested, doubts, and what it found for next-steps and known-issues.
    It's the last thing in that conversation: if anything is still open, the session says so and
-   waits; the report is written once nothing is, and isn't changed afterwards. `/close`.
+   waits; the report is written once nothing is, and isn't changed afterwards, except to add the next part
+   of the same task while it hasn't been reviewed. `/close`.
 4. The orchestrator reviews the work, updates the tracking docs, deletes the brief and the report,
    and empties `current-work.md`. It also goes through what the report says about the workflow, and
    the user decides what changes here or in the skills. `/review-session`. Then back to 1.
@@ -43,6 +44,11 @@ They take turns; they don't work at the same time.
   current-work (_For next-steps_, _For known-issues_), and is copied to the report. The user decides
   each item in the review, and the orchestrator applies it. The same goes for `decisions.md` (_For
   decisions_), except the decisions of a spec, which are added when it's agreed.
+- **When the user tells a work session to write to known issues or next steps,** it writes to its section in
+  current-work, not to the orchestrator's version. If there's confusion, it's logged into current-work so it isn't lost,
+  and the session asks for confirmation. If the user insists on the actual next-steps, the work session writes there and
+  makes a note in the brief. If no answer is given, or the user confirms that current-work was their intent, nothing more
+  is done.
 - **The orchestrator's memory is the docs, not its conversation,** which gets summarised as it
   grows. It must be possible to start a new one at any time from the docs and `docs/temp/`.
 - **Nothing is carried by hand:** the sessions share the folder, so the user only says which file to
@@ -56,7 +62,8 @@ They take turns; they don't work at the same time.
 - **A big task is split into parts** (for the dashboard: stat cards, charts, lists), listed in its
   brief and ticked there as they're done. The user chooses whether each part gets its own session or
   they're done one after the other in the same one. With a good split the brief rarely changes later;
-  if something unforeseen comes in, it's added as a part.
+  if something unforeseen comes in, it's added as a part. There's one report per task: each part adds its section to
+  it.
 - **`tracking/current-work.md`** is the session's memory: the task, its notes, the tasks linked to
   it and the issues to fix before closing. It starts empty each session. At the close, whatever is
   still open is listed to the user, who decides what happens to each. In _Decisions_, an option that
@@ -134,14 +141,16 @@ with it or run it (`skills.md`).
 
 For the component library: a component built on its own, before the page or modal that will use it.
 
-1. **Review the sketch.** **Gate:** with the user, keep it, change it or drop it, piece by piece.
+1. **Review the sketch.** **Gate:** with the user, keep it, change it or drop it, piece by piece. A piece with no
+   sketch isn't built: ask for one, or leave it for the page that holds it.
    What's already built takes precedence, though it can be revisited. Agree its inputs, its events,
    what the sketch leaves open (empty, long names, what's clickable) and which variants to try.
    Skills: `/screen`.
 2. **Variants.** Build it with made-up data on its `/test/<area>` page, in several variants (_Rules of
    thumb_). **Gate:** the user picks one, or several.
 3. **Finish it.** Delete the discarded variants. Tests, usage doc with its pitfalls, and the test page
-   with every variant kept, in every theme. Skills: `/check`.
+   with every variant kept, in every theme. The doc goes before the final check: saying how it behaves finds
+   bugs. Skills: `/check`.
 
 It only receives data and emits events: the calls to the backend belong to the page or modal that
 uses it. If it needs something the backend doesn't have, that's agreed in step 1, and it stays in the
@@ -224,12 +233,14 @@ history gets a line ("fixed a few small issues to reduce the backlog"). Skills: 
 - **Dev-only test pages.** Each shared area gets a page under `/test/<area>` (e.g. `/test/overlays`)
   to try every variant and behaviour, in every theme.
 - **Tests with the code.** Jest per backend service, Vitest in the renderer; the pre-commit hook runs
-  them all, so nothing is committed with failing tests.
+  them all, so nothing is committed with failing tests. A bug's test is seen failing before the fix.
 - **Agreed decisions stay agreed.** If one turns out questionable while building, stop and say so
   before changing it. Small mechanical differences are fine; anything a reviewer would call a design
   change isn't.
+- **Look up the decisions before working something out.** Before building a calculation, search `decisions.md`
+  for what it's about (budget, anomalous…). When the spec and the code disagree, ask the user which one is right.
 - **Docs travel with the code.** A change isn't finished until the docs that describe it match it, in
-  the same commit; `/commit` checks it first. Each shared area has a usage doc (how to write one, pitfalls); rules
+  the same commit; `/commit` checks it first. When something is renamed, search `docs/` for the old name right then. Each shared area has a usage doc (how to write one, pitfalls); rules
   go to the area's doc, decisions worth explaining to `decisions.md`; everything else where
   `docs-guide.md` says.
 - **Periodic audits.** Every few features, a review of the whole project: bugs, bad practices, dead

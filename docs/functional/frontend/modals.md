@@ -80,6 +80,8 @@ Make it its own component whose template is wrapped in `<app-modal>`, and open t
 | `closeButton` | on        | The × in the header.                                                                                                                                                                                                                   |
 | `dismissible` | on        | Whether Esc and a backdrop click close it. The × and the footer buttons always work.                                                                                                                                                   |
 | `dirty`       | off       | Unsaved changes: closing without a result asks "Discard changes?" first.                                                                                                                                                               |
+| `back`        | none      | A function that Cancel, × and Esc call instead of closing (see _Footer and closing_).                                                                                                                                                  |
+| `askToLeave`  | none      | A function that asks instead of "Discard changes?" when `dirty`, and emits whether to leave. For more options than discarding, as the group's form (`groups.md`). Opening another page still asks the usual one.                       |
 
 With no `header`, `footer` or `edge`, the modal is continuous (look 1).
 
@@ -92,24 +94,43 @@ With no `header`, `footer` or `edge`, the modal is continuous (look 1).
   `mr-auto`. Classes, added to `hlmBtn`: `modal-btn` (Cancel and neutral), `modal-btn-primary`,
   `modal-btn-danger`.
 - `m.dismiss()` closes without a result and asks first when `dirty`; the ×, Esc and the backdrop do
-  the same. Clicking a toast or popup while a modal is open does nothing to the modal. `m.close(result)` closes with a result and never asks. Don't use spartan's
-  `hlmDialogClose` inside a frame: it skips the `dirty` check.
+  the same. Clicking a toast or popup while a modal is open does nothing to the modal. `m.close(result)` closes with a result and never asks.
+- **One that takes the place of another,** as a form of its detail, or a movement of its periodic movement, instead of
+  opening over it: the two share one dialog, each with
+  its `<app-modal>`, under an `@if`; the frame keeps the focus inside when they swap. With `[back]`, a
+  function, `m.dismiss()`, × and Esc call it instead of closing, to go back to the detail; the backdrop still
+  closes it all. Example: `movements.md`, _Form_.
+- Don't use spartan's `hlmDialogClose` inside a frame: it skips the `dirty` check.
+
+## A modal over another
+
+Open it as any other, from inside the first one. There's nothing to keep track of: each frame joins the
+stack when it opens and leaves it when it closes.
+
+- **Only the top one closes.** Esc and the backdrop only reach that one. From code, `m.close()` and
+  `ref.close()` of a covered one throw (`Another modal is open over this one…`).
+- **The one below stays as it was,** with what was typed in it, and gets the focus back.
+- **Over it or in its place?** Over it when the user comes back with something for the one below (choosing
+  movements for a form). In its place (`back`, above) when the second is another view of the same thing (a
+  detail and its form).
+
+Example: "Open a second modal" in `/test/overlays`, and "Over another modal" in `/test/movement`.
 
 ## Showing one in a test page
 
 `appModalPreview` (`modal-preview.directive.ts`), on the component that contains the `<app-modal>`, draws
 it in the page instead of in a dialog, so several can be compared at once, as `/test/movement` does. It
-doesn't count as the open modal, and its × and Close do nothing. Only for test pages.
+isn't in the modal stack, and its × and Close do nothing. Only for test pages.
 
 ## Rules the frame enforces
 
-- One modal at a time: opening a second throws (`A modal is already open…`). A blocking preset
-  (alert, confirm, prompt) can still open over a modal; toasts, popups, tooltips and popovers too.
+- Only the top modal can be closed (_A modal over another_). A blocking preset (alert, confirm, prompt)
+  can open over any modal, one at a time; toasts, popups, tooltips and popovers too.
 - The page behind never scrolls while a dialog is open (spartan's default).
 - A modal opens with focus on its first field or button (the × is last in the tab order). If that button does
   something that can't be undone, open it with `{ autoFocus: 'dialog' }` as the fourth argument (`movements.md`).
-- Opening another page closes it without a result; when `dirty` it asks first, and keeping the
-  changes cancels the navigation (`closeOverlaysGuard` on the root route calls
+- Opening another page closes every modal without a result, top to bottom; if any is `dirty` it asks first,
+  once, and keeping the changes cancels the navigation and closes none (`closeOverlaysGuard` on the root route calls
   `ModalComponent.closeForNavigation()`; rules in `overlays.md`, _All overlays_). A new page must
   go under that root route (`app.routes.ts`, `pages`) to get this.
 

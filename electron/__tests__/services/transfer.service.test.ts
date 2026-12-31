@@ -223,6 +223,36 @@ describe('TransferService', () => {
     expect(m.endingBalanceCents).toBe(-44700); // -94700 + 50000
   });
 
+  it('stores the transfers of the month with the same figures as the movements', () => {
+    const acc = defaultAccountId();
+    const savings = envByName('Savings').id;
+    const target = Number(createEnvelope('Target', acc));
+    const day = (d: number) => new Date(2026, 3, d);
+    transferService.create(savings, target, 30000, day(1));
+    transferService.create(savings, target, 10001, day(2));
+    transferService.create(target, savings, 5000, day(30));
+    transferService.create(savings, target, 99999, new Date(2026, 4, 1)); // another month
+
+    const month = new Period(acc, target, 2026, 3);
+    const figures = {
+      transferCount: 3,
+      transferInCount: 2,
+      transfersInCents: 40001,
+      transfersOutCents: 5000,
+      netTransfersCents: 35001,
+      avgTransferInCents: 20001, // rounded to whole cents
+      avgTransferOutCents: 5000,
+      avgTransferAmountCents: 15000,
+    };
+    expect(periodSummaryService.getByPeriod(month)).toMatchObject(figures);
+    // Re-anchoring its balance (an earlier month changes) keeps them.
+    transferService.create(savings, target, 100, new Date(2026, 2, 1));
+    expect(periodSummaryService.getByPeriod(month)).toMatchObject({
+      ...figures,
+      endingBalanceCents: 35101,
+    });
+  });
+
   it('a transfer into a movement-less envelope creates its summary', () => {
     const acc = defaultAccountId();
     const savings = envByName('Savings').id;
@@ -354,6 +384,36 @@ describe('TransferService', () => {
     expect(transfers).toHaveLength(1);
     expect(transfers[0].toEnvelopeId).toBe(sink);
     expect(transfers[0].quantityCents).toBe(10000);
+  });
+
+  it('redirects a tentative income only when it is confirmed, also when an edit confirms it', () => {
+    const acc = defaultAccountId();
+    const capped = Number(createEnvelope('Capped', acc, 0, 30000, 60000)); // threshold 90000
+    const id = Number(
+      movementService.create(
+        acc,
+        'Income',
+        null,
+        50000,
+        true,
+        new Date(2026, 3, 10),
+        firstCategoryId(),
+        one(capped, 50000),
+        null,
+        false,
+        null,
+        true,
+      ),
+    );
+    const edited = Movement.from({
+      ...movementService.getById(id)!,
+      quantityCents: 100000,
+      envelopeIdMap: one(capped, 100000),
+    });
+    movementService.update(edited);
+    expect(transferService.getAll()).toHaveLength(0);
+    movementService.update(Movement.from({ ...edited, isTentative: false }));
+    expect(transferService.getAll().map((t) => t.quantityCents)).toEqual([10000]);
   });
 
   it('redirects when an income movement is edited upward over the threshold', () => {

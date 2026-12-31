@@ -38,6 +38,11 @@ export function currentMonth(now = new Date()): MonthRef {
   return { year: now.getFullYear(), month: now.getMonth() };
 }
 
+/** That day of the month, or its last one if it doesn't have it. */
+export function dayInMonth({ year, month }: MonthRef, day: number): Date {
+  return new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
+}
+
 export function isInMonth(d: Date, r: MonthRef): boolean {
   return d.getFullYear() === r.year && d.getMonth() === r.month;
 }
@@ -71,12 +76,33 @@ export function fmtMoney(
   return sign && abs > 0 ? '+' + out : out;
 }
 
+/** Cents from what was typed ("12", "12,5", "12.50"): `null` if it's empty, `undefined` if it isn't an amount. */
+export function parseAmount(text: string): number | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  if (!/^\d+([.,]\d{1,2})?$/.test(t)) return undefined;
+  return Math.round(Number(t.replace(',', '.')) * 100);
+}
+
+/** An amount as it's typed in a field: "12", "12,50". */
+export function amountText(cents: number | null | undefined): string {
+  return cents == null ? '' : (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',');
+}
+
 export function moneyColor(cents: number): string {
   return cents > 0
     ? 'var(--color-positive)'
     : cents < 0
       ? 'var(--color-negative)'
       : 'var(--foreground)';
+}
+
+/**
+ * A figure's colour. A change (`signed`) by its sign; a level (a balance, a budget), only when it's
+ * negative: the sign and the colour always agree.
+ */
+export function figureColor(cents: number | null, signed: boolean): string {
+  return cents == null || (!signed && cents > 0) ? 'var(--foreground)' : moneyColor(cents);
 }
 
 export function signedCents(m: MovementT): number {

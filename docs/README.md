@@ -36,8 +36,12 @@ and what's left). A more detailed explanation of each doc, and of what goes wher
 | `notification-service.md`    | `NotificationService` API: presets, Prompt builder, toasts and popups, pitfalls                                                                               |
 | `modals.md`                  | How to write a modal: `BrnDialogService` plus the `<app-modal>` frame                                                                                         |
 | `charts.md`                  | How to show a chart: the wrappers, TanStack's data contract, theme and pitfalls                                                                               |
-| `movements.md`               | How to show movements: the two lists, their marks, and the detail                                                                                             |
-| `dashboard-cards.md`         | How to use the stat card, the envelope table and the tentative and upcoming list                                                                              |
+| `movements.md`               | How to show and edit movements: the lists, the card, their marks, the picker, the detail and the form                                                         |
+| `groups.md`                  | How to show, create and edit a group (compound movement), and add a movement to one: the detail, the form and the picker                                      |
+| `periodic-movements.md`      | How to show, create and edit a periodic movement: the detail with its calendar, and the form                                                                  |
+| `dashboard-cards.md`         | How to use the stat cards (big, simple, collapsible) and the envelope table                                                                                   |
+| `summaries.md`               | How to show what some movements add up to: the basic summary, its title from the filters, and an envelope's month                                             |
+| `selectors.md`               | How to pick a month, an envelope, several tags…, and the movement filters                                                                                     |
 | `tooltips-popovers.md`       | How to write tooltips, popovers and hover cards                                                                                                               |
 | `style-guide.md`             | Visual rules for the Café and Neon themes: tokens, every colour role per theme, type, spacing, shape, components, writing                                     |
 | `claude-design-style-guide/` | The design file (`.dc.html`, its standalone build and `support.js`): the visual source of truth                                                               |
@@ -105,10 +109,16 @@ angular/
 │   │   │   ├── components/                       # Our reusable components
 │   │   │   │   ├── modal/                        # <app-modal> frame (see functional/frontend/modals.md)
 │   │   │   │   ├── donut-chart/, stacked-bar-chart/      # Charts, on TanStack Charts (see functional/frontend/charts.md)
-│   │   │   │   ├── movement-list/, movement-compact-list/, movement-detail/
-│   │   │   │   ├── envelope-summary/, stat-card/, cut-text/, tag/
+│   │   │   │   ├── movement-list/, movement-compact-list/, movement-card/, movement-picker/, movement-detail/, movement-form/
+│   │   │   │   ├── periodic-detail/, periodic-calendar/, periodic-form/   # See functional/frontend/periodic-movements.md
+│   │   │   │   ├── compound-detail/, compound-form/, compound-picker/      # See functional/frontend/groups.md
+│   │   │   │   ├── money-fields/                         # Amount and envelope fields, shared by both forms
+│   │   │   │   ├── envelope-summary/, stat-card/, simple-stat-card/, collapsible-stat-card/   # See functional/frontend/dashboard-cards.md
+│   │   │   │   ├── basic-summary/, period-summary/, figures-table/, amount/   # See functional/frontend/summaries.md
+│   │   │   │   ├── cut-text/, tag/
 │   │   │   │   ├── chart-settings/                       # The gear in a chart's header: its look options
-│   │   │   │   ├── select-menu/                          # A select over a fixed list, on spartan's
+│   │   │   │   ├── select-menu/, search-select/, multi-select/, month-select/   # Selectors (see functional/frontend/selectors.md)
+│   │   │   │   ├── movement-filters/                     # Every filter for movements
 │   │   │   │   └── tentative-upcoming-list/
 │   │   │   ├── ui/                               # spartan/ui helm files (ours, themed): button, dialog, popover, tooltip, sonner…
 │   │   │   ├── pipes/
@@ -251,6 +261,7 @@ shared/
 ├── domain.ts       # Domain classes with methods: Period, Movement, PeriodSummary, PeriodicMovement, Transfer, CompoundMovement, Account, Category, Envelope, Tag — each with a static from(d: XyzT): Xyz factory
 ├── defaults.ts     # DEFAULT_COLOR_ORDER and DEFAULT_CATEGORY_ICONS — single source of truth for both frontend and backend
 ├── money.ts        # parseSignedMoney / formatSignedMoney — sign-aware money helpers (CSV import/export)
+├── text.ts         # foldText — a text without case or accents, to compare it by its letters
 ├── interfaces.ts   # IPC contracts: Movements, Categories, Accounts, Envelopes, Tags, Settings, PeriodSummaries, PeriodicMovements, Transfers, CompoundMovements, ImportExport, Database
 └── error-codes.ts  # AppErrorCode const + AppError class — backend throws, frontend resolves to text
 ```
@@ -259,7 +270,7 @@ Imported by both children: the renderer's `electron.service.ts` and the backend'
 
 **Dual-representation pattern:** `*T` types (`MovementT`, `PeriodT`, etc.) are plain serializable DTOs — the IPC wire format. Domain classes (`Movement`, `Period`, etc. in `domain.ts`) add methods. Structured clone keeps the data (`Date`s and `Map`s included) but strips the methods, so each side rebuilds the classes where data comes in: in the backend, **handlers** receive T-types from IPC, convert via `XyzClass.from(arg)`, and call services with domain class instances (services never see wire types in their entity parameters; repositories still return plain T rows, `tracking/next-steps.md`); in the renderer, **`ElectronService`** rebuilds every entity it returns (`list.map(Xyz.from)`), so components get the classes with their methods. An edited copy keeps the methods only if rebuilt: `Xyz.from({ ...x, field })`.
 
-**Key domain type — `PeriodSummaryT`:** a stored snapshot of financial activity for a single `(accountId, envelopeId, year, month)` combination (`null` `envelopeId` = account-level). The `month` field is **0-indexed** (JavaScript `Date.getMonth()` convention); display layers add 1. Fields include all `BasicSummary` aggregates (cash flow, income/expense totals, averages, movement count) plus: `endingBalanceCents` — a running chain where `ending_balance(P) = ending_balance(P-1) + cashFlow(P)`, anchored by the account's or envelope's `startingBalance` on the first period; `netTransfersCents` — net of the period's internal transfers, folded into the ending balance; `budgetCents` / `maxSavingsCents` — snapshots of the envelope's budget and savings cap; `notes` — the only user-editable field; `tentative` — the period holds at least one tentative movement (display-only); `dirtyState: DirtyState` (`'CLEAN' | 'MODIFIED' | 'DIRTY'`) — `MODIFIED` triggers full recomputation of aggregates from movements; `DIRTY` propagates the ending-balance chain forward without re-reading movements. It also stores **statistics mirrors** (which never affect the balance chain): `summaryWithoutAnomalies` (aggregates excluding anomalous movements, or `null` when none), and `summaryCompoundAdjusted` / `summaryCompoundAdjustedWithoutAnomalies` (aggregates with compound-movement re-attribution applied). Multi-period (multi-month) views are assembled on the fly from stored single-month entries. The `PeriodSummary` lifecycle is automatic: created on the first movement in a period, updated on any movement change, deleted when the last movement is removed. Slices that are not a money pool (tags, categories, arbitrary filters) are computed on the fly as a `FilterSummary`, never stored.
+**Key domain type — `PeriodSummaryT`:** a stored snapshot of financial activity for a single `(accountId, envelopeId, year, month)` combination (`null` `envelopeId` = account-level). The `month` field is **0-indexed** (JavaScript `Date.getMonth()` convention); display layers add 1. Fields include all `BasicSummary` aggregates (cash flow, income/expense totals, averages, how many movements and how many of them are income) plus: `endingBalanceCents` — a running chain where `ending_balance(P) = ending_balance(P-1) + cashFlow(P)`, anchored by the account's or envelope's `startingBalance` on the first period; `netTransfersCents` — net of the period's internal transfers, folded into the ending balance; `transfersInCents`, `transfersOutCents`, `avgTransfer…Cents`, `transferCount` and `transferInCount` — the same figures for transfers as `BasicSummary` has for movements (all 0 at account level); `budgetCents` / `maxSavingsCents` — snapshots of the envelope's budget and savings cap; `notes` — the only user-editable field; `tentative` — the period holds at least one tentative movement (display-only); `dirtyState: DirtyState` (`'CLEAN' | 'MODIFIED' | 'DIRTY'`) — `MODIFIED` triggers full recomputation of aggregates from movements; `DIRTY` propagates the ending-balance chain forward without re-reading movements. It also stores **statistics mirrors** (which never affect the balance chain): `summaryWithoutAnomalies` (aggregates excluding anomalous movements, or `null` when none), and `summaryCompoundAdjusted` / `summaryCompoundAdjustedWithoutAnomalies` (aggregates with compound-movement re-attribution applied). Multi-period (multi-month) views are assembled on the fly from stored single-month entries. The `PeriodSummary` lifecycle is automatic: created on the first movement in a period, updated on any movement change, deleted when the last movement is removed. Slices that are not a money pool (tags, categories, arbitrary filters) are computed on the fly as a `FilterSummary`, never stored.
 
 ### `e2e/` — End-to-end tests
 
@@ -461,7 +472,7 @@ Three distinct test runners cover three layers. Each lives where its code lives.
 - **Setup**: `angular/src/vitest.setup.ts` initializes Angular's `TestBed` with the dynamic browser platform and pulls in `@testing-library/jest-dom` matchers.
 - **Convention**: tests are **co-located** alongside their source file, e.g. `app.component.spec.ts` next to `app.component.ts`.
 - **Shared fixtures / mocks**: `angular/src/testing/` (`fixtures.ts`).
-- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the charts' settings and how they're saved, the dashboard's data shaping, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
+- **What's covered today**: `NotificationService` and the Prompt builder, the modal frame, the popover's `side`, the theme switch, `ErrorTextService`, error handling (envelope unwrap, global handler, `notifyError`), the renderer `Logger`, utils and chart data, the charts' settings and how they're saved, the dashboard's data shaping, the selectors, the movement filters and the movement picker, and a spartan wiring smoke test. Looks are checked by hand on the `/test/<area>` pages, not by tests.
 
 Run them with:
 
@@ -479,6 +490,7 @@ npm --prefix angular run test:ui    # with the Vitest UI
 - **Setup**: `electron/__tests__/jest.setup.ts` — mocks `better-sqlite3` globally, since the native module cannot load in unit tests.
 - **Convention**: tests live under `electron/__tests__/`, mirroring the source structure (e.g. `__tests__/services/category.service.test.ts`).
 - **Integration tests**: service-level tests that need a real database use `jest.unmock('better-sqlite3')` at the top of the file to override the global mock, create a temp directory via `os.tmpdir()`, mock `electron`'s `app.getPath` to return it, and call `DatabaseService.getInstance().migrate()` in both `beforeAll` and `beforeEach` to reset state. This pattern is used by `category.service.test.ts` and `envelope.service.test.ts`.
+- **Random changes**: `summaries-random.test.ts` makes random changes from a seed and compares every period summary with the raw movements. A failure always repeats, and its message lists the last changes. To look further, set `RANDOM_SEED` and `RANDOM_STEPS`.
 - **Mocks**: Module-level mocks for native deps (`electron`, `better-sqlite3`) belong in `jest.setup.ts`. Per-test mocks use `jest.mock()` with `@jest/globals` imports (ts-jest does not auto-inject Jest globals here — import them explicitly).
 
 Run them with:

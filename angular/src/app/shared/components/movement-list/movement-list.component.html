@@ -40,7 +40,7 @@
             hlmTr
             tabindex="0"
             aria-haspopup="dialog"
-            class="cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ring)"
+            class="cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ring)"
             [class]="r.rowClass"
             (click)="open(r.id)"
             (keydown.enter)="$event.preventDefault(); open(r.id)"
@@ -73,18 +73,35 @@
                     }
                   }
                   @case ('envelope') {
-                    @if (r.envelopes.length > 1) {
-                      <span
-                        tabindex="0"
-                        class="cursor-default underline decoration-dotted underline-offset-4"
-                        [hlmTooltip]="split"
-                        >{{ r.envelopes.length }} envelopes</span
-                      >
+                    @if (r.envelopes.length > 1 || r.others.length) {
+                      <span tabindex="0" class="flex cursor-default items-center gap-2" [hlmTooltip]="split">
+                        @if (r.envelopes.length === 1) {
+                          <span
+                            class="size-2 shrink-0"
+                            [class.opacity-50]="r.muted"
+                            [style.background]="r.envelopes[0].color"
+                          ></span>
+                        }
+                        <span class="truncate underline decoration-dotted underline-offset-4">{{
+                          r.envelopes.length > 1 ? r.envelopes.length + ' envelopes' : r.envelopes[0].name
+                        }}</span>
+                        @if (r.others.length) {
+                          <span class="type-caption shrink-0">+{{ r.others.length }}</span>
+                        }
+                      </span>
                       <ng-template #split>
-                        @for (e of r.envelopes; track e.name) {
+                        @for (e of r.envelopes; track e.id) {
                           <span class="flex justify-between gap-4"
                             >{{ e.name }} <span class="font-mono">{{ e.signedCents | money: true }}</span></span
                           >
+                        }
+                        @if (r.others.length) {
+                          <span class="mt-1 block opacity-70">Not in this list:</span>
+                          @for (e of r.others; track e.id) {
+                            <span class="flex justify-between gap-4 opacity-70"
+                              >{{ e.name }} <span class="font-mono">{{ e.signedCents | money: true }}</span></span
+                            >
+                          }
                         }
                       </ng-template>
                     } @else {

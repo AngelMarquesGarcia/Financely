@@ -2,13 +2,15 @@ import { Channels } from './channels';
 import { handle, validId, validIds } from './ipc-utils';
 import { existing } from '../services/checks';
 import { periodicMovementService } from '../services/periodic-movement.service';
-import { PeriodicMovementT } from '@shared/types';
+import { PeriodicMovementT, PeriodicStartT } from '@shared/types';
 
 type NewTemplate = Omit<PeriodicMovementT, 'id' | 'active' | 'lastCreatedMonth' | 'startMonth'>;
 
 export function registerPeriodicMovementHandlers(): void {
-  handle(Channels.PERIODIC_CREATE, (_event, arg: { template: NewTemplate; tagIds: number[] }) =>
-    periodicMovementService.create(arg.template, validIds(arg?.tagIds ?? [], 'Tag')),
+  handle(
+    Channels.PERIODIC_CREATE,
+    (_event, arg: { template: NewTemplate; tagIds: number[]; start?: PeriodicStartT }) =>
+      periodicMovementService.create(arg.template, validIds(arg?.tagIds ?? [], 'Tag'), arg.start),
   );
 
   handle(Channels.PERIODIC_GET_ALL, (_event) => periodicMovementService.getAll());

@@ -18,7 +18,7 @@ Los **movimientos compuestos** (también: combinados / conjuntos) son un mecanis
 - **`id`**
 - **`nombre`**
 - **`tipo`** (p. ej. `isCancelable`, ver CU2)
-- **`mesPropietario`** (o `null`, ver §6)
+- **`mesPropietario`** (un mes, anual o ninguno, ver §6)
 - Sirve además como registro centralizado de qué IDs están en uso.
 
 El agrupamiento se resuelve buscando los movimientos que comparten `parentId`.
@@ -94,10 +94,21 @@ Los movimientos deben seguir existiendo en su mes real (para que los balances de
 - Ej. (CU2): salen 120 el 31 y entran 100 al mes siguiente → no se computa como −120 en un mes y +100 en otro, sino como **−20 en el mes propietario**.
 - Se pierde precisión en casos como un viaje repartido en varios meses, pero se asume conscientemente.
 
-### Caso multi-mes / vacaciones (`mesPropietario = null`)
+### Caso multi-mes / vacaciones: compuestos anuales ("Yearly")
 
-- Con `mesPropietario = null`, el compuesto **no se usa en el cálculo de ningún mes**. Se trata como gasto anómalo o como movimiento **perteneciente al año**, mostrándose solo en el resumen anual y no en el de ningún mes concreto.
+- Un compuesto **anual** (`ownerMonth = 'yearly'`) **no se usa en el cálculo de ningún mes**. Se trata como un movimiento **perteneciente al año**, que se muestra solo en el resumen anual y no en el de ningún mes concreto.
+- Como no cuenta en los resúmenes de sus meses, sus movimientos se muestran en ellos **en gris**, igual que los de un compuesto que cuenta en otro mes. El balance los incluye, como siempre (D1).
 - Justificación: las vacaciones/viajes son, por naturaleza, anómalos y poco frecuentes; normalmente no interesa "cuánto gasto de media al mes en vacaciones". Quien viaje muy a menudo tendrá suficiente control y conocimiento como para crearse un envelope concreto; y algo semanal o mensual ya no encaja como "vacaciones".
+
+**No es lo mismo que "cada mes" ("Each month", `ownerMonth = null`),** donde no se re-atribuye nada: cada movimiento cuenta en su propio mes, y el compuesto solo sirve para verlos juntos.
+
+| Dónde cuenta | En los resúmenes de sus meses                            | En el resumen anual | En la lista                      |
+| ------------ | -------------------------------------------------------- | ------------------- | -------------------------------- |
+| Un mes       | Solo en ese mes, todo el compuesto                       | Cuenta              | En gris los que caen en otro mes |
+| Yearly       | No cuenta                                                | Cuenta              | En gris                          |
+| Each month   | Cada movimiento en el suyo, como si no hubiera compuesto | Cuenta              | Con normalidad                   |
+
+Hasta el 2026-12-29 solo existía `null`, que se llamaba "No month" y hacía lo de la última fila. Todavía no hay resúmenes anuales (`next-steps.md`, _Yearly summaries_): por ahora, un compuesto anual solo sale de los mensuales.
 
 ---
 
@@ -152,12 +163,12 @@ Hay dos ejes independientes: **anómalo** decide si un movimiento cuenta en las 
 - **D8. Descartado: un sobre propio para cada compuesto,** al que los demás transfieren (`DEC-7`).
 - **D9. Estadísticas de una selección cualquiera de movimientos:** aparte, sin crear un compuesto (`FilterSummary`, `DEC-6`). Por eso el compuesto sirve sobre todo para cancelar movimientos conservando el registro, y para grupos con nombre, como un viaje.
 - **D10. Fuera de alcance:** transferencias cancelables.
-- **D11. Mes propietario:** por defecto, el más temprano de los hijos. Al principio tenía que ser el mes de algún hijo; esa regla se quitó (2026-11-24) porque incumplirla no rompe nada (`DEC-9`, `DEC-17`).
+- **D11. Mes propietario:** por defecto, el más temprano de los hijos. También puede ser anual o ninguno (§6). Al principio tenía que ser el mes de algún hijo; esa regla se quitó (2026-11-24) porque incumplirla no rompe nada (`DEC-9`, `DEC-17`).
 - **D12. Miembros:** todos de la misma cuenta, cada movimiento en un compuesto como mucho, y ninguno dividido entre sobres.
 - **D13. Ni periódicos ni pendientes de revisión como hijos.** _Motivo:_ admitir los pendientes obligaría a tratar también los periódicos; se dejó fuera por ahora.
 - **D14. Neto 0:** cuenta para el balance y para nada más.
 - **D15. Cómo se ven:** en el mes propietario, una sola fila que al desplegarse muestra los miembros de ese mes; en los demás, cada uno en su fecha y en gris.
-- **D16. Ciclo de vida:** se crean a mano, con movimientos existentes o nuevos. Al borrar, el usuario elige si se borran también los movimientos (por defecto, sí). Con menos de dos miembros se disuelve: el que queda no se borra y conserva su marca de anómalo. Al quitar un miembro tampoco cambia la suya.
+- **D16. Ciclo de vida:** se crean a mano, con movimientos existentes o nuevos. Al borrar, el usuario elige si se borran también los movimientos. Con menos de dos miembros se disuelve: el que queda no se borra y conserva su marca de anómalo. Al quitar un miembro tampoco cambia la suya.
 
 # Implementación
 
@@ -194,19 +205,22 @@ Se crean desde la página **Compounds**. Al crearlo eliges:
 El **balance nunca se ve afectado**: cada movimiento sigue contando en su mes y sobre reales para el saldo, que siempre cuadra con el banco. El mes propietario solo re-atribuye las **estadísticas** (medias, totales, cash flow de "hábitos"), nunca el dinero.
 
 - Por defecto, el mes propietario es el **mes más temprano** de los miembros; puedes cambiarlo a cualquier mes en el que caiga algún miembro (es lo que ofrece el formulario; el backend acepta cualquier mes, ver D11).
-- También puedes dejarlo en **"Anual (sin dueño)"**. En ese caso **no se re-atribuye nada**: los miembros se muestran en gris en sus fechas y solo se excluyen de las estadísticas si están marcados como anómalos.
+- También puede ser **anual** ("Yearly"): sus miembros **no cuentan en las estadísticas de ningún mes** y se ven en gris. Es para lo que pertenece al año, como unas vacaciones.
+- O puede ser **cada mes** ("Each month"): **no se re-atribuye nada**. Cada miembro cuenta en su propio mes y se ve con normalidad.
 
 Cuando hay mes propietario, las estadísticas del conjunto se **colapsan en ese mes**:
 
 - Los miembros que caen en **otros meses** se **retiran** de las estadísticas de esos meses...
 - ...y el conjunto se **inyecta en el mes propietario**: si es **cancelable**, como **un único movimiento por su neto** (p. ej. −20 €); si es una **agrupación**, como sus miembros **individuales**.
 
+Si es anual, se retiran igual de sus meses, pero no se inyectan en ninguno.
+
 Esta re-atribución se aplica **a nivel de cuenta** siempre. **A nivel de sobre** solo se aplica a los cancelables (que comparten un único sobre). Es decir: los miembros de una **agrupación repartida en varios sobres siguen contando en las estadísticas de su sobre y su mes reales**; solo la vista global de la cuenta los agrupa en el mes propietario. (Un sobre es un fondo real: el dinero salió de ese sobre en ese mes, y las estadísticas del sobre lo reflejan.)
 
 ## Cómo se ven
 
 - En el listado de movimientos, en el **mes propietario** los miembros se **comprimen en una única fila desplegable** (al desplegar se ven solo los de ese mes).
-- En los **demás meses**, los miembros se muestran **en gris** ("no contados aquí"), con una nota de a qué compuesto pertenecen y cuál es su mes propietario. Siguen ahí porque afectan al balance.
+- En los **demás meses**, los miembros se muestran **en gris** ("no contados aquí"), con una nota de a qué compuesto pertenecen y dónde cuenta. Los de un compuesto anual, en todos. Siguen ahí porque afectan al balance.
 - Desde cualquiera de esas filas se abre el **detalle** del compuesto.
 
 ## Vista de estadísticas
@@ -224,9 +238,9 @@ Es la vía recomendada para viajes o compras grandes: los agrupas y, si no quier
 
 ## Edición
 
-Se puede editar en cualquier momento: **nombre**, **notas**, **tipo** (cancelable/agrupación), **mes propietario**, marca de **anómalo**, y **añadir o quitar miembros**. Al quitar un miembro, si el mes propietario se queda sin ningún miembro se re-ancla automáticamente al mes más temprano de los que quedan. Al convertir el compuesto en cancelable se exige que todos los miembros compartan sobre.
+Se puede editar en cualquier momento: **nombre**, **notas**, **tipo** (cancelable/agrupación), **mes propietario**, marca de **anómalo**, y **añadir o quitar miembros**. Todo se guarda a la vez. Al quitar un miembro, si el mes propietario se queda sin ninguno, pasa al mes más temprano de los que quedan, y el formulario avisa. Al convertir el compuesto en cancelable se exige que todos los miembros compartan sobre.
 
 ## Borrado y disolución
 
-- **Borrar** un compuesto ofrece la opción de **borrar también sus movimientos** (marcada por defecto) o de solo deshacer la agrupación, dejando los movimientos como sueltos.
+- **Borrar** un compuesto ofrece la opción de **borrar también sus movimientos** o de solo deshacer la agrupación, dejando los movimientos como sueltos.
 - Se **disuelve** automáticamente si se queda con menos de dos miembros (al quitar o borrar miembros). El/los superviviente(s) quedan como movimientos normales y conservan su propia marca de anómalo.

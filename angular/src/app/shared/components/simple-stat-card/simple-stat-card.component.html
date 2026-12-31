@@ -1,0 +1,37 @@
+<section
+  hlmCard
+  class="focus-visible:ring-ring relative h-full justify-center outline-none focus-visible:ring-2"
+  [class]="highlight() ? 'border-highlight-bg bg-highlight-bg text-highlight-fg' : ''"
+  [attr.tabindex]="warning() ? 0 : null"
+  [hlmTooltip]="warning() ?? ''"
+  [tooltipDisabled]="!warning()"
+  position="bottom"
+>
+  @if (!highlight()) {
+    <span data-stripe class="absolute inset-y-0 left-0 w-1" [style.background]="stripeColor()"></span>
+  }
+  <div class="flex min-w-0 px-5 py-3" [class]="stacked() ? 'flex-col gap-0.5' : 'items-baseline justify-between gap-4'">
+    <span class="flex min-w-0 items-center gap-1.5">
+      <span
+        class="truncate"
+        [class]="(stacked() ? 'type-label' : 'type-ui') + (highlight() ? ' text-highlight-label!' : '')"
+        >{{ title() }}</span
+      >
+      @if (warning()) {
+        <ng-icon
+          name="lucideTriangleAlert"
+          class="shrink-0 text-base"
+          [class]="highlight() ? 'text-highlight-fg' : 'text-warning'"
+        />
+      }
+    </span>
+    <span class="flex shrink-0 items-baseline gap-x-2 whitespace-nowrap">
+      <span class="type-total" [style.color]="highlight() ? null : valueColor()">{{ valueText() }}</span>
+      @if (valueNote()) {
+        <span class="type-caption font-mono" [class]="highlight() ? 'text-highlight-label!' : ''">{{
+          valueNote()
+        }}</span>
+      }
+    </span>
+  </div>
+</section>

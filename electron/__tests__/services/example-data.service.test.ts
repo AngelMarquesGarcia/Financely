@@ -93,7 +93,10 @@ describe.each(DATES)('seedExampleData() on %s', (_name, now) => {
       return [
         c.name,
         {
-          countsIn: c.ownerMonth && monthIndex(c.ownerMonth) - monthOf(now),
+          countsIn:
+            c.ownerMonth === 'yearly' || c.ownerMonth === null
+              ? c.ownerMonth
+              : monthIndex(c.ownerMonth) - monthOf(now),
           thisMonth: children.some((m) => list.some((l) => l.id === m.id)),
           cancelable: c.isCancelable,
         },
@@ -102,7 +105,8 @@ describe.each(DATES)('seedExampleData() on %s', (_name, now) => {
     expect(Object.fromEntries(groups)).toEqual({
       'Weekend in the mountains': { countsIn: 0, thisMonth: true, cancelable: false },
       'Trip to Lisbon': { countsIn: -1, thisMonth: true, cancelable: false },
-      'Summer holidays': { countsIn: null, thisMonth: false, cancelable: false },
+      'Summer holidays': { countsIn: 'yearly', thisMonth: false, cancelable: false },
+      'Running shoes, returned': { countsIn: null, thisMonth: false, cancelable: false },
       'Dinner with friends': { countsIn: 0, thisMonth: true, cancelable: true },
     });
   });

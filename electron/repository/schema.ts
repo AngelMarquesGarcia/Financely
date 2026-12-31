@@ -81,8 +81,8 @@ export const MovementSchema = `
 
 /** A lightweight compound grouping its member movements (which reference it via `parent_id`). All
  *  members share `account_id` (FINAL); a cancelable compound additionally shares one envelope
- *  (triggers, docs/functional/backend/rules-enforcement.md). `owner_year`/`owner_month` hold one `YearMonth`
- *  field, `ownerMonth` (both null: no owner, no stats re-attribution). */
+ *  (triggers, docs/functional/backend/rules-enforcement.md). `owner_year`, `owner_month` and
+ *  `is_yearly` hold one field, `ownerMonth`: a month, 'yearly', or null (no month and not yearly). */
 export const CompoundMovementSchema = `
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -92,9 +92,11 @@ export const CompoundMovementSchema = `
     CHECK (owner_year IS NULL OR (typeof(owner_year) = 'integer' AND owner_year >= 1970)),
   owner_month INTEGER CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth"
     CHECK (owner_month IS NULL OR (typeof(owner_month) = 'integer' AND owner_month BETWEEN 0 AND 11)),
+  is_yearly INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK (is_yearly IN (0, 1)),
   is_anomalous INTEGER NOT NULL DEFAULT 0 CONSTRAINT "FIELD_INVALID:CompoundMovement.isAnomalous" CHECK (is_anomalous IN (0, 1)),
   notes TEXT,
-  CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK ((owner_year IS NULL) = (owner_month IS NULL))
+  CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK ((owner_year IS NULL) = (owner_month IS NULL)),
+  CONSTRAINT "FIELD_INVALID:CompoundMovement.ownerMonth" CHECK (is_yearly = 0 OR owner_year IS NULL)
 `;
 
 /** Per-envelope allocation for a movement. Every movement has ≥1 row; a split has several. The
@@ -176,8 +178,16 @@ export const PeriodSummarySchema = `
   avg_income_cents INTEGER NOT NULL CHECK(avg_income_cents >= 0),
   avg_movement_amount_cents INTEGER NOT NULL CHECK(avg_movement_amount_cents >= 0),
   movement_count INTEGER NOT NULL DEFAULT 0 CHECK(movement_count >= 0),
+  income_count INTEGER NOT NULL CHECK(income_count BETWEEN 0 AND movement_count),
   ending_balance_cents INTEGER NOT NULL,
   net_transfers_cents INTEGER NOT NULL DEFAULT 0,
+  transfers_in_cents INTEGER NOT NULL CHECK(transfers_in_cents >= 0),
+  transfers_out_cents INTEGER NOT NULL CHECK(transfers_out_cents >= 0),
+  avg_transfer_in_cents INTEGER NOT NULL CHECK(avg_transfer_in_cents >= 0),
+  avg_transfer_out_cents INTEGER NOT NULL CHECK(avg_transfer_out_cents >= 0),
+  avg_transfer_amount_cents INTEGER NOT NULL CHECK(avg_transfer_amount_cents >= 0),
+  transfer_count INTEGER NOT NULL CHECK(transfer_count >= 0),
+  transfer_in_count INTEGER NOT NULL CHECK(transfer_in_count BETWEEN 0 AND transfer_count),
   budget_cents INTEGER,
   max_savings_cents INTEGER,
   notes TEXT,
@@ -190,6 +200,7 @@ export const PeriodSummarySchema = `
   without_anom_avg_income_cents INTEGER,
   without_anom_avg_movement_amount_cents INTEGER,
   without_anom_movement_count INTEGER,
+  without_anom_income_count INTEGER,
   compound_adj_cash_flow_cents INTEGER,
   compound_adj_total_income_cents INTEGER,
   compound_adj_total_expense_cents INTEGER,
@@ -197,13 +208,15 @@ export const PeriodSummarySchema = `
   compound_adj_avg_income_cents INTEGER,
   compound_adj_avg_movement_amount_cents INTEGER,
   compound_adj_movement_count INTEGER,
+  compound_adj_income_count INTEGER,
   compound_adj_wo_anom_cash_flow_cents INTEGER,
   compound_adj_wo_anom_total_income_cents INTEGER,
   compound_adj_wo_anom_total_expense_cents INTEGER,
   compound_adj_wo_anom_avg_expense_cents INTEGER,
   compound_adj_wo_anom_avg_income_cents INTEGER,
   compound_adj_wo_anom_avg_movement_amount_cents INTEGER,
-  compound_adj_wo_anom_movement_count INTEGER
+  compound_adj_wo_anom_movement_count INTEGER,
+  compound_adj_wo_anom_income_count INTEGER
 `;
 
 export const MovementTagSchema = `

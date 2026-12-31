@@ -45,19 +45,17 @@ const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.PERIODSUMMARY_ALREADY_EXISTS]: 'This month already has a summary.',
   [AppErrorCode.PERIODSUMMARY_PERIOD_EMPTY]:
     'This month has no movements or transfers to summarise.',
-  [AppErrorCode.COMPOUND_TOO_FEW_CHILDREN]: 'A compound needs at least two movements.',
-  [AppErrorCode.COMPOUND_CHILD_SPLIT]: 'A split movement cannot be part of a compound.',
+  [AppErrorCode.COMPOUND_TOO_FEW_CHILDREN]: 'A group needs at least two movements.',
+  [AppErrorCode.COMPOUND_CHILD_SPLIT]: 'A split movement cannot be part of a group.',
   [AppErrorCode.COMPOUND_CHILD_PERIODIC]:
-    'A generated periodic movement cannot be part of a compound.',
-  [AppErrorCode.COMPOUND_CHILD_TENTATIVE]:
-    'A movement awaiting review cannot be part of a compound.',
-  [AppErrorCode.COMPOUND_CHILD_ALREADY_PARENTED]:
-    'That movement already belongs to another compound.',
-  [AppErrorCode.COMPOUND_CHILD_NOT_MEMBER]: 'That movement is not a member of this compound.',
+    'A generated periodic movement cannot be part of a group.',
+  [AppErrorCode.COMPOUND_CHILD_TENTATIVE]: 'A movement awaiting review cannot be part of a group.',
+  [AppErrorCode.COMPOUND_CHILD_ALREADY_PARENTED]: 'That movement already belongs to another group.',
+  [AppErrorCode.COMPOUND_CHILD_NOT_MEMBER]: 'That movement is not in this group.',
   [AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE]:
-    'A cancelable compound requires all its movements to share one envelope.',
+    'A cancelable group requires all its movements to share one envelope.',
   [AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT]:
-    'A movement cannot be marked non-anomalous while its compound is anomalous.',
+    'A movement cannot be marked non-anomalous while its group is anomalous.',
   [AppErrorCode.EXPORT_CONTAINS_TENTATIVE]:
     'This selection has movements awaiting review — confirm or cancel them before exporting.',
   [AppErrorCode.IMPORT_ACCOUNT_HAS_TENTATIVE]:
@@ -147,37 +145,34 @@ const TEMPLATES: Partial<Record<AppErrorCode, Template>> = {
     d?.value != null ? `Movement ${show(d.value)} isn't tentative.` : null,
   [AppErrorCode.COMPOUND_CHILD_ALREADY_PARENTED]: ([child, parent]) =>
     child?.value != null && parent?.value != null
-      ? `Movement ${show(child.value)} already belongs to compound ${show(parent.value)}.`
+      ? `Movement ${show(child.value)} already belongs to group ${show(parent.value)}.`
       : null,
   [AppErrorCode.COMPOUND_CHILD_SPLIT]: ([d]) =>
-    d?.value != null ? `Movement ${show(d.value)} is split, so it can't be in a compound.` : null,
+    d?.value != null ? `Movement ${show(d.value)} is split, so it can't be in a group.` : null,
   [AppErrorCode.COMPOUND_CHILD_PERIODIC]: ([d]) =>
     d?.value != null
-      ? `Movement ${show(d.value)} is a periodic instance, so it can't be in a compound.`
+      ? `Movement ${show(d.value)} is a periodic instance, so it can't be in a group.`
       : null,
   [AppErrorCode.COMPOUND_CHILD_TENTATIVE]: ([d]) =>
-    d?.value != null
-      ? `Movement ${show(d.value)} is tentative, so it can't be in a compound.`
-      : null,
+    d?.value != null ? `Movement ${show(d.value)} is tentative, so it can't be in a group.` : null,
   [AppErrorCode.COMPOUND_CHILD_NOT_MEMBER]: ([child, compound]) =>
     child?.value != null && compound?.value != null
-      ? `Movement ${show(child.value)} isn't in compound ${show(compound.value)}.`
+      ? `Movement ${show(child.value)} isn't in group ${show(compound.value)}.`
       : null,
   [AppErrorCode.COMPOUND_TOO_FEW_CHILDREN]: ([d], reason) => {
     if (reason === undefined) return null;
-    const compound = d?.value != null ? `Compound ${show(d.value)}` : 'The compound';
-    return `${compound} would have ${reason} ${reason === '1' ? 'child' : 'children'}; it needs at least 2.`;
+    const compound = d?.value != null ? `Group ${show(d.value)}` : 'The group';
+    return `${compound} would have ${reason} ${reason === '1' ? 'movement' : 'movements'}; it needs at least 2.`;
   },
   [AppErrorCode.COMPOUND_CANCELABLE_MULTI_ENVELOPE]: ([d, ...envelopes]) => {
     const ids = envelopes.filter((e) => e.value != null).map((e) => show(e.value!));
     if (ids.length === 0) return null;
-    const compound =
-      d?.value != null ? `Cancelable compound ${show(d.value)}` : 'A cancelable compound';
+    const compound = d?.value != null ? `Cancelable group ${show(d.value)}` : 'A cancelable group';
     return `${compound} spans envelopes ${ids.join(', ')}.`;
   },
   [AppErrorCode.COMPOUND_ANOMALY_CHILD_CONFLICT]: ([compound, child]) =>
     compound?.value != null && child?.value != null
-      ? `Child ${show(child.value)} of anomalous compound ${show(compound.value)} isn't anomalous.`
+      ? `Movement ${show(child.value)} of anomalous group ${show(compound.value)} isn't anomalous.`
       : null,
   [AppErrorCode.PERIODIC_DELETE_HAS_INSTANCES]: ([d], reason) =>
     d?.value != null && reason !== undefined
