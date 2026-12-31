@@ -34,6 +34,9 @@ already solved or built were removed.
   does the periodic catch-up at startup when it generates two months at once. The wrong balance stays
   until something touches that month again or the app is restarted (startup recalculates every
   summary; once it took two restarts). The example data avoids it by recalculating before each month.
+  Since 2026-12-29 the periodic catch-up does too, so it no longer causes it. **Moving a movement to a month that has no
+  summary yet causes it too** (reproduced 2026-12-31), which the movement form will make an ordinary action. So does
+  moving an income to any other month: its new month is read at once, for the overflow, while the old one is out of date.
 - `KI-2` **After the rework: the app left open past the end of a month gets no rows for the new month**
   until the next startup (`functional/backend/period-summaries.md`, _Rework ideas_). Low priority, low
   impact; accepted for now. If it's ever needed: a main-process timer for the 1st plus Electron's
@@ -46,6 +49,15 @@ already solved or built were removed.
 - `KI-4` **Envelope snapshot re-stamp touches only the current month**, not future months that already
   exist.
 - `KI-5` **`computeCompoundAdjusted` is N+1-ish.** Fine at the current scale.
+- `KI-30` **The filter summary doesn't cover the same dates as the list** (2026-12-31). `movement:getFilterSummary` widens
+  the dates to whole months, while `movement:getAll` and the export use the exact days. And with an open start or end it
+  uses this month or the start (`filter-summary.service.ts`, `resolveInterval`), while the list shows everything. The
+  filters panel only picks months, but it does leave them open. **To fix before the search page.**
+- `KI-31` **The movements' averages aren't whole cents** (2026-12-31), as `rules.md` says they are: `computeBasicSummary`
+  and `compound-summary.ts` don't round. The transfers' ones are rounded. Harmless on screen. Low; with the rework.
+- `KI-32` **Deleting a movement that dissolves its group leaves another month's figures out of date** (2026-12-30). With
+  movements in April and June in a group that counts in April, deleting April's dissolves it, but June's adjusted figures
+  still leave June's movement out. In `MovementService.delete`. Not to be fixed on its own (user): the rework solves it.
 - `KI-6` **To verify:** cancelable compound movements (`isCancelable`) count as a single movement in the
   statistics.
 
@@ -68,6 +80,8 @@ already solved or built were removed.
   `ON DELETE CASCADE`, so the delete fails as `CONSTRAINT_VIOLATION`. Not verified by a test.
   2026-12-08: no hurry; revisit account deletion when its frontend is built. Leaning: keep the
   database refusing it, so the movements have to be deleted first, deliberately.
+- `KI-33` **The amount filter compares a movement's whole amount, also when filtering by envelope** (2026-12-31). The list
+  can show only the envelope's part, so "from 50 €" can show a row of 5 €. Decide it with the movements page.
 
 ### Periodic movements
 
@@ -76,10 +90,9 @@ already solved or built were removed.
   service and triggers), but not the other side: a periodic catch-up generating a tentative for a
   month before confirmed ones isn't refused, since refusing it would stop the generation. Reachable
   by booking confirmed movements in a month before the catch-up runs for earlier ones.
-- `KI-27` **Editing a tentative movement doesn't confirm it** (2026-12-18). It should (user): the edit form will warn
-  that saving confirms it, and the backend would do both. Today
-  `movement:update` refuses `isTentative: false` (`FIELD_FINAL`), so it takes an update and then a confirm, two calls
-  that can half fail. Goes with the component library's movement form.
+- `KI-34` **The periodic form doesn't check for a repeated name** (2026-12-29). It isn't said until saving, when the backend
+  refuses it (`DUPLICATE`) and nothing is written. Names are unique across every account, so another account's can block
+  it. Fix: give the form the other names (`periodicErrorsOf`), with the page that uses it.
 - `KI-28` **A movement can be tentative and anomalous at once** (2026-12-17). `movement:update` allows it and the
   lists show both marks, which is odd. To review with the rules.
 
@@ -97,11 +110,17 @@ already solved or built were removed.
   movement of a group whose owner month is another one is greyed out in the table, and its tooltip says the group
   counts there instead (`CompoundMovement-spec.md`, §6). But the Income, Expenses and Cash flow cards, the envelope
   table and both charts use the real figures, which include it: a €700 flight in December, of a trip that counts in
-  March, is in December's Expenses. Also, a group with no owner month, which counts in none, isn't marked. Either
+  March, is in December's Expenses. The same goes for yearly groups. Either
   the figures use the adjusted summaries (`summaryCompoundAdjusted`) or the note says what it really means. The user
   will decide after reviewing how the period summaries work and which movements each figure counts.
 - `KI-26` **An upcoming movement's detail shows no tags** (2026-12-18). The movement it creates does get its periodic
   movement's tags, but the dashboard doesn't load them (`getTagsForPeriodicMovement`).
+
+### Overlays
+
+- `KI-35` **A popover doesn't shrink to the space left** (2026-12-28). Where neither side has room, it goes past the window's
+  edge, and its buttons can end up out of sight. Example: on `/test/selectors`, in a 1366×768 window, _Open as a popover_
+  from the middle of the page. Until it's fixed, open large ones from the top of the page or use a modal.
 
 ### Notifications
 

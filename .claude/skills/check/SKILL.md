@@ -20,6 +20,7 @@ From the project root. Run what the change can affect, not everything every time
 
 - `ngc` also checks the templates, which vitest doesn't.
 - One jest file: `npm --prefix electron run test -- <part of its name>`. Run it from `electron/` or with `--prefix`; from the root it doesn't find its config. Look at how many tests ran: if none matches, it still ends without an error.
+- Prettier only on the files changed, never on a whole docs folder: it reformats the design's files and old entries.
 - If `better-sqlite3` complains about its version, it needs `npm run rebuild`.
 
 ## Running

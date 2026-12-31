@@ -50,7 +50,8 @@ The line between the two is the current task's context, not when the work happen
 The orchestrator session (`methodology.md`, _Sessions_). In a work session, anything meant for either
 goes to `current-work.md` first, under _For next-steps_ or _For known-issues_. It's passed on in the
 session's report; the user decides each item in the review, and the orchestrator adds what was
-approved.
+approved. The same if the user asks a work session to "add it to next steps", unless they insist on the
+real one (`methodology.md`, _Orchestrator and work sessions_).
 
 ---
 

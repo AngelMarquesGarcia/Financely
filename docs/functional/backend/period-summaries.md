@@ -390,6 +390,64 @@ To design after the logging commit. Not decided.
 - **Errors:** no throwing as a signal (an empty period becomes a return value), no bare catches;
   internal checks throw `INTEGRITY_CHECK_FAILED` with a message (`functional/shared/logging.md`).
 
+### From the component library
+
+The user's notes while building the summaries' components (2026-12-29 to 31).
+
+- **A cache** (verbatim):
+
+  > when reworking the PeriodSummaries, having a cache would be good. For example, when entering the PeriodSummary page a
+  > cache is started. Any PeriodSummary calculated is stored (no movements will be created from this page so they'll never
+  > need to be recalculated until we leave the page). Then if we move around and try a bunch of different ones we always have
+  > them at hand. The cache could persist until ANY movement is created or edited or deleted, which invalidates the whole
+  > cache. This way we get the advantage of saving some stuff without needing to handle individual dirty status and
+  > recalculation. Better, the cache is created whenever a PeriodSummary is created for another reason, and invalidated
+  > altogether whenever a movement (and transfer?) is created, edited, or deleted. Could even go a bit more detailed and have
+  > a movement update only invalidate (delete from cache) summaries at that date or later. I think the important bit is
+  > they're wholly deleted. They're not kept marked as whatever. Any that would be recalculated is deleted altogether. The
+  > issue with not storing them all, in general, becomes stuff like the balance, which is chained, and depends on all
+  > previous movements. I guess the rework will have to go next with how much I'm thinking about its inner workings right now.
+
+  To the "transfer?": yes, they change the balances. So does whatever else a summary depends on: starting balances, budget
+  and cap, groups, merges, imports and restores.
+
+- **Computed on the spot instead of stored:** the user's most likely choice (2026-12-29). See above, _Whether summaries are
+  stored at all_.
+- **A `bottomSavingsCap`** (verbatim, with the next two):
+
+  > for the periodsummary rework, we might wanna make a "bottomSavingsCap", to suggest a transfer into an envelope if its
+  > savings fall below a certain amount. Also, something I thought but is NOT A GOOD IDEA, an automatic transfer for however
+  > much the budget is at the beginning of the month. This would be INACCURATE, as the money into an envelope should come from
+  > actual movements (mainly the salary, split into the different envelopes). Could be interesting to think about the link
+  > between expected inflow into an envelope from periodic movements and budget. In theory they should either match, or inflow
+  > be greater (to accumulate savings). Regardless of how it should be, I'm unsure wether the app should actually care about
+  > it or enforce it. Will need to think about it.
+
+- **What anomalous movements count in** (`DEC-29`).
+  - A month answers two questions. For everyday spending, look at what's left of the budget, without anomalies. For a big
+    purchase, look at the savings (the balance), and maybe at what's left of the budget too.
+  - "Anomalous movements are what savings are for. Not what monthly budgets are for." With a budget of 300, spending 200 plus
+    a purchase of 1000 is technically over it, but saying so doesn't help to see how the month is going.
+  - Like a yearly group, an anomalous movement doesn't belong to any one month. It did happen, so it counts over several
+    months or a year, and it can always be included.
+  - So: the budget without anomalies by default, and maybe the cash flow too; the balance, always with them.
+  - Maybe the summary's own fields go without anomalies and the nested one with them, the other way round from now
+    (`summaryWithoutAnomalies`). To decide: what happens when several months or several summaries are added up.
+  - It also has to look at `maxSavings` and the automatic transfers: an anomalous expense takes from the balance they're
+    worked out from.
+  - In the period summary's component, with anomalous movements left out, cash flow plus transfers isn't the change in the
+    header, which always counts them. Only the checkbox explains it.
+- **Transfers as a `BasicSummary` of their own.** They have the same figures as the movements, but as separate fields of the
+  summary (`transfersInCents`…).
+- **The statistics adjusted for groups** aren't shown in the period summary's component, only the ones without anomalies.
+- **Yearly groups at envelope level.** Today one that isn't cancelable still counts in its envelopes' months, like a group
+  that counts in another month (D4). Whether "counts in no month" should include them is left for the rework (user).
+- **To test it:** `electron/__tests__/services/summaries-random.test.ts` makes random changes and after each one compares
+  every summary with the movements added up by hand. What goes wrong today is left out of its normal run and listed in it
+  (`known`); a second test expects those to fail. When the rework fixes them that one fails: delete it and `known`, so the
+  normal run covers everything. It uses the services' public calls, so it should survive the rework. Not covered yet:
+  tentative and periodic movements, caps and their automatic transfers, merges, and changes to a starting balance.
+
 ### Also part of the rework
 
 Moved from `tracking/next-steps.md` on 2026-12-08.

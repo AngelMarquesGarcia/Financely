@@ -14,17 +14,17 @@ It should take a moment and not derail the task: write it down, say so in one li
 
 The criteria, with examples, are in `docs/docs-guide.md` (_Where does it go?_ and _Current work or next steps?_).
 
-| It is…                                          | Goes to                                                                                                                                                        |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linked to the current task, or to fix now       | `docs/tracking/current-work.md`                                                                                                                                |
-| A problem whose fix is postponed                | `docs/tracking/known-issues.md`, with the next free `KI-n`                                                                                                     |
-| A detached task, for later                      | `docs/tracking/next-steps.md`                                                                                                                                  |
-| Detached but small                              | Ask: take it now (`current-work.md`) or leave it (`next-steps.md`)                                                                                             |
-| A pitfall of a shared area                      | That area's usage doc                                                                                                                                          |
+| It is…                                          | Goes to                                                                                                                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linked to the current task, or to fix now       | `docs/tracking/current-work.md`                                                                                                                                 |
+| A problem whose fix is postponed                | `docs/tracking/known-issues.md`, with the next free `KI-n`                                                                                                      |
+| A detached task, for later                      | `docs/tracking/next-steps.md`                                                                                                                                   |
+| Detached but small                              | Ask: take it now (`current-work.md`) or leave it (`next-steps.md`)                                                                                              |
+| A pitfall of a shared area                      | That area's usage doc                                                                                                                                           |
 | A decision on the current task, with its reason | Its spec, if it has one; otherwise `current-work.md`, _Decisions_. The ones worth explaining reach `docs/decisions.md` when the spec is agreed or in the review |
-| A decision that doesn't belong to any task      | `docs/decisions.md`, if it passes its test (`docs/docs-guide.md`)                                                                                              |
+| A decision that doesn't belong to any task      | `docs/decisions.md`, if it passes its test (`docs/docs-guide.md`)                                                                                               |
 
-**In a work session,** what's meant for known-issues or next-steps waits in `current-work.md`, under _For known-issues_ or _For next-steps_ (and a decision for `decisions.md`, under _For decisions_; create the section if it isn't there). Only the orchestrator writes to those two.
+**In a work session,** what's meant for known-issues or next-steps waits in `current-work.md`, under _For known-issues_ or _For next-steps_ (and a decision for `decisions.md`, under _For decisions_; create the section if it isn't there). Only the orchestrator writes to those two, also when the user says "add it to next steps": write it in `current-work.md`, and if it isn't clear that's what they meant, ask. Only if they insist does it go in the real one, with a note in the brief.
 
 ## How
 
