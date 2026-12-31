@@ -46,4 +46,4 @@ The engine has known bugs and a rework pending. Read `period-summaries.md` befor
 
 **In a plain browser:** `npm run start:browser` runs this backend on Node (`docs/functional/shared/stand-in-backend.md`). Something new used from `electron` also goes in `stand-in/electron-server.ts`.
 
-`npm --prefix electron run test` and `npm --prefix electron run type-check`. Service tests use a real database: `better-sqlite3` is mocked globally, so start the file with `jest.unmock('better-sqlite3')`, as the existing ones do.
+`npm --prefix electron run test` and `npm --prefix electron run type-check`. Service tests use a real database: `better-sqlite3` is mocked globally, so start the file with `jest.unmock('better-sqlite3')`, as the existing ones do. `summaries-random.test.ts` checks every summary after random changes: if it fails, the seed and the last changes are in its message. A new kind of change that moves money goes in its `change`.

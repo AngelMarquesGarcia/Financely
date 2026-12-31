@@ -490,6 +490,7 @@ npm --prefix angular run test:ui    # with the Vitest UI
 - **Setup**: `electron/__tests__/jest.setup.ts` — mocks `better-sqlite3` globally, since the native module cannot load in unit tests.
 - **Convention**: tests live under `electron/__tests__/`, mirroring the source structure (e.g. `__tests__/services/category.service.test.ts`).
 - **Integration tests**: service-level tests that need a real database use `jest.unmock('better-sqlite3')` at the top of the file to override the global mock, create a temp directory via `os.tmpdir()`, mock `electron`'s `app.getPath` to return it, and call `DatabaseService.getInstance().migrate()` in both `beforeAll` and `beforeEach` to reset state. This pattern is used by `category.service.test.ts` and `envelope.service.test.ts`.
+- **Random changes**: `summaries-random.test.ts` makes random changes from a seed and compares every period summary with the raw movements. A failure always repeats, and its message lists the last changes. To look further, set `RANDOM_SEED` and `RANDOM_STEPS`.
 - **Mocks**: Module-level mocks for native deps (`electron`, `better-sqlite3`) belong in `jest.setup.ts`. Per-test mocks use `jest.mock()` with `@jest/globals` imports (ts-jest does not auto-inject Jest globals here — import them explicitly).
 
 Run them with:
