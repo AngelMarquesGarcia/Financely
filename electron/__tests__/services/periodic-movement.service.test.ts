@@ -697,7 +697,7 @@ describe('A start in the past', () => {
     expect(instances(id)).toEqual([[5, 1, true]]);
   });
 
-  it('is refused whole by an earlier tentative movement, unless they are created tentative', () => {
+  it('is refused whole by an earlier tentative movement, unless asked for tentative ones', () => {
     const waiting = other(3, true);
     const stored = () => [periodicMovementService.getAll(), movementService.getAll()];
     const before = stored();
@@ -709,11 +709,27 @@ describe('A start in the past', () => {
     expect(stored()).toEqual(before);
 
     expect(instances(Number(create(true)))).toEqual([
-      [2, 10, true],
+      [2, 10, false],
       [3, 10, true],
       [4, 10, true],
       [5, 10, true],
     ]);
+  });
+
+  it('creates tentative ones only from the first tentative month on, so the others still take confirmed ones', () => {
+    other(3, false);
+    other(4, false);
+    other(4, true);
+    const id = Number(
+      periodicMovementService.create(baseFields(), [], { month: MARCH, asTentative: true }),
+    );
+    expect(instances(id)).toEqual([
+      [2, 10, false],
+      [3, 10, false],
+      [4, 10, true],
+      [5, 10, true],
+    ]);
+    expect(() => other(4, false)).not.toThrow();
   });
 
   it("isn't refused by a tentative movement in the last month it creates", () => {
@@ -765,7 +781,7 @@ describe('A start in the past', () => {
       .db.prepare('SELECT id FROM envelopes WHERE account_id = ?')
       .get(accountId) as { id: number };
     // March already has a movement: creating another leaves changes in it that April has to count (KI-1).
-    other(2, false, { accountId, envelopeId });
+    other(2, asT, { accountId, envelopeId });
     periodSummaryService.getAll();
     periodicMovementService.create(baseFields({ accountId, envelopeId }), [], {
       month: MARCH,

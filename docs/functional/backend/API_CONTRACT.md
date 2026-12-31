@@ -256,7 +256,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts
   `start?: PeriodicStartT` — `{ month, asTentative? }`. Without it, it starts this month.
   - **Starting this month,** nothing else is created: its first instance comes from `runDue`, tentative.
   - **Starting in a past month,** its instances up to today are created with it, one per month, this
-    month's too if its day has come. They're **confirmed**, or tentative with `asTentative`. All or nothing.
+    month's too if its day has come. They're **confirmed**; with `asTentative`, the ones from the month of the
+    account's first tentative movement on are tentative (none, if it has none). All or nothing.
 - **Returns:** `Promise<number | bigint>` — new template id.
 - **Errors:**
   - `FIELD_REQUIRED` (PeriodicMovement.name) — blank name; (PeriodicMovement.envelopeIdMap) — split
@@ -272,8 +273,8 @@ Recurring-movement templates. See [`PeriodicMovementT`](../../../shared/types.ts
     valid one, or one after this month.
   - `MOVEMENT_TENTATIVE_NOT_LAST` (Movement.date, the last one it would create; Movement.id, the
     tentative one) — a past start, without `asTentative`, in an account with a tentative movement in a
-    month before the last one it would create. Nothing is created: ask the user whether to create them
-    as tentative (call again with `asTentative`) or not to create the periodic movement.
+    month before the last one it would create. Nothing is created: ask the user whether to create the
+    ones from that month on as tentative (call again with `asTentative`) or not to create the periodic movement.
   - `DATE_BEFORE_START` (PeriodicMovement.startMonth, the first instance's date; then
     Account.creationDate or Envelope.creationDate) — the first instance would be dated before the
     account or one of its envelopes was created (generating it would be refused). Start it in a later

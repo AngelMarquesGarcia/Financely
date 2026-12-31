@@ -123,8 +123,9 @@ Skipping the current month (`skipCurrentMonth`) sets the cursor to the current m
 an instance; it fails if this month's instance already exists.
 
 **A start in the past** (`create` with `start`, 2026-12-29) runs the same loop at once, from the start
-month, so the cursor ends at the last month created. Its instances are **confirmed**, unless `asTentative`;
-confirmed, the guard below is checked against the last of them before writing anything.
+month, so the cursor ends at the last month created. Its instances are **confirmed**, and
+the guard below is checked against the last of them before writing anything. With `asTentative` it isn't: the ones
+from the month of the account's first tentative movement on are tentative, so none comes before a confirmed month.
 
 **Reconcile-first guard:** `create`/`confirm` of a _confirmed_ movement, and `update` of a confirmed
 one or that confirms it, asserts no earlier month of the account holds a tentative (`firstTentativeBefore`), else

@@ -93,9 +93,9 @@ function checkNameFree(name: string, id: number | null): void {
 export class PeriodicMovementService {
   /**
    * Without `start`, it starts this month, and its first instance comes as any other (`generateDue`).
-   * Starting in a past month, its instances up to today are created too: confirmed, unless
-   * `start.asTentative`. Confirmed, it's refused (`MOVEMENT_TENTATIVE_NOT_LAST`) if the account has a
-   * tentative movement in a month before the last of them.
+   * Starting in a past month, its instances up to today are created too, confirmed. It's refused
+   * (`MOVEMENT_TENTATIVE_NOT_LAST`) if the account has a tentative movement in a month before the last
+   * of them, unless `start.asTentative`: then the ones from that month on are tentative.
    */
   create(
     fields: NewPeriodicTemplate,
@@ -128,8 +128,24 @@ export class PeriodicMovementService {
       lastCreatedMonth: null,
     });
     periodicMovementRepository.setTags(Number(id), tagIds);
-    if (startsInThePast) this.generateDue(this.getOrThrow(Number(id)), asTentative);
+    if (startsInThePast) {
+      const from = asTentative ? this.firstTentativeMonth(fields.accountId) : null;
+      this.generateDue(
+        this.getOrThrow(Number(id)),
+        (month) => from != null && compareYearMonth(month, from) >= 0,
+      );
+    }
     return id;
+  }
+
+  /** The month of the account's first tentative movement up to this month, if any. */
+  private firstTentativeMonth(accountId: number): YearMonth | null {
+    const { year, month } = nextYearMonth(yearMonthOf(new Date()));
+    const nextMonth = dateToISO(new Date(year, month, 1));
+    const first = movementRepository.firstTentativeBefore(accountId, nextMonth, null);
+    if (first == undefined) return null;
+    const [y, m] = first.date.split('-').map(Number);
+    return { year: y, month: m - 1 };
   }
 
   /** The date of the last instance due by now: this month's, or last month's if its day hasn't come. */
@@ -218,9 +234,12 @@ export class PeriodicMovementService {
    * Generates every overdue instance for one template, walking the cursor forward. Past months are
    * always generated; the current month only once `today >= expectedDate`. Future months never.
    * Each instance advances the cursor. They're tentative, except those of a start in the past
-   * (`create`). Returns the number created.
+   * (`create`), which says it for each month. Returns the number created.
    */
-  private generateDue(t: PeriodicMovementT, isTentative = true): number {
+  private generateDue(
+    t: PeriodicMovementT,
+    isTentative: (month: YearMonth) => boolean = () => true,
+  ): number {
     const template = PeriodicMovement.from(t);
     const now = new Date();
     const current = yearMonthOf(now);
@@ -233,7 +252,7 @@ export class PeriodicMovementService {
       // Reading the summaries recalculates them: a month created while the one before still has
       // changes nobody has read would get a wrong balance (KI-1).
       periodSummaryService.getAll();
-      this.instantiate(template, date, isTentative);
+      this.instantiate(template, date, isTentative(ym));
       periodicMovementRepository.setCursor(t.id, ym);
       count++;
       ym = nextYearMonth(ym);

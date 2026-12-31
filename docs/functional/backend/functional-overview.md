@@ -134,8 +134,8 @@ A blueprint that generates real movements over time. Not itself a movement.
   onto each instance.
 - **Start month** (2026-12-29): this month or an earlier one, chosen on creation and fixed afterwards.
   Starting in the past creates its movements up to today at once, **confirmed**. If the account has a
-  tentative movement from an earlier month, which forbids it, the user chooses between creating them
-  all as tentative and not creating the periodic movement.
+  tentative movement from an earlier month, which forbids it, the user chooses between creating the
+  ones from that month on as tentative and not creating the periodic movement.
 - **First instance** (2026-12-07): the start month on its `dayOfMonth` can't be before its account's
   or envelopes' creation dates (so generating it is never refused). A template starting this month on an
   account created today needs a `dayOfMonth` from today on, or an earlier creation date.
@@ -223,7 +223,7 @@ balance/budget fields.
 | Read a dirty period              | Ending-balance chain recomputed lazily                                      |
 | Income create / confirm / raised | Over-cap surplus auto-transferred to overflow target                        |
 | App startup                      | Overdue periodic instances generated (tentative)                            |
-| Periodic created, past start     | Its instances up to today generated (confirmed, or all tentative)           |
+| Periodic created, past start     | Its instances up to today generated (confirmed, or some tentative)          |
 | Confirm a tentative              | Flag cleared; deferred overflow applied                                     |
 | Envelope budget/cap edited       | Current-month summary snapshot re-stamped                                   |
 | Compound drops below 2 members   | Auto-dissolves                                                              |

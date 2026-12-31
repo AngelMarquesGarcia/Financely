@@ -4,8 +4,8 @@ import type { NotificationService } from '../../../core/notifications/notificati
 
 /**
  * Creates a periodic movement, with its past movements confirmed. If an earlier tentative movement of
- * the account forbids it, asks whether to create them all as tentative. Saying no creates nothing, and
- * it ends without a value.
+ * the account forbids it, asks whether to create the ones from its month on as tentative. Saying no
+ * creates nothing, and it ends without a value.
  */
 export function createAskingTentative<T>(
   notifications: NotificationService,
@@ -17,10 +17,10 @@ export function createAskingTentative<T>(
         return throwError(() => error);
       return notifications
         .confirm({
-          title: 'Create its movements as tentative?',
+          title: 'Create some of its movements as tentative?',
           text: [
             'The account has an earlier movement that is still tentative, so later ones can’t be created already confirmed.',
-            'They can all be created as tentative, for you to confirm. If you cancel, nothing is created.',
+            'The ones from that month on can be created as tentative, for you to confirm. If you cancel, nothing is created.',
           ].join('\n'),
           confirmText: 'Create as tentative',
         })

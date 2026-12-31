@@ -67,7 +67,7 @@ the account's. It doesn't close itself after saving. `saved` gives `{ periodic, 
 - The amount, the type and the split work as in the movement's form.
 
 **To create it,** wrap the call in `createAskingTentative` (`periodic-form/create-past-start.ts`). If an earlier
-tentative movement of the account forbids confirmed ones, it asks whether to create them all as tentative. Saying no
+tentative movement of the account forbids confirmed ones, it asks whether to create the ones from its month on as tentative. Saying no
 creates nothing and ends without a value, so the form stays open as it was:
 
 ```ts

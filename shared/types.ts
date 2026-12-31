@@ -118,7 +118,7 @@ export type PeriodicMovementT = {
 export type PeriodicStartT = {
   /** This month or an earlier one. */
   month: YearMonth;
-  /** Create the past ones as tentative instead of confirmed. */
+  /** Create as tentative the ones from the account's first tentative month on, which can't be confirmed. */
   asTentative?: boolean;
 };
 

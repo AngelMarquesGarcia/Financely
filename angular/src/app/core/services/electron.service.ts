@@ -127,7 +127,7 @@ export class ElectronService {
   /**
    * Saves a new periodic movement and its tags. Gives its id. With a `start` in the past, its movements
    * up to today are created confirmed; if an earlier tentative one forbids it, it's refused with
-   * `MOVEMENT_TENTATIVE_NOT_LAST`, and nothing is created: `start.asTentative` creates them tentative.
+   * `MOVEMENT_TENTATIVE_NOT_LAST`, and nothing is created: `start.asTentative` creates tentative the ones from its month on.
    */
   createPeriodicMovement(
     p: Omit<PeriodicMovementT, 'id' | 'active' | 'lastCreatedMonth' | 'startMonth'>,
